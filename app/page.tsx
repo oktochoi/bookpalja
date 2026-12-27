@@ -18,7 +18,8 @@ import { displayFont } from "@/components/display-font";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/features/landing/reveal";
-import { CoverSample, OpenSample } from "@/features/landing/sample-book";
+import { OpenSample } from "@/features/landing/sample-book";
+import { type Example, Showcase } from "@/features/landing/showcase";
 import { cn } from "@/lib/utils";
 
 const container = "mx-auto w-full max-w-[1240px] px-5 lg:px-10";
@@ -36,10 +37,10 @@ const Loose = ({ src, sizes, className }: { src: StaticImageData; sizes: string;
   </div>
 );
 
-const BOOKS = [
-  { name: "여행", cover: travelCover, open: travelOpen, title: "바다까지 세 시간", inside: "차창 밖을 보는 사진과, 노을 앞에 나란히 선 친구들 사진" },
-  { name: "모임", cover: clubCover, open: clubOpen, title: "산악부 스물한 번째 가을", inside: "산 정상에 둘러앉아 노을을 보는 사람들 사진이 두 쪽에 가득 찬 모습" },
-  { name: "둘이서", cover: twoCover, open: twoOpen, title: "둘의 토요일", inside: "카페의 커피 사진과, 불꽃놀이를 든 손 사진" },
+const BOOKS: Example[] = [
+  { name: "여행", title: "바다까지 세 시간", text: "가는 길부터 해가 질 때까지, 하루의 여행을 담았어요.", cover: travelCover, open: travelOpen, alt: "펼친 여행 포토북. 차창 밖을 보는 사진과, 노을 앞에 나란히 선 친구들 사진" },
+  { name: "모임", title: "산악부 스물한 번째 가을", text: "사진 한 장을 두 쪽에 가득 채웠어요.", cover: clubCover, open: clubOpen, alt: "펼친 모임 포토북. 산 정상에 둘러앉아 노을을 보는 사람들 사진이 두 쪽에 가득 차 있다" },
+  { name: "둘이서", title: "둘의 토요일", text: "둘이 보낸 하루를 사진 두 장으로 나란히 놓았어요.", cover: twoCover, open: twoOpen, alt: "펼친 둘이서 포토북. 카페의 커피 사진과, 불꽃놀이를 든 손 사진" },
 ];
 /** Where friends are on the page being made, in percent of the opening. */
 const FRIENDS = [
@@ -75,6 +76,12 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="bg-[#EFEBE2] py-16 lg:py-20">
+          <div className={container}>
+            <Showcase heading="어떤 추억을 모아볼까요?" headingClass={`${displayFont.className} break-keep text-[28px] leading-[1.3] lg:text-[44px]`} books={BOOKS} />
+          </div>
+        </section>
+
         <section className="flex min-h-svh items-center bg-primary py-20 text-primary-foreground lg:py-16">
           <div className={cn(container, "lg:grid lg:grid-cols-[4fr_9fr] lg:items-center lg:gap-14")}>
             <Reveal>
@@ -90,25 +97,6 @@ export default function LandingPage() {
                 ))}
               </OpenSample>
             </Reveal>
-          </div>
-        </section>
-
-        <section className="bg-card py-20 lg:py-0">
-          <div className={container}>
-            {BOOKS.map(({ name, cover, open, title, inside }, i) => (
-              // One book to a screen, where the screen is wide enough for it.
-              <div key={name} className={cn("flex flex-col justify-center lg:mx-auto lg:min-h-svh lg:w-[min(100%,calc((100svh-15rem)*2))] lg:py-14", i > 0 && "mt-20 lg:mt-0")}>
-                {i === 0 && <Reveal><h2 className={cn(heading, "mb-12 lg:mb-14")}>모이면, 이런 책.</h2></Reveal>}
-                <article className={cn("grid grid-cols-[2fr_3fr] items-end gap-x-6 gap-y-7 lg:items-center lg:gap-x-16", i % 2 ? "lg:grid-cols-[2.6fr_1fr]" : "lg:grid-cols-[1fr_2.6fr]")}>
-                  <Reveal className={cn("max-lg:contents", i % 2 === 1 && "lg:order-2")}>
-                    <CoverSample src={cover} sizes="(min-width: 1024px) 290px, 40vw" alt={`‘${title}’ 표지`} />
-                    <h3 className={cn(displayFont.className, "text-[26px] lg:mt-8 lg:text-[32px]")}>{name}</h3>
-                  </Reveal>
-                  <Reveal delay={150} className="col-span-2 lg:col-span-1"><OpenSample src={open} sizes="(min-width: 1240px) 800px, 100vw" alt={`‘${title}’을 펼친 모습. ${inside}`} /></Reveal>
-                </article>
-                {i === BOOKS.length - 1 && <p className="mt-12 text-muted-foreground">모아의 편집기로 만든 예시 책이에요.</p>}
-              </div>
-            ))}
           </div>
         </section>
 

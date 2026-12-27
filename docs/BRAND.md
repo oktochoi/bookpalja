@@ -20,7 +20,7 @@ Rounded, Playful, Warm, Friendly, Contemporary, Photo-first.
 ## 색
 Primary #3B51CE, Background #FAF7F0, Surface #FFFFFF, Secondary #F6D8BA, Text #27252D, Muted #6D6870.
 코드의 `peach`가 브랜드의 Secondary다. 코드의 `secondary`는 고른 상태의 옅은 파랑(#E7EAFA)이라 이름이 다르다.
-배경, 사진, 글씨, 단추, 여백은 한 화면 안에서 함께 정한다. 랜딩은 크림 → 파랑 → 흰색 → 복숭아색으로 구역을 나눈다.
+배경, 사진, 글씨, 단추, 여백은 한 화면 안에서 함께 정한다. 랜딩은 크림 → 베이지(#EFEBE2, 예시 책) → 파랑 → 복숭아색 → Footer로 구역을 나눈다.
 
 ## 글꼴
 - 큰 제목: 카페24 써라운드(`components/display-font.ts`). 정해진 제목에만 쓰고, 사용자가 지은 이름에는 쓰지 않는다.
@@ -37,5 +37,5 @@ Primary #3B51CE, Background #FAF7F0, Surface #FFFFFF, Secondary #F6D8BA, Text #2
 - 함께 만들기: 따로 찍고, 같이 모아.
 
 ## 랜딩의 화면과 움직임
-- 구역 하나가 한 화면(`svh`)이다. 첫 화면에는 제목, 시작하기, 책까지만 보이고 다음 구역은 보이지 않는다. 예시 책은 1024px 이상에서 한 권이 한 화면, 그보다 좁으면 이어서 보인다.
+- 첫 화면, 함께 꾸미기, 마지막 CTA는 한 화면(`svh`)을 채운다. 첫 화면에는 제목, 시작하기, 책까지만 보인다. 예시 책은 내용만큼만 차지하는 탭 갤러리 하나다(`features/landing/showcase.tsx`).
 - 처음 열 때 글이 떠오르고 사진이 책으로 모인다. 아래 구역은 스크롤해서 닿을 때 한 번만 나타난다(`features/landing/reveal.tsx`). 움직임을 줄이도록 설정한 사람에게는 움직이지 않는다.
