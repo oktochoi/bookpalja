@@ -48,6 +48,8 @@ export const textElementSchema = z.strictObject({
   type: z.literal("text"),
   ...frame,
   text: z.string().max(5000),
+  /** The memory these words came from, so they leave the book when consent does. */
+  memoryId: z.uuid().optional(),
   fontId: z.enum(["pretendard-regular", "pretendard-bold"]),
   sizePt: z.number().min(4).max(200),
   /** Multiple of sizePt. */

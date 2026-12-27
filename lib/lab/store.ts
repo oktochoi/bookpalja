@@ -7,9 +7,9 @@ import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { type BookDocument, bookSchema, createBook, upgradeBook } from "@/lib/print/book";
+import type { AssetInfo } from "@/features/editor/element-ops";
 import { PAGE_WIDTH_MM, pageSchema } from "@/lib/print/page-schema";
 
-export type AssetInfo = { width: number; height: number };
 export type SavedBook = { revision: number; document: BookDocument };
 
 const savedBookSchema = z.object({ revision: z.number().int(), document: z.preprocess(upgradeBook, bookSchema) });

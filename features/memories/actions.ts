@@ -12,9 +12,9 @@ const FAILED = "저장하지 못했어요. 입력한 내용은 그대로 있으�
 export async function saveMemory(input: NewMemory): Promise<Result> {
   const memory = newMemorySchema.safeParse(input);
   if (!memory.success) return { error: memory.error.issues[0].message };
-  const { id, albumId, caption, occurred_on, assetIds } = memory.data;
+  const { id, albumId, assetIds, ...content } = memory.data;
   const { supabase } = await requireUser(`/albums/${albumId}/memories/new`);
-  const { error } = await supabase.rpc("create_memory", { memory_id: id, target_album: albumId, caption, occurred_on, asset_ids: assetIds });
+  const { error } = await supabase.rpc("create_memory", { memory_id: id, target_album: albumId, asset_ids: assetIds, ...content });
   if (error) {
     // The form picks the id: a repeat after a lost answer finds its own memory.
     const saved = error.code === "23505" && (await supabase.from("memories").select("id").eq("id", id).maybeSingle()).data;
@@ -30,9 +30,9 @@ export async function saveMemory(input: NewMemory): Promise<Result> {
 export async function editMemory(input: MemoryEdit): Promise<Result> {
   const edit = memoryEditSchema.safeParse(input);
   if (!edit.success) return { error: edit.error.issues[0].message };
-  const { id, albumId, revision, caption, occurred_on } = edit.data;
+  const { id, albumId, revision, ...content } = edit.data;
   const { supabase } = await requireUser(`/albums/${albumId}/memories/${id}`);
-  const { data, error } = await supabase.from("memories").update({ caption, occurred_on }).eq("id", id).eq("revision", revision).select("id");
+  const { data, error } = await supabase.from("memories").update(content).eq("id", id).eq("revision", revision).select("id");
   if (error?.code === "22023") return { error: "사진이 없는 기록에는 글이 필요해요." };
   if (error) {
     console.error("editMemory", error.code, error.message);

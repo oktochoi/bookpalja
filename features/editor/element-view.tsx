@@ -3,6 +3,12 @@ import { strokeToPath } from "@/lib/print/stroke-path";
 import { layoutText } from "@/lib/print/text-layout";
 import { ptToMm } from "@/lib/print/units";
 
+/** Where a photo's pixels come from. */
+export type PhotoUrl = (assetId: string) => string;
+export const labPhoto: PhotoUrl = (id) => `/api/lab/assets/${id}`;
+export const albumPhoto: PhotoUrl = (id) => `/api/photos/${id}/view`;
+export const albumThumb: PhotoUrl = (id) => `/api/photos/${id}/thumb`;
+
 const FONT_FAMILY: Record<TextElement["fontId"], string> = {
   "pretendard-regular": "var(--font-pretendard-regular)",
   "pretendard-bold": "var(--font-pretendard-bold)",
@@ -14,7 +20,7 @@ export const elementTransform = ({ x, y, w, h, rotation }: PageElement) =>
   `rotate(${rotation} ${x + w / 2} ${y + h / 2}) translate(${x} ${y})`;
 
 /** Draws one element in millimetres, relative to its frame. */
-export function ElementView({ element }: { element: PageElement }) {
+export function ElementView({ element, photoUrl }: { element: PageElement; photoUrl: PhotoUrl }) {
   if (element.type === "image") {
     const { crop } = element;
     return (
@@ -25,7 +31,7 @@ export function ElementView({ element }: { element: PageElement }) {
         preserveAspectRatio="none"
       >
         <image
-          href={`/api/lab/assets/${element.assetId}`}
+          href={photoUrl(element.assetId)}
           width={1000}
           height={1000}
           preserveAspectRatio="none"
@@ -43,7 +49,8 @@ export function ElementView({ element }: { element: PageElement }) {
       style={{
         fontFamily: FONT_FAMILY[element.fontId],
         fontSize: ptToMm(element.sizePt) * TEXT_SCALE,
-        fontWeight: "normal",
+        // Only small covers outside the editor, drawn with the UI font, set this.
+        fontWeight: element.fontId === "pretendard-bold" ? "var(--cover-bold, 400)" : 400,
         // The shared layout adds up plain advances; keep shaping off.
         fontKerning: "none",
         fontFeatureSettings: '"liga" 0, "clig" 0, "calt" 0, "ccmp" 0',

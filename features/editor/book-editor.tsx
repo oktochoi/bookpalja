@@ -1,19 +1,22 @@
 "use client";
 
-import { BookOpen, Eraser, Eye, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
-import { type ChangeEvent, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, BookOpen, Eraser, Eye, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import type { AssetInfo } from "@/lib/lab/store";
 import { type BookDocument, addSheet, bookSpreads, canAddSheet, fillFrame, hasShortBleed, isOneSheet, pageOffset, spreadOfPage, textOnFold } from "@/lib/print/book";
 import { roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement } from "@/lib/print/page-schema";
 import { type PageWarning, imageWarnings, textWarnings } from "@/lib/print/warnings";
 import { cn } from "@/lib/utils";
+import { type AlbumPhoto, AlbumPhotos } from "./album-photos";
 import { BookCanvas } from "./book-canvas";
 import { BookPreview } from "./book-preview";
-import { type Assets, KIND_LABEL, type Tool, withFrame } from "./element-ops";
+import { type AssetInfo, type Assets, KIND_LABEL, type Tool, withFrame } from "./element-ops";
 import { ElementPanel } from "./element-panel";
+import { albumPhoto, albumThumb, labPhoto } from "./element-view";
 import { OpenBook, type Turn } from "./open-book";
 import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
@@ -26,12 +29,19 @@ const UPLOAD_ERRORS: Record<string, string> = {
   unsupported: "JPEG, PNG, WebP 사진만 올릴 수 있어요.",
   unreadable: "사진 파일이 손상되어 열 수 없어요.",
 };
+const PDF_ERRORS: Record<string, string> = {
+  "missing-asset": "사진 파일을 찾을 수 없어요. 사진을 지우고 다시 올려 주세요.",
+  "not-allowed": "더 이상 책에 쓸 수 없는 사진이나 글이 있어요. 새로고침하면 그 부분이 빠져요.",
+  "no-print-consent": "친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요. 디지털 PDF로 받거나 친구에게 동의를 부탁해 주세요.",
+  "signed-out": "로그인이 풀렸어요. 새 탭에서 로그인한 다음 다시 눌러 주세요.",
+};
 const WARNING_TEXT: Record<PageWarning["code"], string> = {
   "low-resolution": "인쇄하면 흐릴 수 있어요",
   "image-stretched": "사진 비율이 달라요",
   "text-overflow": "글이 상자를 넘쳐요",
   "text-on-fold": "글자가 접는 선에 걸려요",
   "missing-glyph": "인쇄할 수 없는 글자가 있어요",
+  "no-print-consent": "친구가 인쇄에는 동의하지 않은 사진이에요",
   "short-bleed": "가장자리에 흰 선이 남을 수 있어요. 종이 밖까지 넓혀 주세요",
 };
 
@@ -60,11 +70,24 @@ export function BookEditor({
   initialBook,
   initialRevision,
   initialAssets,
+  initialNotice,
+  saveUrl,
+  pdfUrl,
+  album,
+  extra,
 }: {
   initialBook: BookDocument;
   initialRevision: number;
   initialAssets: Assets;
+  initialNotice?: string;
+  saveUrl: string;
+  pdfUrl: string;
+  /** A real book: photos come from its album, and changes save by themselves. */
+  album?: { href: string; title: string; photos: AlbumPhoto[] };
+  /** Shown at the end of the settings. */
+  extra?: ReactNode;
 }) {
+  const router = useRouter();
   const { book, change, undo, redo, canUndo, canRedo } = useBookHistory(initialBook);
   const [saved, setSaved] = useState({ revision: initialRevision, document: initialBook });
   const [assets, setAssets] = useState(initialAssets);
@@ -78,7 +101,11 @@ export function BookEditor({
   const [previewing, setPreviewing] = useState(false);
   const [turn, setTurn] = useState<Turn>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
+  const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
+  const [picking, setPicking] = useState(false);
+  /** The version that could not be saved; tried again after the next change. */
+  const [unsaved, setUnsaved] = useState<BookDocument | null>(null);
+  const [conflict, setConflict] = useState(false);
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => true);
 
   const spreads = bookSpreads(book.pageCount);
@@ -98,6 +125,17 @@ export function BookEditor({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  const autosave = useEffectEvent(() => { if (!busy && !conflict) void save(true); });
+  const waiting = !!album && dirty && !busy && !conflict && unsaved !== book;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(autosave, 1200);
+    return () => clearTimeout(timer);
+  }, [waiting, book]);
+  // Leaving by the browser's back button does not wait for the timer.
+  const flush = useEffectEvent(() => { if (waiting) void save(true); });
+  useEffect(() => () => flush(), []);
 
   const setElements = (update: (elements: PageElement[]) => PageElement[], key?: string) =>
     change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { ...s, elements: update(s.elements) } : s)) }), key);
@@ -144,18 +182,23 @@ export function BookEditor({
         : el.type === "image" && assets[el.assetId] ? imageWarnings(el, assets[el.assetId])
         : [];
       if (hasShortBleed(el)) found.push({ elementId: el.id, code: "short-bleed", detail: "" });
+      if (el.type === "image" && assets[el.assetId]?.printOk === false) found.push({ elementId: el.id, code: "no-print-consent", detail: "" });
       if (textOnFold(el)) found.push({ elementId: el.id, code: "text-on-fold", detail: "" });
       return found.map((warning) => ({ ...warning, spread: i, type: el.type }));
     }),
   );
 
-  async function run(label: string, task: () => Promise<Message | null>) {
+  /** `quiet` leaves an earlier message on screen while things go well. */
+  async function run(label: string, task: () => Promise<Message | null>, quiet = false) {
     setBusy(label);
-    setMessage(null);
+    if (!quiet) setMessage(null);
     try {
-      setMessage(await task());
+      const result = await task();
+      if (result || !quiet) setMessage(result);
+      return !result;
     } catch {
       setMessage({ tone: "error", text: "연결하지 못했어요. 잠시 후 다시 시도해 주세요." });
+      return false;
     } finally {
       setBusy(null);
     }
@@ -171,21 +214,23 @@ export function BookEditor({
       const response = await fetch("/api/lab/assets", { method: "POST", body });
       const result = await response.json();
       if (!response.ok) return { tone: "error", text: UPLOAD_ERRORS[result.error] ?? "사진을 올리지 못했어요." };
-      const size: AssetInfo = { width: result.width, height: result.height };
-      const scale = Math.min(110 / size.width, 110 / size.height);
-      const frame = { w: roundMm(size.width * scale), h: roundMm(size.height * scale) };
-      setAssets((all) => ({ ...all, [result.assetId]: size }));
-      addAndSelect({
-        type: "image",
-        ...nextElement(),
-        assetId: result.assetId,
-        x: roundMm(pageOffset(current) + (PAGE_WIDTH_MM - frame.w) / 2),
-        y: 20,
-        ...frame,
-        rotation: 0,
-        crop: coverCrop(size, frame),
-      });
+      addPhoto(result.assetId, { width: result.width, height: result.height });
       return null;
+    });
+  }
+  function addPhoto(assetId: string, size: AssetInfo) {
+    const scale = Math.min(110 / size.width, 110 / size.height);
+    const frame = { w: roundMm(size.width * scale), h: roundMm(size.height * scale) };
+    setAssets((all) => ({ ...all, [assetId]: size }));
+    addAndSelect({
+      type: "image",
+      ...nextElement(),
+      assetId,
+      x: roundMm(pageOffset(current) + (PAGE_WIDTH_MM - frame.w) / 2),
+      y: 20,
+      ...frame,
+      rotation: 0,
+      crop: coverCrop(size, frame),
     });
   }
 
@@ -206,36 +251,47 @@ export function BookEditor({
       align: "left",
     });
 
-  const save = () =>
-    run("저장 중…", async () => {
-      const document = book;
-      const response = await fetch("/api/lab/book", {
+  const save = async (quiet = false) => {
+    const document = book;
+    const ok = await run("저장 중…", async () => {
+      const response = await fetch(saveUrl, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expectedRevision: saved.revision, document }),
       });
+      if (response.status === 401) return { tone: "error", text: "로그인이 풀렸어요. 새 탭에서 로그인한 다음 저장을 눌러 주세요." };
+      if (response.status === 404) return { tone: "error", text: "책을 찾을 수 없어요. 다른 창에서 지웠을 수 있어요." };
+      if (response.status === 413) return { tone: "error", text: "책이 너무 커서 저장하지 못했어요. 손글씨를 조금 줄여 주세요." };
       if (response.status === 409) {
+        setConflict(true);
         return { tone: "error", text: "다른 창에서 먼저 저장했어요. 새로고침하면 그 내용을 불러오고, 지금 변경은 사라져요." };
       }
       if (!response.ok) return { tone: "error", text: "저장하지 못했어요. 다시 시도해 주세요." };
       const { revision } = await response.json();
       setSaved({ revision, document });
       return null;
-    });
+    }, quiet);
+    setUnsaved(ok ? null : document);
+    return ok;
+  };
+
+  /** Saves first; a second press leaves even when that failed. */
+  async function leave(event: MouseEvent) {
+    if (!album || !dirty || conflict || unsaved === book || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    if (!busy && (await save())) router.push(album.href);
+  }
 
   const download = (format: "digital" | "print") =>
     run("PDF 만드는 중…", async () => {
-      const response = await fetch("/api/lab/pdf", {
+      const response = await fetch(pdfUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ format, document: book }),
       });
       if (!response.ok) {
         const { error } = await response.json().catch(() => ({ error: "" }));
-        return {
-          tone: "error",
-          text: error === "missing-asset" ? "사진 파일을 찾을 수 없어요. 사진을 지우고 다시 올려 주세요." : "PDF를 만들지 못했어요. 다시 시도해 주세요.",
-        };
+        return { tone: "error", text: PDF_ERRORS[error] ?? "PDF를 만들지 못했어요. 다시 시도해 주세요." };
       }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
@@ -260,7 +316,7 @@ export function BookEditor({
 
   const thumbnails = (
     <>
-      <SpreadThumbnails spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
+      <SpreadThumbnails photoUrl={album ? albumThumb : labPhoto} spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
       <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => change(addSheet)}>4쪽 추가</Button>
       <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">A4 한 장을 접어 끼우면 앞뒤로 펼친 면이 두 개 늘어나요.</p>
     </>
@@ -326,22 +382,32 @@ export function BookEditor({
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄 후보 PDF</Button>
         </div>
       </section>
+      {extra}
     </div>
   );
 
   return (
     <div className="flex h-dvh min-h-[560px] flex-col">
       <header className="flex h-[60px] lg:order-1 shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
+        {album && <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={leave}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
-          <h1 className="truncate font-bold">우리 책 만들기</h1>
+          <h1 className="truncate font-bold">{album?.title ?? "우리 책 만들기"}</h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
         </div>
         <Button variant="ghost" size="icon" className="size-11" aria-label="실행 취소" disabled={!canUndo} onClick={undo}><Undo2 /></Button>
         <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
         <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
-        <Button className="ml-1 h-11 px-5" onClick={save} disabled={!!busy || !dirty}>저장</Button>
+        <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict}>저장</Button>
       </header>
-      {previewing && <BookPreview book={book} onClose={() => setPreviewing(false)} />}
+      {picking && album && (
+        <AlbumPhotos
+          photos={album.photos}
+          used={new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))))}
+          onPick={({ id, ...size }) => { addPhoto(id, size); setPicking(false); }}
+          onClose={() => setPicking(false)}
+        />
+      )}
+      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)} />}
       {message && (
         <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", message.tone === "error" && "font-bold text-destructive")}>{message.text}</p>
       )}
@@ -372,6 +438,7 @@ export function BookEditor({
                     handleScale={wide || onlyPage ? 1 : 2}
                     elements={elements}
                     assets={assets}
+                    photoUrl={album ? albumPhoto : labPhoto}
                     tool={tool}
                     pen={pen}
                     selectedId={selectedId}
@@ -408,10 +475,12 @@ export function BookEditor({
 
       <div role="toolbar" aria-label="편집 도구" className="flex shrink-0 gap-1 border-t bg-background p-1 [padding-bottom:max(4px,env(safe-area-inset-bottom))] lg:order-2 lg:justify-center lg:border-b lg:border-t-0">
         <ToolButton icon={<MousePointer2 />} label="선택" active={tool === "select"} onClick={() => pickTool("select")} />
-        <label className={cn(toolClass(), "focus-within:outline focus-within:outline-2 focus-within:outline-primary")}>
-          <ImagePlus />사진
-          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={!!busy} />
-        </label>
+        {album ? <ToolButton icon={<ImagePlus />} label="사진" onClick={() => setPicking(true)} /> : (
+          <label className={cn(toolClass(), "focus-within:outline focus-within:outline-2 focus-within:outline-primary")}>
+            <ImagePlus />사진
+            <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={!!busy} />
+          </label>
+        )}
         <ToolButton icon={<Type />} label="글" onClick={addText} />
         <ToolButton icon={<PenLine />} label="펜" active={tool === "pen"} onClick={() => pickTool("pen")} />
         <ToolButton icon={<Eraser />} label="지우개" active={tool === "eraser"} onClick={() => pickTool("eraser")} />

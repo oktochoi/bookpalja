@@ -102,7 +102,8 @@ function filters(url: URL, params: unknown[]) {
   let limit = "";
   for (const [key, value] of url.searchParams) {
     if (key === "select" || key === "columns") continue;
-    if (key === "limit") limit = ` limit ${Number(value)}`;
+    if (key === "limit") limit += ` limit ${Number(value)}`;
+    else if (key === "offset") limit += ` offset ${Number(value)}`;
     else if (key === "order") {
       for (const part of value.split(",")) {
         const [column, direction, nulls] = part.split(".");
@@ -122,8 +123,8 @@ async function rest(path: string, request: IncomingMessage, url: URL, body: Reco
   const params: unknown[] = Object.values(body);
   try {
     if (path.startsWith("rpc/")) {
-      await queryAs(db, claims, `select ${name(path.slice(4))}(${keys.map((key, i) => `${name(key)} => $${i + 1}`)})`, params);
-      return { status: 204 };
+      const { rows, fields } = await queryAs<{ result: unknown }>(db, claims, `select ${name(path.slice(4))}(${keys.map((key, i) => `${name(key)} => $${i + 1}`)}) as result`, params);
+      return fields[0].dataTypeID === 2278 ? { status: 204 } : { body: rows[0].result }; // 2278: void
     }
     const table = name(path);
     if (request.method === "POST") {

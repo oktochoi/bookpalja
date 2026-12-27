@@ -12,7 +12,7 @@ import {
   paintOrder,
 } from "@/lib/print/page-schema";
 import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame } from "./element-ops";
-import { ElementView, elementTransform } from "./element-view";
+import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
 type Drag = { pointerId: number; key: string; start: Point; original: PageElement; corner?: Corner };
 
@@ -39,6 +39,7 @@ export function BookCanvas({
   handleScale,
   elements,
   assets,
+  photoUrl,
   tool,
   pen,
   selectedId,
@@ -56,6 +57,7 @@ export function BookCanvas({
   handleScale: number;
   elements: PageElement[];
   assets: Assets;
+  photoUrl: PhotoUrl;
   tool: Tool;
   pen: Pen;
   selectedId: string | null;
@@ -228,12 +230,12 @@ export function BookCanvas({
             onKeyDown={(event) => onElementKey(event, element)}
           >
             <rect width={element.w} height={element.h} fill="none" pointerEvents={element.type === "stroke" ? "none" : "all"} />
-            <ElementView element={element} />
+            <ElementView element={element} photoUrl={photoUrl} />
           </g>
         ))}
         {draft && (
           <g transform={elementTransform(draft)} pointerEvents="none">
-            <ElementView element={draft} />
+            <ElementView element={draft} photoUrl={photoUrl} />
           </g>
         )}
         <g data-book-shade pointerEvents="none">

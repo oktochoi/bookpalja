@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, type Page, expect } from "@playwright/test";
+import sharp from "sharp";
 
 export const FAKE = "http://127.0.0.1:54399";
 export const PASSWORD = "correct-horse-1";
@@ -30,3 +31,7 @@ export async function createAlbum(page: Page, title: string) {
   return page.url();
 }
 export const someoneElse = async (browser: Browser) => (await browser.newContext()).newPage();
+
+export const jpeg = (width: number, height: number, background: string) =>
+  sharp({ create: { width, height, channels: 3, background } }).withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "36/1 6/1 0/1" } }).jpeg().toBuffer();
+export const file = (name: string, buffer: Buffer, mimeType = "image/jpeg") => ({ name, mimeType, buffer });

@@ -13,6 +13,22 @@ export const photoPaths = (assetId: string) => Object.values(PHOTO_FILES).map((f
 export type Memory = Database["public"]["Views"]["memory_feed"]["Row"];
 export type Photo = Memory["photos"][number];
 
+export const MEMORY_COLUMNS =
+  "id,album_id,author_id,author_name,caption,occurred_on,visibility,revision,created_at,photos,digital_consent,print_consent,book_ok,print_ok" as const;
+
+/** Who sees a memory, and whether others may put it in a book or print it. */
+export type Sharing = Pick<Memory, "visibility" | "digital_consent" | "print_consent">;
+const sharing = {
+  visibility: z.enum(["private", "members"], "누가 볼 수 있는지 골라 주세요."),
+  digital_consent: z.boolean(),
+  print_consent: z.boolean(),
+};
+/** A private memory is in nobody's book, and print includes digital. */
+const consistent = <T extends Sharing>(memory: T): T => {
+  const digital_consent = memory.visibility === "members" && memory.digital_consent;
+  return { ...memory, digital_consent, print_consent: digital_consent && memory.print_consent };
+};
+
 const text = {
   caption: z
     .string()
@@ -22,9 +38,10 @@ const text = {
 };
 
 export const newMemorySchema = z
-  .object({ id: z.uuid(), albumId: z.uuid(), ...text, assetIds: z.array(z.uuid()).max(PHOTOS_MAX) })
-  .refine((memory) => memory.assetIds.length > 0 || memory.caption, "사진을 고르거나 글을 적어 주세요.");
-export const memoryEditSchema = z.object({ id: z.uuid(), albumId: z.uuid(), revision: z.number().int(), ...text });
+  .object({ id: z.uuid(), albumId: z.uuid(), ...text, ...sharing, assetIds: z.array(z.uuid()).max(PHOTOS_MAX) })
+  .refine((memory) => memory.assetIds.length > 0 || memory.caption, "사진을 고르거나 글을 적어 주세요.")
+  .transform(consistent);
+export const memoryEditSchema = z.object({ id: z.uuid(), albumId: z.uuid(), revision: z.number().int(), ...text, ...sharing }).transform(consistent);
 
 export type NewMemory = z.input<typeof newMemorySchema>;
 export type MemoryEdit = z.input<typeof memoryEditSchema>;

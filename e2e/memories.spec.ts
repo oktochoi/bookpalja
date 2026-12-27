@@ -1,10 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { FAKE, createAlbum, signUp, someoneElse } from "./accounts";
+import { FAKE, createAlbum, file, jpeg, signUp, someoneElse } from "./accounts";
 
-const jpeg = (width: number, height: number, background: string) =>
-  sharp({ create: { width, height, channels: 3, background } }).withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "36/1 6/1 0/1" } }).jpeg().toBuffer();
-const file = (name: string, buffer: Buffer, mimeType = "image/jpeg") => ({ name, mimeType, buffer });
 const picker = (page: Page) => page.locator('input[type="file"]');
 const submit = (page: Page) => page.locator('button:not([type="button"])').filter({ hasText: "기록 남기기" });
 const shown = (page: Page) => page.getByRole("article").filter({ visible: true });
@@ -44,14 +41,14 @@ test("photos and words become a memory that can be changed and deleted", async (
   await loaded(page);
 
   await page.getByRole("link", { name: "2026년 12월 18일 (금) 기록 보기" }).click();
-  await expect(page.getByText("나만 보기")).toBeVisible();
+  await expect(page.getByText("옥토 · 나만 보기")).toBeVisible();
   const photos = page.getByAltText(/옥토의 사진/);
   await expect(photos).toHaveCount(2);
   await loaded(page);
   expect(await photos.first().evaluate((img) => [(img as HTMLImageElement).naturalWidth, (img as HTMLImageElement).naturalHeight])).toEqual([800, 1200]);
   const address = page.url();
 
-  await page.getByRole("button", { name: "글과 날짜 수정" }).click();
+  await page.getByRole("button", { name: "수정하기" }).click();
   await page.getByLabel("그때 어떤 일이 있었나요?").filter({ visible: true }).fill("첫눈 오던 날, 다시 씀");
   await page.getByLabel("날짜 (선택)").filter({ visible: true }).fill("2026-12-19");
   await page.getByRole("button", { name: "저장" }).click();
@@ -146,11 +143,11 @@ test("an edit made elsewhere is not overwritten", async ({ page, context }) => {
   const album = await createAlbum(page, "충돌");
   await writeMemory(page, album, [], "처음");
   await shown(page).getByRole("link").click();
-  await expect(page.getByRole("button", { name: "글과 날짜 수정" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "수정하기" })).toBeVisible();
   const other = await context.newPage();
   await other.goto(page.url());
   for (const [tab, text] of [[page, "먼저"], [other, "나중"]] as const) {
-    await tab.getByRole("button", { name: "글과 날짜 수정" }).click();
+    await tab.getByRole("button", { name: "수정하기" }).click();
     await tab.getByLabel("그때 어떤 일이 있었나요?").filter({ visible: true }).fill(text);
     await tab.getByRole("button", { name: "저장" }).click();
     if (tab === page) await expect(tab.getByText("먼저", { exact: true }).filter({ visible: true })).toBeVisible();

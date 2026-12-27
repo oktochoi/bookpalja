@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { MemoryText, OwnMemoryText } from "@/features/memories/memory-owner-tools";
 import { PhotoImage } from "@/features/memories/photo";
 import { requireUser } from "@/lib/auth/user";
+import { MEMORY_COLUMNS } from "@/lib/memories";
 
 export const metadata: Metadata = { title: "기록" };
 type Params = Promise<{ albumId: string; memoryId: string }>;
@@ -20,18 +21,19 @@ async function Detail({ params }: { params: Params }) {
   const { supabase, userId } = await requireUser(`/albums/${albumId}/memories/${memoryId}`);
   const { data: memory, error } = await supabase
     .from("memory_feed")
-    .select("id,album_id,author_id,author_name,caption,occurred_on,visibility,revision,created_at,photos")
+    .select(MEMORY_COLUMNS)
     .eq("id", memoryId)
     .eq("album_id", albumId)
     .maybeSingle();
   if (error) console.error("memory", error.code);
+  const { data: album } = await supabase.from("albums").select("owner_id").eq("id", albumId).maybeSingle();
   if (!memory) {
     const toAlbum = <Button asChild variant="outline" className="h-12 px-6"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>;
     return error
       ? <Notice title="기록을 불러오지 못했어요." action={toAlbum}>기록은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>
       : <Notice title="이 기록을 볼 수 없어요." action={toAlbum}>지워졌거나 나에게 공개되지 않은 기록이에요.</Notice>;
   }
-  const words = memory.author_id === userId ? <OwnMemoryText key={memory.revision} memory={memory} /> : <MemoryText memory={memory} />;
+  const words = memory.author_id === userId ? <OwnMemoryText key={memory.revision} memory={memory} askConsent={album?.owner_id !== userId} /> : <MemoryText memory={memory} />;
   return (
     <>
       <Link href={`/albums/${albumId}`} className="mb-4 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>

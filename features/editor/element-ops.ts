@@ -1,8 +1,9 @@
-import type { AssetInfo } from "@/lib/lab/store";
 import { type Frame, roundMm } from "@/lib/print/frame";
 import { cropFromView, viewFromCrop } from "@/lib/print/image-fit";
 import type { PageElement, StrokeElement } from "@/lib/print/page-schema";
 
+/** `printOk` false: its owner agreed to a digital book only. */
+export type AssetInfo = { width: number; height: number; printOk?: boolean };
 export type Assets = Record<string, AssetInfo>;
 export type Point = { x: number; y: number };
 export type Pen = { color: string; widthMm: number };

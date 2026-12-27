@@ -4,12 +4,13 @@ import { ImagePlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PHOTOS_MAX } from "@/lib/memories";
+import { PHOTOS_MAX, type Sharing } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
 import { MemoryFields } from "./memory-fields";
 import { preparePhoto } from "./prepare-photo";
+import { SharingFields } from "./sharing-fields";
 
 type Item = { key: string; name: string; blob: Blob; url: string; assetId?: string; error?: string };
 class SignedOut extends Error {}
@@ -33,18 +34,22 @@ async function upload(albumId: string, blob: Blob): Promise<{ assetId?: string; 
   }
 }
 
+type Props = { albumId: string; today: string; hasFriends: boolean; askConsent: boolean };
+
 /** Next keeps a visited form alive when you leave; a new visit has to start empty. */
-export function NewMemoryForm(props: { albumId: string; today: string }) {
+export function NewMemoryForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
-function Form({ albumId, today }: { albumId: string; today: string }) {
+function Form({ albumId, today, hasFriends, askConsent }: Props) {
   const router = useRouter();
   // Kept across retries, so a lost answer cannot create the memory twice.
   const idRef = useRef<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [caption, setCaption] = useState("");
   const [day, setDay] = useState(today);
+  // With friends in the album the choice is asked, so nothing is shared or hidden by accident.
+  const [sharing, setSharing] = useState<Partial<Sharing>>(hasFriends ? {} : { visibility: "private" });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -107,6 +112,8 @@ function Form({ albumId, today }: { albumId: string; today: string }) {
     event.preventDefault();
     if (busy) return;
     if (!items.length && !caption.trim()) return setError("사진을 고르거나 글을 적어 주세요.");
+    const { visibility, digital_consent = false, print_consent = false } = sharing;
+    if (!visibility) return setError("누가 볼 수 있는지 골라 주세요.");
     setError(null);
     try {
       const ids: string[] = [];
@@ -121,7 +128,7 @@ function Form({ albumId, today }: { albumId: string; today: string }) {
       }
       if (failed) return setError(`사진 ${failed}장을 올리지 못했어요. 다시 시도하거나 그 사진을 빼고 저장해 주세요.`);
       setBusy("저장하는 중…");
-      const result = await saveMemory({ id: (idRef.current ??= newId()), albumId, caption, occurred_on: day || null, assetIds: ids });
+      const result = await saveMemory({ id: (idRef.current ??= newId()), albumId, caption, occurred_on: day || null, visibility, digital_consent, print_consent, assetIds: ids });
       if (result.error) return setError(result.error);
       setDone(true);
       router.push(`/albums/${albumId}`);
@@ -167,7 +174,7 @@ function Form({ albumId, today }: { albumId: string; today: string }) {
 
       <div className="space-y-6">
         <MemoryFields caption={caption} onCaption={setCaption} day={day} onDay={setDay} disabled={locked} />
-        <p className="text-sm text-muted-foreground">지금은 나만 볼 수 있어요.</p>
+        <SharingFields value={sharing} onChange={setSharing} askConsent={askConsent} disabled={locked} />
         {error && <p role="alert" className="whitespace-pre-line break-keep font-bold text-destructive [overflow-wrap:anywhere]">{error}</p>}
         <div className="sticky bottom-0 -mx-5 bg-background px-5 py-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:static md:mx-0 md:p-0">
           <Button className="h-12 w-full text-base font-bold" disabled={locked}><span aria-live="polite">{busy ?? "기록 남기기"}</span></Button>

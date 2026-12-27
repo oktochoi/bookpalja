@@ -10,8 +10,8 @@ describe("paths", () => {
     }
   });
   it("opens only the front page and the account pages", () => {
-    expect(["/", "/login", "/signup", "/auth/confirm"].every(isPublicPath)).toBe(true);
-    expect(["/library", "/albums/new", "/loginx", "/authors", "/api/x"].some(isPublicPath)).toBe(false);
+    expect(["/", "/login", "/signup", "/auth/confirm", "/invite/abc"].every(isPublicPath)).toBe(true);
+    expect(["/library", "/albums/new", "/loginx", "/authors", "/invites", "/api/x"].some(isPublicPath)).toBe(false);
   });
 });
 

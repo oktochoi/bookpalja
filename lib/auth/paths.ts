@@ -1,5 +1,5 @@
 export const HOME_AFTER_LOGIN = "/library";
-const PUBLIC_PATHS = ["/login", "/signup", "/auth"];
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/invite"];
 
 export const isPublicPath = (pathname: string) =>
   pathname === "/" || PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

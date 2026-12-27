@@ -7,12 +7,14 @@ import { type BookDocument, pageOffset, printSheets, spreadOfPage } from "@/lib/
 import { type Spread, bookletSpreads } from "@/lib/print/booklet";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
 import { cn } from "@/lib/utils";
-import { ElementView, elementTransform } from "./element-view";
+import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 import { pageEdges } from "./open-book";
 import { pageName } from "./spread-thumbnails";
 
+type Shown = { book: BookDocument; photoUrl: PhotoUrl };
+
 /** One finished A5 page, cut from its spread. */
-function PageView({ book, page }: { book: BookDocument; page: number }) {
+function PageView({ book, page, photoUrl }: Shown & { page: number }) {
   return (
     <svg
       role="img"
@@ -22,25 +24,25 @@ function PageView({ book, page }: { book: BookDocument; page: number }) {
       className="block h-full w-full overflow-hidden bg-white"
     >
       {paintOrder(book.spreads[spreadOfPage(page, book.pageCount)].elements).map((element) => (
-        <g key={element.id} transform={elementTransform(element)}><ElementView element={element} /></g>
+        <g key={element.id} transform={elementTransform(element)}><ElementView element={element} photoUrl={photoUrl} /></g>
       ))}
     </svg>
   );
 }
 
-function Side({ book, page, shade }: { book: BookDocument; page: number | null; shade: boolean }) {
+function Side({ book, photoUrl, page, shade }: Shown & { page: number | null; shade: boolean }) {
   if (page === null) return null;
   const isLeft = page % 2 === 0;
   return (
     <div className="absolute inset-0">
-      <PageView book={book} page={page} />
+      <PageView book={book} photoUrl={photoUrl} page={page} />
       {shade && <div aria-hidden className={cn("absolute inset-y-0 w-[10%] from-black/20 to-transparent", isLeft ? "right-0 bg-gradient-to-l" : "left-0 bg-gradient-to-r")} />}
     </div>
   );
 }
 
 /** The bound book as a reader holds it: closed cover, open pages, closed back. */
-function BoundBook({ book }: { book: BookDocument }) {
+function BoundBook({ book, photoUrl }: Shown) {
   const { pageCount } = book;
   const views = bookletSpreads(pageCount);
   const [{ at, from }, setView] = useState<{ at: number; from: number | null }>({ at: 0, from: null });
@@ -82,7 +84,7 @@ function BoundBook({ book }: { book: BookDocument }) {
               className="relative flex-1"
               style={page === null ? undefined : { boxShadow: pageEdges(i ? (pageCount - page - 1) / 2 : page / 2 - 1, i ? 1 : -1) }}
             >
-              <Side book={book} page={page} shade={page !== 1 && page !== pageCount} />
+              <Side book={book} photoUrl={photoUrl} page={page} shade={page !== 1 && page !== pageCount} />
             </button>
           ))}
           {leaf && (
@@ -92,8 +94,8 @@ function BoundBook({ book }: { book: BookDocument }) {
               style={{ animationName: forward ? "leaf-forward" : "leaf-back" }}
               onAnimationEnd={() => setView({ at, from: null })}
             >
-              <div className="absolute inset-0 [backface-visibility:hidden]"><Side book={book} page={leaf[0]} shade /></div>
-              <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"><Side book={book} page={leaf[1]} shade /></div>
+              <div className="absolute inset-0 [backface-visibility:hidden]"><Side book={book} photoUrl={photoUrl} page={leaf[0]} shade /></div>
+              <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"><Side book={book} photoUrl={photoUrl} page={leaf[1]} shade /></div>
             </div>
           )}
         </div>
@@ -108,7 +110,7 @@ function BoundBook({ book }: { book: BookDocument }) {
 }
 
 /** The flat A4 sheets as they come off the press, before folding. */
-function PrintedSheets({ book }: { book: BookDocument }) {
+function PrintedSheets({ book, photoUrl }: Shown) {
   return (
     <div className="h-full overflow-y-auto p-4 md:p-10">
       <p className="mx-auto max-w-5xl break-keep text-sm leading-relaxed">
@@ -122,7 +124,7 @@ function PrintedSheets({ book }: { book: BookDocument }) {
               {([["앞면", sheet.front], ["뒷면", sheet.back]] as const).map(([label, pages]) => (
                 <figure key={label}>
                   <div className="relative flex shadow-md" style={{ aspectRatio: "296 / 210" }}>
-                    {pages.map((page) => <div key={page} className="min-w-0 flex-1"><PageView book={book} page={page} /></div>)}
+                    {pages.map((page) => <div key={page} className="min-w-0 flex-1"><PageView book={book} photoUrl={photoUrl} page={page} /></div>)}
                     <div aria-hidden className="absolute inset-y-0 left-1/2 border-l border-dashed border-primary" />
                   </div>
                   <figcaption className="mt-2 text-xs">{label}: {pages.map((page) => pageName(page, book.pageCount)).join(" | ")}</figcaption>
@@ -138,7 +140,7 @@ function PrintedSheets({ book }: { book: BookDocument }) {
 
 const TABS = [["book", "완성된 책"], ["sheets", "인쇄된 종이"]] as const;
 
-export function BookPreview({ book, onClose }: { book: BookDocument; onClose: () => void }) {
+export function BookPreview({ book, photoUrl, onClose }: Shown & { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("book");
   useEffect(() => {
@@ -158,7 +160,7 @@ export function BookPreview({ book, onClose }: { book: BookDocument; onClose: ()
           </div>
           <Button variant="ghost" className="h-11" onClick={onClose}><X />닫기</Button>
         </header>
-        <div className="min-h-0 flex-1">{tab === "book" ? <BoundBook book={book} /> : <PrintedSheets book={book} />}</div>
+        <div className="min-h-0 flex-1">{tab === "book" ? <BoundBook book={book} photoUrl={photoUrl} /> : <PrintedSheets book={book} photoUrl={photoUrl} />}</div>
       </div>
     </dialog>
   );

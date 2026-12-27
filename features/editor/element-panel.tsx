@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import type { AssetInfo } from "@/lib/lab/store";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
 import type { PageElement, TextElement } from "@/lib/print/page-schema";
+import type { AssetInfo } from "./element-ops";
 
 function Range(props: {
   label: string;

@@ -5,7 +5,7 @@ import { TARGET_PPI } from "./units";
 
 export type PageWarning = {
   elementId: string;
-  code: "short-bleed" | "text-on-fold" | "low-resolution" | "image-stretched" | "text-overflow" | "missing-glyph";
+  code: "short-bleed" | "no-print-consent" | "text-on-fold" | "low-resolution" | "image-stretched" | "text-overflow" | "missing-glyph";
   detail: string;
 };
 

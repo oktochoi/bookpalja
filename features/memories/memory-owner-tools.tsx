@@ -3,16 +3,17 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { type Memory, formatDay } from "@/lib/memories";
+import { type Memory, type Sharing, formatDay } from "@/lib/memories";
 import { deleteMemory, editMemory } from "./actions";
 import { MemoryFields } from "./memory-fields";
+import { SharingFields } from "./sharing-fields";
 
 /** The author's own words, with ways to change or delete them. */
-export function OwnMemoryText({ memory }: { memory: Memory }) {
+export function OwnMemoryText({ memory, askConsent }: { memory: Memory; askConsent: boolean }) {
   const { id, album_id: albumId, revision } = memory;
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState<{ caption: string; day: string } | null>(null);
+  const [draft, setDraft] = useState<{ caption: string; day: string; sharing: Sharing } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const OFFLINE = "연결이 끊겼어요. 다시 시도해 주세요.";
@@ -22,7 +23,7 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
     if (!draft) return;
     setError(null);
     start(async () => {
-      const result = await editMemory({ id, albumId, revision, caption: draft.caption, occurred_on: draft.day || null }).catch(() => ({ error: OFFLINE }));
+      const result = await editMemory({ id, albumId, revision, caption: draft.caption, occurred_on: draft.day || null, ...draft.sharing }).catch(() => ({ error: OFFLINE }));
       if (result.error) return setError(result.error);
       setDraft(null);
       router.refresh();
@@ -42,6 +43,7 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
     return (
       <form onSubmit={save} className="space-y-6">
         <MemoryFields caption={draft.caption} onCaption={(caption) => setDraft({ ...draft, caption })} day={draft.day} onDay={(day) => setDraft({ ...draft, day })} disabled={pending} />
+        <SharingFields value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} askConsent={askConsent} disabled={pending} />
         {problem}
         <div className="flex gap-3">
           <Button className="h-12 px-8 text-base font-bold" disabled={pending}>{pending ? "저장하는 중…" : "저장"}</Button>
@@ -53,8 +55,9 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
   return (
     <>
       <MemoryText memory={memory} />
+      {askConsent && memory.visibility === "members" && <p className="mt-6 text-sm text-muted-foreground">책에 담기: {memory.print_consent ? "디지털과 인쇄 모두 동의" : memory.digital_consent ? "디지털만 동의" : "동의 안 함"}</p>}
       <div className="mt-6 flex gap-5 text-sm">
-        <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "" })}>글과 날짜 수정</button>
+        <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing: { visibility: memory.visibility, digital_consent: memory.digital_consent, print_consent: memory.print_consent } })}>수정하기</button>
         <button type="button" className="min-h-11 cursor-pointer underline underline-offset-4" onClick={() => dialogRef.current?.showModal()}>삭제</button>
       </div>
       {problem}
@@ -74,7 +77,7 @@ export function MemoryText({ memory }: { memory: Memory }) {
   return (
     <>
       <h1 className="text-lg font-bold">{formatDay(memory.occurred_on)}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{memory.author_name ?? "알 수 없음"}{memory.visibility === "private" && " · 나만 보기"}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{memory.author_name ?? "알 수 없음"}{memory.visibility === "private" ? " · 나만 보기" : " · 함께 보기"}</p>
       {memory.caption && <p className="mt-6 whitespace-pre-line break-keep text-lg leading-relaxed [overflow-wrap:anywhere]">{memory.caption}</p>}
     </>
   );

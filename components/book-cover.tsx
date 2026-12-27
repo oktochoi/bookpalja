@@ -14,7 +14,7 @@ export function BookCover({ title, color, className }: { title: string; color: C
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-l-[2px] rounded-r-[4px] shadow-[2px_2px_0_-0.5px_#fffefb,3px_3px_0_-0.5px_#cfcabd,0_16px_32px_-14px_rgb(34_36_31/0.45)] [aspect-ratio:148/210] [container-type:inline-size]",
+        "relative overflow-hidden text-left rounded-l-[2px] rounded-r-[4px] shadow-[2px_2px_0_-0.5px_#fffefb,3px_3px_0_-0.5px_#cfcabd,0_16px_32px_-14px_rgb(34_36_31/0.45)] [aspect-ratio:148/210] [container-type:inline-size]",
         COVERS[color].className,
         className,
       )}

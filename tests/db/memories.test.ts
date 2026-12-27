@@ -110,10 +110,10 @@ describe("memories and photos access", () => {
     expect((await as("owner", "select caption, revision from memories where id = $1", [id])).rows).toEqual([{ caption: "둘째", revision: 2 }]);
   });
 
-  it("blocks changing who wrote it, who sees it, and files of a saved memory", async () => {
+  it("blocks changing who wrote it and files of a saved memory", async () => {
     const asset = await addAsset("owner");
     const id = await addMemory("owner", [asset]);
-    for (const change of ["author_id = author_id", "visibility = 'members'", "album_id = album_id", "revision = 9"]) {
+    for (const change of ["author_id = author_id", "album_id = album_id", "revision = 9"]) {
       await expect(as("owner", `update memories set ${change}`)).rejects.toThrow("permission denied");
     }
     await expect(as("owner", "insert into memory_assets values ($1, $2, $3, 5)", [id, asset, album])).rejects.toThrow("permission denied");

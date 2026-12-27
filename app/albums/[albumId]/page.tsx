@@ -6,10 +6,11 @@ import { AlbumHidden, ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
+import { BookCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { MemoryCard } from "@/features/memories/memory-card";
 import { PURPOSES } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
-import { formatDay } from "@/lib/memories";
+import { MEMORY_COLUMNS, formatDay } from "@/lib/memories";
 
 export const metadata: Metadata = { title: "앨범" };
 
@@ -22,17 +23,18 @@ async function Album({ params, searchParams }: Props) {
   const oldestFirst = sort === "old";
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
-  const { supabase } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed] = await Promise.all([
-    supabase.from("albums").select("title,purpose,cover_color,closes_on").eq("id", albumId).maybeSingle(),
-    supabase.from("album_members").select("user_id", { count: "exact", head: true }).eq("album_id", albumId).eq("status", "approved"),
+  const { supabase, userId } = await requireUser(`/albums/${albumId}`);
+  const [album, members, feed, books] = await Promise.all([
+    supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
+    supabase.from("album_members").select("status").eq("album_id", albumId).in("status", ["pending", "approved"]),
     supabase
       .from("memory_feed")
-      .select("id,album_id,author_id,author_name,caption,occurred_on,visibility,revision,created_at,photos")
+      .select(MEMORY_COLUMNS)
       .eq("album_id", albumId)
       .order("occurred_on", { ascending: oldestFirst, nullsFirst: false })
       .order("created_at", { ascending: oldestFirst })
       .limit(count + 1), // one extra tells whether there is more
+    supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
   ]);
   const error = album.error ?? members.error ?? feed.error;
   if (error || !feed.data) {
@@ -40,15 +42,26 @@ async function Album({ params, searchParams }: Props) {
     return <Notice title="앨범을 불러오지 못했어요." action={<ToLibrary />}>기록은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   if (!album.data) return <AlbumHidden />;
+  if (books.error) console.error("books", books.error.code, books.error.message);
 
-  const { title, purpose, cover_color, closes_on } = album.data;
-  const people = members.count ?? 1;
+  const { title, purpose, cover_color, closes_on, owner_id } = album.data;
+  const isOwner = owner_id === userId;
+  const people = members.data?.filter((member) => member.status === "approved").length ?? 1;
+  // Friends see only their own row while it is pending, so this counts for the owner.
+  const requests = isOwner ? (members.data?.length ?? 0) - people : 0;
   const memories = feed.data.slice(0, count);
   const address = (sorted: boolean, shown: number) => {
     const query = new URLSearchParams({ ...(sorted && { sort: "old" }), ...(shown > PAGE && { show: String(shown) }) }).toString();
     return `/albums/${albumId}${query && `?${query}`}`;
   };
   const addHref = `/albums/${albumId}/memories/new`;
+  const bookHref = `/albums/${albumId}/books/new`;
+  const actions = (
+    <>
+      {memories.length > 0 && <Button asChild className="hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}>사진 추가</Link></Button>}
+      <Button asChild variant="outline" className="h-12 flex-1 px-6 text-base md:flex-none"><Link href={`/albums/${albumId}/friends`}>{isOwner ? "친구 초대" : "함께하는 친구"}</Link></Button>
+    </>
+  );
   return (
     <>
       <div className="flex items-end gap-6 md:gap-10">
@@ -58,13 +71,35 @@ async function Album({ params, searchParams }: Props) {
           <p className="mt-3 break-keep text-sm text-muted-foreground md:text-base">
             {[purpose && PURPOSES[purpose], people > 1 ? `함께한 사람 ${people}명` : "아직 나만 있어요", closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}
           </p>
-          {memories.length > 0 && <Button asChild className="mt-6 hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}>사진 추가</Link></Button>}
+          <div className="mt-6 hidden gap-3 md:flex">{actions}</div>
         </div>
       </div>
+      <div className="mt-6 flex gap-2 md:hidden">{actions}</div>
+      {requests > 0 && (
+        <Link href={`/albums/${albumId}/friends`} className="mt-8 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
+      )}
+
+      {isOwner && (memories.length > 0 || !!books.data?.length) && (
+        <section aria-labelledby="books" className="mt-10 border-t pt-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="books" className="text-xl font-bold">이 앨범으로 만든 책</h2>
+            {!!books.data?.length && <Link href={bookHref} className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">+ 새 책</Link>}
+          </div>
+          {books.error ? <p className="mt-3 text-muted-foreground">책을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p> : books.data?.length ? (
+            <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5">{books.data.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-card p-6">
+              <p className="break-keep leading-relaxed">모은 사진과 글을 A5 책으로 묶어 보세요.<br /><span className="text-sm text-muted-foreground">초안을 자동으로 만들고, 사진 위치와 손글씨로 꾸밀 수 있어요.</span></p>
+              <Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>책 만들기</Link></Button>
+            </div>
+          )}
+        </section>
+      )}
 
       {memories.length ? (
-        <section aria-label="추억" className="mt-10 border-t pb-20 md:pb-0">
-          <div className="flex justify-end text-sm">
+        <section aria-labelledby="memories" className="mt-10 border-t pb-20 pt-4 md:pb-0">
+          <div className="flex items-center justify-between text-sm">
+            <h2 id="memories" className="text-xl font-bold">추억</h2>
             <Link href={address(!oldestFirst, count)} replace scroll={false} className="inline-flex min-h-11 items-center">{oldestFirst ? "오래된순" : "최신순"} ↕</Link>
           </div>
           <div className="mt-2 grid items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">

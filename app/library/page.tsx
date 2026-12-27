@@ -4,28 +4,44 @@ import { Suspense } from "react";
 import { AppShell, Notice } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
+import { BookCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { PURPOSES } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
 
 export const metadata: Metadata = { title: "내 책장" };
 
-const grid = "mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-10";
+const shelf = "mt-5 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-10";
 const newAlbum = <Button asChild className="h-12 px-6 text-base font-bold"><Link href="/albums/new">새 앨범 만들기</Link></Button>;
 
 async function Shelf() {
   const { supabase, userId } = await requireUser("/library");
-  const { data, error } = await supabase
-    .from("albums")
-    .select("id,title,purpose,cover_color,owner_id")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [{ data, error }, books, requests] = await Promise.all([
+    supabase.from("albums").select("id,title,purpose,cover_color,owner_id").order("created_at", { ascending: false }).limit(100),
+    supabase.from("book_shelf").select(SHELF_COLUMNS).order("updated_at", { ascending: false }).limit(100),
+    supabase.rpc("my_requests"),
+  ]);
+  const extra = books.error ?? requests.error;
+  if (extra) console.error("library extras", extra.code, extra.message);
   if (error) {
     console.error("library", error.code, error.message);
     return <Notice title="책장을 불러오지 못했어요." action={<Button asChild className="h-12 px-6"><a href="/library">다시 불러오기</a></Button>}>앨범은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
-  if (!data.length) return <Notice title="아직 책장이 비어 있어요." action={newAlbum}>함께한 사람들과 추억을 모을 첫 앨범을 만들어 보세요.</Notice>;
+  const waiting = !!requests.data?.length && (
+    <p className="mt-8 break-keep rounded-[10px] bg-secondary px-5 py-4 leading-relaxed">승인을 기다리는 앨범: <b className="[overflow-wrap:anywhere]">{requests.data.map((request) => request.title).join(", ")}</b></p>
+  );
+  if (!data.length) return <>{waiting}<Notice title="아직 책장이 비어 있어요." action={newAlbum}>함께한 사람들과 추억을 모을 첫 앨범을 만들어 보세요.</Notice></>;
   return (
-    <ul className={grid}>
+    <>
+    {waiting}
+    {!!books.data?.length && (
+      <section aria-labelledby="books" className="mb-14 mt-8">
+        <h2 id="books" className="text-xl font-bold">만들고 있는 책</h2>
+        <ul className={shelf}>{books.data.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul>
+      </section>
+    )}
+    <section aria-labelledby="albums" className="mt-8">
+    <h2 id="albums" className="text-xl font-bold">앨범</h2>
+    <ul className={shelf}>
       {data.map((album) => (
         <li key={album.id}>
           <Link href={`/albums/${album.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
@@ -36,12 +52,14 @@ async function Shelf() {
         </li>
       ))}
     </ul>
+    </section>
+    </>
   );
 }
 
 function ShelfSkeleton() {
   return (
-    <div role="status" className={grid}>
+    <div role="status" className={`${shelf} pt-10`}>
       <span className="sr-only">책장을 불러오는 중이에요</span>
       {[1, 2, 3, 4].map((n) => <div key={n} className="rounded-[3px] bg-muted [aspect-ratio:148/210] motion-safe:animate-pulse" />)}
     </div>

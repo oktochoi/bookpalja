@@ -1,8 +1,19 @@
 // Written by hand to match supabase/migrations. Replace with
 // `supabase gen types typescript` once the migrations run on a real project.
+import type { BookDocument } from "@/lib/print/book";
+import type { PageElement } from "@/lib/print/page-schema";
+
 type Timestamps = { created_at: string; updated_at: string };
 type Purpose = "daily" | "club" | "travel" | "gift";
 type CoverColor = "cobalt" | "coral" | "butter" | "sage";
+
+export type InviteInfo = {
+  album_id: string;
+  title: string;
+  cover_color: CoverColor;
+  owner_name: string;
+  my_status: "pending" | "approved" | "blocked" | null;
+};
 
 type MemoryFeedRow = {
   id: string;
@@ -15,6 +26,11 @@ type MemoryFeedRow = {
   revision: number;
   created_at: string;
   photos: { id: string; width: number; height: number }[];
+  digital_consent: boolean;
+  print_consent: boolean;
+  /** May the person asking put this in a book, or print it? */
+  book_ok: boolean;
+  print_ok: boolean;
 };
 
 export type Database = {
@@ -47,6 +63,7 @@ export type Database = {
           role: "owner" | "member";
           status: "pending" | "approved" | "rejected" | "revoked";
           approved_at: string | null;
+          changed_at: string;
           created_at: string;
         };
         Insert: never;
@@ -68,19 +85,43 @@ export type Database = {
         Update: { status: "ready" };
         Relationships: [];
       };
-      memories: {
-        Row: Omit<MemoryFeedRow, "author_name" | "photos"> & { updated_at: string };
+      books: {
+        Row: { id: string; album_id: string; creator_id: string; title: string; document: BookDocument; revision: number } & Timestamps;
+        Insert: { id: string; album_id: string; title: string; document: BookDocument };
+        Update: { document: BookDocument };
+        Relationships: [];
+      };
+      album_invites: {
+        Row: { album_id: string; expires_at: string };
         Insert: never;
-        Update: { caption?: string; occurred_on?: string | null };
+        Update: never;
+        Relationships: [];
+      };
+      memories: {
+        Row: Omit<MemoryFeedRow, "author_name" | "photos" | "book_ok" | "print_ok"> & { updated_at: string };
+        Insert: never;
+        Update: Partial<Pick<MemoryFeedRow, "caption" | "occurred_on" | "visibility" | "digital_consent" | "print_consent">>;
         Relationships: [];
       };
     };
-    Views: { memory_feed: { Row: MemoryFeedRow; Relationships: [] } };
+    Views: {
+      memory_feed: { Row: MemoryFeedRow; Relationships: [] };
+      book_shelf: {
+        Row: { id: string; album_id: string; title: string; created_at: string; updated_at: string; page_count: number; cover: PageElement[] };
+        Relationships: [];
+      };
+    };
     Functions: {
       create_memory: {
-        Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[] };
+        Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[]; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean };
         Returns: undefined;
       };
+      create_invite: { Args: { target_album: string }; Returns: string };
+      invite_info: { Args: { token: string }; Returns: InviteInfo | null };
+      join_album: { Args: { token: string }; Returns: undefined };
+      decide_member: { Args: { target_album: string; target_user: string; decision: "approved" | "rejected" | "revoked" }; Returns: boolean };
+      leave_album: { Args: { target_album: string }; Returns: boolean };
+      my_requests: { Args: Record<never, never>; Returns: { album_id: string; title: string }[] };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
