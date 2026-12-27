@@ -2,6 +2,8 @@ import { memo } from "react";
 import { type BookDocument, SPREAD_WIDTH_MM, type Sides, bookSpreads } from "@/lib/print/book";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, paintOrder } from "@/lib/print/page-schema";
 import { cn } from "@/lib/utils";
+import { PeerDots } from "./peers";
+import type { Peer } from "./use-room";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
 export const pageName = (page: number, count: number) =>
@@ -23,7 +25,7 @@ const Thumbnail = memo(function Thumbnail({ elements, clipId, photoUrl }: { elem
   );
 });
 
-export function SpreadThumbnails({ spreads, current, photoUrl, onSelect }: { spreads: BookDocument["spreads"]; photoUrl: PhotoUrl; current: number; onSelect: (index: number) => void }) {
+export function SpreadThumbnails({ spreads, peers = [], current, photoUrl, onSelect }: { spreads: BookDocument["spreads"]; peers?: Peer[]; photoUrl: PhotoUrl; current: number; onSelect: (index: number) => void }) {
   return (
     <ol className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-1">
       {bookSpreads(spreads.length * 2).map((spread, index) => (
@@ -32,7 +34,7 @@ export function SpreadThumbnails({ spreads, current, photoUrl, onSelect }: { spr
             <span className={cn("block border", index === current ? "border-primary ring-1 ring-primary" : "border-border")}>
               <Thumbnail elements={spreads[index].elements} clipId={`thumb-${index}`} photoUrl={photoUrl} />
             </span>
-            <span className={cn("mt-1.5 block", index === current && "font-bold text-primary")}>{spreadName(spread)}</span>
+            <span className={cn("mt-1.5 flex min-h-4 items-center gap-1.5", index === current && "font-bold text-primary")}>{spreadName(spread)}<PeerDots peers={peers.filter((peer) => peer.spread === spreads[index].id)} /></span>
           </button>
         </li>
       ))}

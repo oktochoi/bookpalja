@@ -16,7 +16,8 @@
 7. 이어서 `supabase/migrations/20261227235000_shared_editing.sql`을 실행한다. 함께 고치기에 필요하다. 새 앱 코드와 같은 때에 적용한다. 이 SQL이 없으면 새 앱에서 책을 열 수 없고, 적용하면 이전 앱에서 책을 열 수 없다.
    - 바꾸기 전 책은 `private.books_before_v3`에 남는다. 책들이 잘 열리는지 확인한 다음 `drop table private.books_before_v3;`로 지운다. 지운 글과 사진 정보가 그 안에 남아 있으므로 오래 두지 않는다.
    - 문제가 있어 이전 앱으로 돌아가야 하면 `supabase/rollback/20261227235000_shared_editing.sql`을 실행한다. 그동안 고친 내용은 남는다.
-8. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
+8. 이어서 `supabase/migrations/20261228000000_presence.sql`을 실행한다. 접속자·커서 표시와 글상자 잠금에 필요하다. 없으면 새 앱에서 책이 저장되지 않는다. 되돌릴 때는 이 SQL의 rollback을 7번보다 먼저 실행한다.
+9. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
 
 ## 2. 주문이 흐르는 순서
 | 상태 | 누가 | 하는 일 |

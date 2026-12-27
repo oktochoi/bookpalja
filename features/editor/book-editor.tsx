@@ -23,8 +23,11 @@ import { LayoutPicker } from "./layout-picker";
 import { OpenBook, type Turn } from "./open-book";
 import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
 import type { AlbumPhoto } from "./photo-grid";
+import { PeerAvatars, PeerMarks } from "./peers";
 import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
+import { useRoom } from "./use-room";
+import { useTextHold } from "./use-text-hold";
 import { useSharedBook } from "./use-shared-book";
 import { WIDE, useMedia } from "./use-media";
 
@@ -54,6 +57,9 @@ const WARNING_TEXT: Record<PageWarning["code"], string> = {
 
 /** Enough room to type on the paper, and no on-screen keyboard covering it. */
 const TYPE_ON_PAPER = "(min-width: 768px) and (pointer: fine)";
+
+/** `name` is null when it is one's own other window. */
+const busyText = (name: string | null): Message => ({ tone: "info", text: name ? `${name}님이 이 글을 쓰고 있어요. 다른 사진이나 글은 고칠 수 있어요.` : "다른 창에서 이 글을 쓰고 있어요." });
 
 function ToolButton({ active, icon, label, onClick }: { active?: boolean; icon: ReactNode; label: string; onClick: () => void }) {
   return (
@@ -109,6 +115,8 @@ export function BookEditor({
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  /** The text whose words are being changed in the settings. */
+  const [panelId, setPanelId] = useState<string | null>(null);
   const [picking, setPicking] = useState<"add" | "swap" | "layout" | null>(null);
   const [seenTitle, setSeenTitle] = useState(album?.title);
   if (album && album.title !== seenTitle) {
@@ -117,8 +125,10 @@ export function BookEditor({
   }
   /** The lab book was saved in another window. */
   const [conflict, setConflict] = useState(false);
+  const [session] = useState(newId);
   const shared = useSharedBook({
     bookId: bookId ?? null,
+    session,
     revision: initialRevision,
     clean: !!initialNotice,
     book, stored, setStored,
@@ -126,7 +136,9 @@ export function BookEditor({
       setTitle(state.title);
       setAssets((all) => ({ ...state.assets, ...all }));
       if (state.refused) setMessage({ tone: "error", text: `책에 담기 동의가 없는 사진이나 글 ${state.refused}개는 넣거나 뺄 수 없었어요.` });
+      if (state.shut) setMessage({ tone: "info", text: "친구가 쓰고 있는 글은 바꾸지 않았어요." });
     },
+    onAgain: () => void room.refresh(),
   });
   const wide = useMedia(WIDE);
   const typeOnPaper = useMedia(TYPE_ON_PAPER);
@@ -161,6 +173,20 @@ export function BookEditor({
   const selected = elements.find((el) => el.id === selectedId) ?? null;
   const editing = tool === "select" && selected?.type === "text" && selected.id === editingId ? selected : null;
   const dirty = book !== stored;
+  const typingIn = editing?.id ?? (panelId !== null && selected?.id === panelId ? panelId : null);
+  const room = useRoom(shared.gone ? null : (bookId ?? null), session, { spread: book.spreads[index].id, part: selected?.id ?? null, typing: !!typingIn });
+  useTextHold({
+    bookId: shared.gone ? null : (bookId ?? null), session, part: typingIn,
+    onHeld: shared.hear,
+    onRefused: (user) => { setEditingId(null); setPanelId(null); setMessage(busyText(room.nameOf(user))); },
+    save: shared.save,
+  });
+  /** Tells when somebody else is typing in it; the database refuses such changes in any case. */
+  const isTaken = (id: string) => {
+    const writer = room.peers.find((peer) => peer.typing && peer.part === id);
+    if (writer) setMessage(busyText(writer.name));
+    return !!writer;
+  };
   const usedPhotos = new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))));
   const isBlank = (shown: number) =>
     !elements.some((el) => {
@@ -179,8 +205,9 @@ export function BookEditor({
   const setElements = (update: (elements: PageElement[]) => PageElement[], key?: string) =>
     change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { ...s, elements: update(s.elements) } : s)) }), key);
   const replace = (next: PageElement, key: string) =>
-    setElements((all) => all.map((el) => (el.id === next.id ? next : el)), key);
+    !isTaken(next.id) && setElements((all) => all.map((el) => (el.id === next.id ? next : el)), key);
   const remove = (id: string, key?: string) => {
+    if (isTaken(id)) return;
     setElements((all) => (all.some((el) => el.id === id) ? all.filter((el) => el.id !== id) : all), key);
     if (id === selectedId) setSelectedId(null);
     if (id === editingId) setEditingId(null);
@@ -192,11 +219,12 @@ export function BookEditor({
   };
   const select = (id: string | null) => {
     if (id !== editingId) endEditing();
+    if (id !== panelId) setPanelId(null);
     setSelectedId(id);
   };
   const startEditing = (id: string) => {
     select(id);
-    setEditingId(id);
+    if (!isTaken(id)) setEditingId(id);
   };
   const nextElement = (after = 0) => ({ id: newId(), zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 + after });
   const addAndSelect = (added: PageElement) => {
@@ -412,13 +440,21 @@ export function BookEditor({
       ]
     : [];
 
-  const status = busy ?? (shared.saving ? "저장 중…" : dirty ? "저장하지 않은 변경이 있어요" : !bookId && !labRevision ? "새 책"
-    : shared.live === false ? "저장됨 · 친구가 고친 내용은 조금 늦게 보여요" : "저장됨");
+  const status = busy ?? (!bookId ? (dirty ? "저장하지 않은 변경이 있어요" : labRevision ? "저장됨" : "새 책")
+    : shared.gone ? "접근 권한이 변경되었어요"
+    : shared.problem ? "저장하지 못한 변경사항이 있어요"
+    : shared.saving || dirty ? "저장 중…"
+    : shared.live === false ? "연결이 끊어졌어요. 다시 연결하는 중…" : "모든 변경사항 저장됨");
+  const whereIs = (id: string | null) => {
+    const at = book.spreads.findIndex((s) => s.id === id);
+    return at < 0 ? null : spreadName(spreads[at]);
+  };
+  const avatars = (className: string) => <PeerAvatars className={className} peers={room.peers} where={whereIs} onGo={(id) => { const at = book.spreads.findIndex((s) => s.id === id); if (at >= 0) goToSpread(at); }} />;
   const shown: Message | null = shared.problem ? { tone: "error", text: shared.problem } : message;
 
   const thumbnails = (
     <>
-      <SpreadThumbnails photoUrl={album ? albumThumb : labPhoto} spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
+      <SpreadThumbnails photoUrl={album ? albumThumb : labPhoto} spreads={book.spreads} peers={room.peers} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
       {index > 0 && (
         <div role="group" aria-label={`${spreadName(spread)} 옮기기`} className="mt-4 rounded-[10px] bg-card p-2">
           <p className="px-1 text-xs font-bold">{spreadName(spread)}</p>
@@ -459,6 +495,7 @@ export function BookEditor({
           key={selected.id}
           element={selected}
           asset={selected.type === "image" ? assets[selected.assetId] : undefined}
+          onTyping={(typing) => setPanelId(typing && !isTaken(selected.id) ? selected.id : null)}
           onChange={(next) => replace(next, `edit-${next.id}`)}
           onFrame={(frame) => replace(withFrame(selected, frame, assets), `edit-${selected.id}`)}
           onFill={fillOptions}
@@ -513,6 +550,7 @@ export function BookEditor({
           <h1 className="truncate font-bold">{title}</h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
         </div>
+        {avatars("hidden md:flex")}
         <Button variant="ghost" size="icon" className="size-11" aria-label="실행 취소" disabled={!canUndo} onClick={undo}><Undo2 /></Button>
         <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
         <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
@@ -555,7 +593,8 @@ export function BookEditor({
 
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#e4dfd2]">
           <div className="flex shrink-0 items-center justify-center gap-2 px-3 pt-3">
-            <p className="break-keep text-center text-xs leading-relaxed md:text-sm">
+            {avatars("md:hidden")}
+            <p className={cn("break-keep text-center text-xs leading-relaxed md:text-sm", room.peers.length > 0 && "max-md:hidden")}>
               가운데 점선이 접는 선이에요.{" "}
               {isOneSheet(spread, book.pageCount)
                 ? "이 면은 종이 한 장이라 사진이 끊김 없이 이어져요."
@@ -568,6 +607,16 @@ export function BookEditor({
               <div
                 className={onlyPage ? "w-[min(100cqw,calc(100cqh*148/210))]" : "w-[min(100cqw,calc(100cqh*296/210))]"}
                 style={{ aspectRatio: onlyPage ? "148 / 210" : "296 / 210" }}
+                onPointerMove={(event) => {
+                  // A finger has no place to show between touches; what it selects is shown instead.
+                  if (!bookId || event.pointerType === "touch") return;
+                  const box = event.currentTarget.getBoundingClientRect();
+                  const x = (event.clientX - box.left) / box.width;
+                  const y = (event.clientY - box.top) / box.height;
+                  const across = onlyPage ? (x + (onlyPage % 2)) / 2 : x;
+                  room.point(x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [Math.round(across * 1000) / 1000, Math.round(y * 1000) / 1000] : null);
+                }}
+                onPointerLeave={() => room.point(null)}
               >
                 <OpenBook spread={spread} pageCount={book.pageCount} onlyPage={onlyPage} turn={turn}>
                   <BookCanvas
@@ -590,6 +639,7 @@ export function BookEditor({
                     onAdd={(element) => setElements((all) => [...all, element])}
                     onRemove={remove}
                   />
+                  {bookId && <PeerMarks peers={room.peers.filter((peer) => peer.spread === book.spreads[index].id)} elements={elements} onlyPage={onlyPage} />}
                   {elements.length === 0 && (
                     <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 break-keep text-center text-xs text-muted-foreground md:text-base">
                       <span className="rounded-full bg-white px-4 py-2">빈 종이예요. 사진이나 글을 넣어 보세요.</span>

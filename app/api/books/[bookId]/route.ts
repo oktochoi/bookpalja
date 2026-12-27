@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 type Context = { params: Promise<{ bookId: string }> };
 /** The revision the browser has; without it the whole book is sent. */
 const sinceSchema = z.number().int().min(1).nullable();
-const bodySchema = z.strictObject({ changeId: z.uuid(), since: sinceSchema, steps: stepsSchema });
+const bodySchema = z.strictObject({ changeId: z.uuid(), session: z.uuid(), since: sinceSchema, steps: stepsSchema });
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 const answer = (state: object) => Response.json(state, { headers: { "Cache-Control": "private, no-store" } });
 
@@ -47,8 +47,8 @@ export async function POST(request: Request, { params }: Context) {
   if (Buffer.byteLength(text) > BOOK_MAX_BYTES) return fail("too-large", 413);
   const body = bodySchema.safeParse(parse(text));
   if (!body.success) return fail("invalid", 400);
-  const { changeId, since, steps } = body.data;
-  const { data, error } = await opened.supabase.rpc("change_book", { target_book: opened.bookId, this_change: changeId, steps, since });
+  const { changeId, session, since, steps } = body.data;
+  const { data, error } = await opened.supabase.rpc("change_book", { target_book: opened.bookId, this_change: changeId, steps, since, this_session: session });
   return error ? refuse(error) : answer(data);
 }
 

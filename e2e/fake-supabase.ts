@@ -193,10 +193,30 @@ async function storage(path: string, request: IncomingMessage, data: Buffer, bod
 }
 
 /** Realtime: who may listen is decided by the real policy, and what the database sends is passed on. */
-type Socket = { on(event: string, run: (data: Buffer) => void): void; send(text: string): void; close(): void };
+type Socket = { on(event: string, run: (data: Buffer, binary: boolean) => void): void; send(text: string): void; close(): void };
 const { WebSocketServer } = createRequire(import.meta.url)("next/dist/compiled/ws");
 const sockets = new WebSocketServer({ noServer: true });
 const listeners = new Map<Socket, Set<string>>();
+/** Who said they are here: topic → presence key → what they said and where from. */
+const rooms = new Map<string, Map<string, { socket: Socket; meta: object }>>();
+let passedOn = 0;
+function toOthers(topic: string, event: string, payload: object, from?: Socket) {
+  for (const [socket, topics] of listeners) if (socket !== from && topics.has(topic)) socket.send(JSON.stringify([null, null, topic, event, payload]));
+}
+function leave(socket: Socket, topic: string) {
+  for (const [key, one] of rooms.get(topic) ?? []) {
+    if (one.socket !== socket) continue;
+    rooms.get(topic)!.delete(key);
+    toOthers(topic, "presence_diff", { joins: {}, leaves: { [key]: { metas: [one.meta] } } }, socket);
+  }
+}
+/** The client's frame for messages between browsers: lengths first, then the parts. */
+function readFrame(data: Buffer) {
+  const sizes = [...data.subarray(1, 6)];
+  let at = 7;
+  const [, , topic, event] = sizes.map((size) => data.subarray(at, (at += size)).toString());
+  return { topic, event, payload: JSON.parse(data.subarray(at).toString()) };
+}
 let signalsLost = false;
 let lastSignal = 0;
 const claimsIn = (token = "") => { try { return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as Claims; } catch { return null; } };
@@ -204,12 +224,32 @@ const claimsIn = (token = "") => { try { return JSON.parse(Buffer.from(token.spl
 function listen(socket: Socket) {
   const topics = new Set<string>();
   listeners.set(socket, topics);
-  socket.on("close", () => listeners.delete(socket));
-  socket.on("message", async (data) => {
+  const writes = new Set<string>();
+  const keys = new Map<string, string>();
+  socket.on("close", () => {
+    listeners.delete(socket);
+    for (const topic of topics) leave(socket, topic);
+  });
+  socket.on("message", async (data, binary) => {
+    if (binary) {
+      const { topic, event, payload } = readFrame(data);
+      if (!writes.has(topic)) return;
+      passedOn++;
+      return toOthers(topic, "broadcast", { type: "broadcast", event, payload }, socket);
+    }
     const [joinRef, ref, topic, event, payload] = JSON.parse(data.toString());
     const reply = (status: string, response: object = {}) => socket.send(JSON.stringify([joinRef, ref, topic, "phx_reply", { status, response }]));
     if (event === "heartbeat") return reply("ok");
-    if (event === "phx_leave") { topics.delete(topic); return reply("ok"); }
+    if (event === "phx_leave") { topics.delete(topic); writes.delete(topic); leave(socket, topic); return reply("ok"); }
+    if (event === "presence" && payload.event === "track") {
+      if (!writes.has(topic)) return reply("error", { reason: "Unauthorized" });
+      const key = keys.get(topic)!;
+      const meta = { phx_ref: randomUUID(), ...payload.payload };
+      if (!rooms.has(topic)) rooms.set(topic, new Map());
+      rooms.get(topic)!.set(key, { socket, meta });
+      reply("ok");
+      return toOthers(topic, "presence_diff", { joins: { [key]: { metas: [meta] } }, leaves: {} });
+    }
     if (event !== "phx_join") return;
     const allowed = payload.config?.private && await db.transaction(async (tx) => {
       const claims = claimsIn(payload.access_token);
@@ -218,11 +258,15 @@ function listen(socket: Socket) {
       await tx.query("select set_config('request.jwt.claims', $1, true), set_config('realtime.topic', $2, true)", [claims ? JSON.stringify(claims) : "", name]);
       await tx.exec(`set local role ${claims ? "authenticated" : "anon"}`);
       const { rows } = await tx.query("select id from realtime.messages limit 1");
+      if (rows.length && await tx.query("insert into realtime.messages (topic, extension) values ($1, 'broadcast'), ($1, 'presence')", [name]).then(() => true, () => false)) writes.add(topic);
       await tx.rollback();
       return rows.length > 0;
     });
     if (allowed) topics.add(topic);
     reply(allowed ? "ok" : "error", allowed ? { postgres_changes: [] } : { reason: "Unauthorized" });
+    if (!allowed || !payload.config.presence?.enabled) return;
+    keys.set(topic, payload.config.presence.key);
+    socket.send(JSON.stringify([joinRef, null, topic, "presence_state", Object.fromEntries([...(rooms.get(topic) ?? [])].map(([key, { meta }]) => [key, { metas: [meta] }]))]));
   });
 }
 async function passOnSignals() {
@@ -252,7 +296,7 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
   if (url.pathname === "/test/signals") {
     signalsLost = url.searchParams.get("lost") === "1";
     if (url.searchParams.get("drop")) for (const socket of listeners.keys()) socket.close();
-    reply = { body: { listening: [...listeners.values()].reduce((sum, topics) => sum + topics.size, 0) } };
+    reply = { body: { passedOn, listening: [...listeners.values()].reduce((sum, topics) => sum + topics.size, 0) } };
   }
   if (url.pathname === "/test/admin") {
     await db.query("insert into private.admins (user_id) values ($1)", [accounts.get(url.searchParams.get("email")!)!.id]);

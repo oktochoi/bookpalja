@@ -6,6 +6,8 @@ import type { Step } from "@/lib/print/book-ops";
 import { addUser, openLocalDb, queryAs } from "./local-db";
 
 const migration = readFileSync("supabase/migrations/20261227235000_shared_editing.sql", "utf8");
+const presence = readFileSync("supabase/migrations/20261228000000_presence.sql", "utf8");
+const presenceBack = readFileSync("supabase/rollback/20261228000000_presence.sql", "utf8");
 const rollback = readFileSync("supabase/rollback/20261227235000_shared_editing.sql", "utf8");
 
 describe("editing a book together", () => {
@@ -163,6 +165,81 @@ describe("editing a book together", () => {
     await as("owner", "select publish_book($1)", [book]);
   });
 
+  it("keeps a text for the one who is typing, for a short while", async () => {
+    const [mine, theirs] = [randomUUID(), randomUUID()];
+    const hold = (who: Who, session: string, part = "one") => value<{ held: boolean; by: string; revision: number }>(who, "hold_text($1, $2, $3)", [book, part, session]);
+    const release = (who: Who, session: string) => as(who, "select release_text($1, 'one', $2)", [book, session]);
+    const save = (who: Who, session: string | null, steps: unknown[]) =>
+      value<State & { shut: number }>(who, "change_book($1, $2, $3::jsonb, null, $4)", [book, randomUUID(), JSON.stringify(steps), session]);
+    const say = (text: string) => [{ do: "patch", id: "one", type: "text", set: { text } }];
+    const words = async () => (await state("maker"))!.spreads[1].elements[0]?.text;
+
+    expect(await hold("maker", mine)).toEqual({ held: true, by: user.maker, revision: 1 });
+    expect(await hold("friend", theirs)).toMatchObject({ held: false, by: user.maker });
+    // Knowing the session is not enough, and another window of the same person waits too.
+    expect(await hold("friend", mine)).toMatchObject({ held: false });
+    expect(await hold("maker", randomUUID())).toMatchObject({ held: false });
+    expect(await save("friend", mine, say("x"))).toMatchObject({ shut: 1 });
+
+    const mixed = await save("friend", theirs, [...say("친구"), { do: "remove", id: "one" }, { do: "remove_spread", id: "b", ifBlank: false }, { ...putText("b", "one") }, { do: "patch", id: "two", type: "text", set: { x: 8 } }]);
+    expect(mixed).toMatchObject({ shut: 4, refused: 0 });
+    expect(mixed.spreads[1].elements).toMatchObject([{ id: "one", text: "one" }, { id: "two", x: 8 }]);
+    expect(await save("maker", mine, say("나"))).toMatchObject({ shut: 0 });
+    expect(await words()).toBe("나");
+
+    await release("friend", mine); // not theirs to let go
+    expect(await hold("friend", theirs)).toMatchObject({ held: false });
+    await db.query("update text_locks set expires_at = now() - interval '1 second'");
+    expect(await save("friend", null, say("늦은 친구"))).toMatchObject({ shut: 0 });
+    expect(await hold("friend", theirs)).toMatchObject({ held: true, revision: 4 });
+    expect(await hold("maker", mine)).toMatchObject({ held: false, by: user.friend });
+    await decide("friend", "revoked");
+    expect(await hold("maker", mine)).toMatchObject({ held: true });
+    await release("maker", mine);
+    expect((await db.query("select * from text_locks")).rows).toEqual([]);
+
+    for (const who of ["friend", "stranger"] as const) await expect(hold(who, theirs)).rejects.toThrow("not in this album");
+    for (let i = 0; i < 5; i++) await hold("maker", mine, `p${i}`);
+    await expect(hold("maker", mine, "p6")).rejects.toThrow("too many texts held");
+    await expect(as("maker", "select * from text_locks")).rejects.toThrow("permission denied");
+    await expect(as("maker", "select private.change_book($1, $2, '[]', null)", [book, randomUUID()])).rejects.toThrow("permission denied");
+  });
+
+  it("moves everyone to a new room when somebody leaves", async () => {
+    type Room = { room: string; me: string; people: { id: string; name: string }[] } | null;
+    const room = (who: Who) => value<Room>(who, "book_room($1)", [book]);
+    const may = (who: Who | null, topic: string, extension: string) => db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true), set_config('realtime.topic', $2, true)", [who ? JSON.stringify({ sub: user[who] }) : "", topic]);
+      await tx.exec(`set local role ${who ? "authenticated" : "anon"}`);
+      try {
+        await tx.query("insert into realtime.messages (topic, extension) values ($1, $2)", [topic, extension]);
+        return (await tx.query("select id from realtime.messages where extension = $1", [extension])).rows.length > 0;
+      } catch {
+        return false;
+      } finally {
+        await tx.rollback();
+      }
+    });
+    const before = (await room("friend"))!;
+    expect(before).toMatchObject({ me: user.friend, people: [{ id: user.owner, name: "owner" }, { id: user.maker }, { id: user.friend }] });
+    expect(await room("stranger")).toBeNull();
+    const topic = `room:${book}:${before.room}`;
+    for (const extension of ["broadcast", "presence"]) {
+      for (const who of ["owner", "maker", "friend"] as const) expect(await may(who, topic, extension), who).toBe(true);
+      for (const who of ["stranger", null] as const) expect(await may(who, topic, extension), String(who)).toBe(false);
+      for (const other of [`room:${book}:${randomUUID()}`, `room:${randomUUID()}:${before.room}`, `book:${book}`, `room:${book}`]) expect(await may("friend", other, extension), other).toBe(false);
+    }
+    await db.exec("delete from realtime.messages");
+    await as("friend", "select leave_album($1)", [album]);
+    const after = (await room("maker"))!;
+    expect(after.room).not.toBe(before.room);
+    expect(after.people).toHaveLength(2);
+    expect(await room("friend")).toBeNull();
+    for (const old of [topic, `room:${book}:${after.room}`]) expect(await may("friend", old, "presence")).toBe(false);
+    expect(await may("maker", topic, "presence")).toBe(false);
+    expect((await db.query("select topic, event, payload from realtime.messages where event = 'room'")).rows).toEqual([{ topic: `book:${book}`, event: "room", payload: {} }]);
+  });
+
   it("sends everything when the steps in between are not known any more", async () => {
     await change("maker", [putText("c", "x")]);
     await db.query("update book_changes set touched = null");
@@ -172,6 +249,7 @@ describe("editing a book together", () => {
 
   it("converts older books once, keeps a copy, and can be taken back", async () => {
     const old = { schemaVersion: 2, fontVersion: "f", pageCount: 4, spreads: [{ elements: [text("el-1"), text("el-2")] }, { elements: [text("el-3")] }] };
+    await db.exec(presenceBack);
     await db.exec(rollback);
     await db.query("update books set document = $1", [old]);
     const { rows: [before] } = await db.query<{ revision: number; updated_at: Date }>("select revision, updated_at from books");
@@ -197,6 +275,9 @@ describe("editing a book together", () => {
     expect((await db.query<{ document: object }>("select document from private.books_before_v3")).rows[0].document).toEqual(old);
     await expect(as("maker", "select * from private.books_before_v3")).rejects.toThrow("permission denied");
 
+    // The later migration goes on again, and off, without a trace.
+    await db.exec(presence);
+    await db.exec(presenceBack);
     // Changes made since stay when going back, and the app from before can save again.
     await change("friend", [{ do: "patch", id: spreads[1].elements[0].id, type: "text", set: { text: "고침" } }] satisfies Step[]);
     await db.exec(rollback);

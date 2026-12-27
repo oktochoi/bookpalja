@@ -50,6 +50,8 @@ export type BookState = {
   /** Parts that may no longer be in the book; only when all of it was asked for. */
   lost: number | null;
 };
+/** Where people in the same book see each other; `room` changes when someone leaves the album. */
+export type BookRoom = { room: string; me: string; people: { id: string; name: string }[] };
 export type BookSharing = {
   shared_id: string | null;
   friends: number;
@@ -186,7 +188,10 @@ export type Database = {
       publish_book: { Args: { target_book: string }; Returns: string };
       album_book_version: { Args: { target_book: string }; Returns: string | null };
       book_state: { Args: { target_book: string; since: number | null }; Returns: BookState | null };
-      change_book: { Args: { target_book: string; this_change: string; steps: Step[]; since: number | null }; Returns: BookState & { refused: number } };
+      change_book: { Args: { target_book: string; this_change: string; steps: Step[]; since: number | null; this_session: string }; Returns: BookState & { refused: number; /** Left out because someone else is typing there. */ shut: number } };
+      book_room: { Args: { target_book: string }; Returns: BookRoom | null };
+      hold_text: { Args: { target_book: string; part: string; this_session: string }; Returns: { held: boolean; by: string; revision: number } };
+      release_text: { Args: { target_book: string; part: string; this_session: string }; Returns: undefined };
       read_album_book: { Args: { target_book: string }; Returns: AlbumBook | null };
       book_sharing: { Args: { target_book: string }; Returns: BookSharing | null };
       read_shared_book: { Args: { target: string }; Returns: SharedBook | null };

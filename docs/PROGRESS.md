@@ -6,7 +6,7 @@
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
 - 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 여덟 번째 migration(20261227235000)을 새 코드와 함께 적용 → 실제 Supabase에서 두 사람이 동시에 고쳐 보기. 이후 COEDIT_DESIGN.md Phase 3(접속자·커서·선택 표시·글상자 잠금). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 다음: 여덟 번째(20261227235000)·아홉 번째(20261228000000) migration을 새 코드와 함께 적용 → 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 COEDIT_DESIGN.md Phase 4(드래그 미리보기)·Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -174,3 +174,12 @@
 - 실기기/실물 검사: 없음. 여덟 번째 migration은 실제 Supabase에 적용 전.
 - 미해결: 같은 글상자를 함께 쓰면 나중 것이 남음(Phase 3 잠금), 새로고침하면 보내지 못한 변경이 사라짐(Phase 5).
 - 관련 결정 문서: DECISIONS.md ADR-018, COEDIT_DESIGN.md 27장.
+
+### 2026-12-27 | 함께 편집 Phase 3과 커서: 서로를 보면서 고치기
+- 목표: 사용자가 COEDIT_DESIGN.md 끝에 추가한 8~11장 가운데 접속자, 커서, 선택 표시, 글상자 잠금, 상태 문구.
+- 실제 변경 파일: supabase/migrations/20261228000000_presence.sql, supabase/rollback/, features/editor/(use-room, use-text-hold, peers 신규, book-editor, element-panel, spread-thumbnails, use-shared-book, use-book-signal), app/api/books/[bookId]/, lib/supabase/database.types.ts, tests/, e2e/(presence.spec.ts 신규, fake-supabase.ts), docs/.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage·Realtime은 모의 서버): 화면 크기와 확대가 달라도 커서가 종이의 같은 자리에 보임, 한 사람이 쓰는 글을 다른 사람이 고치거나 지울 수 없고 다른 요소는 고칠 수 있음, 창을 닫으면 표시는 바로 사라지고 잠금은 20초 안에 풀림, 내보낸 사람은 새 방에 들어갈 수 없고 열린 편집 화면이 멈춤, 표시가 화면에 있을 때와 없을 때 PDF 크기가 같음. 1초 동안 커서를 40번 움직여도 메시지는 9개.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 168개 통과. e2e 53개 모두 통과했으나 한 번에 이어서는 아님: 전체 실행 도중 Next 개발 서버(Turbopack)가 스스로 종료되어 주문·공유 5개가 실패했고, 그 두 파일을 다시 실행해 통과. 설정 칸 잠금을 더한 뒤에는 편집 관련 파일과 주문·공유를 다시 실행해 통과.
+- 실기기/실물 검사: 없음. 세 사람이 있는 화면을 390/1440px에서 눈으로 확인(Chrome).
+- 미해결: 실제 Realtime의 지연·한도, 5명·10명 동시 접속, 휴대폰·카카오톡 확인. 드래그 중 미리보기와 새로고침 뒤 미저장 변경 복구 없음. 개인정보처리방침 등 정책 문서 없음.
+- 관련 결정 문서: DECISIONS.md ADR-019, COEDIT_DESIGN.md 27장.

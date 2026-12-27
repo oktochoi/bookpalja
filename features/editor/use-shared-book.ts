@@ -15,6 +15,7 @@ const PROBLEMS: Record<string, string> = {
   full: "책이 가득 차서 저장하지 못했어요. 방금 넣은 것을 실행 취소해 주세요.",
 };
 const OFFLINE = "연결하지 못했어요. 연결되면 다시 저장할게요.";
+type Answer = BookState & { refused?: number; shut?: number };
 type Sent = { changeId: string; steps: Step[]; book: BookDocument };
 
 /**
@@ -22,16 +23,20 @@ type Sent = { changeId: string; steps: Step[]; book: BookDocument };
  * at a time: either what changed here is sent, or what others changed is fetched;
  * the answer to both is the book as the database put it together.
  */
-export function useSharedBook({ bookId, revision, clean, book, stored, setStored, onState }: {
+export function useSharedBook({ bookId, session, revision, clean, book, stored, setStored, onState, onAgain }: {
   /** Null for the lab book, which is saved as a whole. */
   bookId: string | null;
+  /** This open editor, which may write in the text it holds. */
+  session: string;
   revision: number;
   /** Open it with a change of its own, which takes out what may no longer be in it. */
   clean: boolean;
   book: BookDocument;
   stored: BookDocument;
   setStored: (stored: BookDocument, sent?: BookDocument) => void;
-  onState: (state: BookState & { refused?: number }) => void;
+  onState: (state: Answer) => void;
+  /** Listening (re)started, the page is looked at again, or somebody left. */
+  onAgain: () => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<{ text: string; book: BookDocument } | null>(null);
@@ -69,7 +74,7 @@ export function useSharedBook({ bookId, revision, clean, book, stored, setStored
     if (sent) setSaving(true);
     try {
       const response = await fetch(`/api/books/${bookId}${sent || since === null ? "" : `?since=${since}`}`, sent
-        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changeId: sent.changeId, since, steps: sent.steps }) }
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changeId: sent.changeId, session, since, steps: sent.steps }) }
         : { cache: "no-store" });
       if (!response.ok) {
         const { error } = (await response.json().catch(() => ({}))) as { error?: string };
@@ -82,7 +87,7 @@ export function useSharedBook({ bookId, revision, clean, book, stored, setStored
         if (sent || error === "no-book") setProblem({ text: PROBLEMS[error ?? ""] ?? "저장하지 못했어요. 다시 시도해 주세요.", book: latest.current.book });
         return false;
       }
-      const state: BookState & { refused?: number } = await response.json();
+      const state: Answer = await response.json();
       // Nothing moves under a finger that is dragging something.
       if (hand.current.down) await new Promise<void>((resolve) => hand.current.waiting.push(resolve));
       const { book: mine, stored: known } = latest.current;
@@ -129,17 +134,23 @@ export function useSharedBook({ bookId, revision, clean, book, stored, setStored
 
   const send = () => { if (!hand.current.down) void sync(); };
 
+  /** The book has this revision by now. */
+  function hear(heard: number) {
+    if (!(heard > at.current.revision)) return;
+    at.current.heard = heard;
+    at.current.look = true;
+    send();
+  }
+
   const live = useBookSignal(gone ? null : bookId, {
-    onSignal: (heard) => {
-      if (!(heard > at.current.revision)) return;
-      at.current.heard = heard;
-      at.current.look = true;
-      send();
-    },
+    onSignal: hear,
     onCheck: (again) => {
       at.current.look = true;
       // All of it when looking again: a friend taking back consent makes no new revision.
-      if (again) at.current.whole = true;
+      if (again) {
+        at.current.whole = true;
+        onAgain();
+      }
       send();
     },
   });
@@ -192,5 +203,5 @@ export function useSharedBook({ bookId, revision, clean, book, stored, setStored
     }
     return !pending();
   }
-  return { saving, problem: problem?.text ?? null, gone, live, save };
+  return { saving, problem: problem?.text ?? null, gone, live, save, hear };
 }

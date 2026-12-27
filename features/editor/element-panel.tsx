@@ -28,6 +28,7 @@ export function ElementPanel({
   element,
   asset,
   onChange,
+  onTyping,
   onFrame,
   onFill,
   onRemove,
@@ -35,6 +36,8 @@ export function ElementPanel({
 }: {
   element: PageElement;
   asset?: AssetInfo;
+  /** Words are being typed here, or no more. */
+  onTyping: (typing: boolean) => void;
   onChange: (element: PageElement) => void;
   onFrame: (frame: Partial<Frame>) => void;
   /** Buttons for filling one page or both; empty when not a photo. */
@@ -55,7 +58,7 @@ export function ElementPanel({
         <>
           <label className="block">
             내용
-            <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onChange={(e) => setText({ text: e.target.value })} />
+            <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onFocus={() => onTyping(true)} onBlur={() => document.hasFocus() && onTyping(false)} onChange={(e) => setText({ text: e.target.value })} />
           </label>
           <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => setText({ sizePt })} />
           <div className="flex flex-wrap items-center gap-3">

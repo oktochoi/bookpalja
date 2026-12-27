@@ -25,6 +25,8 @@ export function useBookSignal(bookId: string | null, { onSignal, onCheck }: { on
       channel = supabase
         .channel(`book:${bookId}`, { config: { private: true } })
         .on("broadcast", { event: "changed" }, ({ payload }) => signal(Number(payload?.revision)))
+        // Somebody is no longer in the album; perhaps the person here.
+        .on("broadcast", { event: "room" }, () => check(true))
         .subscribe((status) => {
           if (stopped) return;
           setLive(status === "SUBSCRIBED");

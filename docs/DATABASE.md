@@ -1,5 +1,5 @@
 # DATABASE — 도메인 및 RLS 설계
-2026-12-27 | 논리 모델. 실제 SQL은 supabase/migrations/ 기준이며 profiles, albums, album_members, assets, memories, memory_assets, books, album_invites, print_orders, shared_books, gift_links, gift_readers, book_changes까지 작성(books 이후는 실제 Supabase 적용 확인 전)
+2026-12-27 | 논리 모델. 실제 SQL은 supabase/migrations/ 기준이며 profiles, albums, album_members, assets, memories, memory_assets, books, album_invites, print_orders, shared_books, gift_links, gift_readers, book_changes, text_locks까지 작성(books 이후는 실제 Supabase 적용 확인 전)
 
 ## 모델
 Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료는 UUID, 생성/수정 시각 UTC, 필요한 곳 revision 및 schema version. 삭제는 고지된 정책에 따라 처리. 사진과 편지는 DB binary/Base64 금지.
@@ -30,6 +30,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - 책은 승인된 멤버 누구나 만들고(ADR-017), 바뀌면 비공개 Realtime 채널 `book:{id}`로 신호만 보낸다.
 - 앨범의 책은 승인된 멤버가 read_album_book 함수로 지금 모습을 본다. '나만 보기'와 동의 없는 기록은 함수가 뺀다. 고치기는 멤버 누구나 change_book으로만 한다(ADR-018).
 - book_changes에는 바뀐 펼침면 id만 남기고 최근 500번까지 이어받을 수 있다. 앨범을 떠난 사람의 책은 트리거가 방장에게 넘긴다.
+- albums.room은 접속자 채널의 방 번호이고 누가 떠나면 바뀐다. text_locks는 지금 쓰는 중인 글상자이며 20초 뒤 만료된다(ADR-019).
 - 현재 SQL과 표의 차이: book_versions 대신 책마다 하나인 shared_books(공유한 모습의 JSON과 사진 id 목록)를 쓰고, gift_links는 책당 한 줄이며 연 사람은 gift_readers에 남는다(ADR-014). memories에는 state가 없고 memory_revisions·consent_events도 없다. books는 document(jsonb)에 모든 쪽을 담으며 pages 계열 표가 없다. album_invites는 앨범당 한 줄이고 횟수 제한이 없다(ADR-012). assets는 object_key 대신 `<asset id>/print.jpg, view.webp, thumb.webp` 고정 경로를 쓴다. 이유는 DECISIONS.md ADR-011.
 - 초기 SQL은 필요한 테이블부터 단계적으로 작성. 실제 테이블명 고정 후 DB generated TypeScript types 사용.
 - memberships는 owner 포함, owner transfer는 MVP 제외. book은 album에 종속. 기록 작성 권한과 책 제작/순서/확정 권한 분리.
