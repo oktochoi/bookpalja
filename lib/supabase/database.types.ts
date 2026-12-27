@@ -1,6 +1,7 @@
 // Written by hand to match supabase/migrations. Replace with
 // `supabase gen types typescript` once the migrations run on a real project.
 import type { BookDocument } from "@/lib/print/book";
+import type { Step } from "@/lib/print/book-ops";
 import type { PageElement } from "@/lib/print/page-schema";
 
 type Timestamps = { created_at: string; updated_at: string };
@@ -37,6 +38,18 @@ export type SharedBook = { title: string; creator_name: string; updated_at: stri
 /** `in_album`: a book of an album you are in, by its own id; otherwise one you were given, by the id of its copy. */
 export type SharedCover = { id: string; title: string; creator_name: string; in_album: boolean; cover: PageElement[] };
 export type AlbumBook = { album_id: string; title: string; creator_name: string; mine: boolean; document: unknown; /** Changes with anything this reader sees. */ version: string };
+/** A book for an editor, in full or what changed since a revision. Parts are checked when they are read. */
+export type BookState = {
+  revision: number;
+  title: string;
+  album_id: string;
+  mine: boolean;
+  order: string[];
+  spreads: { id: string; elements: unknown[] }[];
+  assets: Record<string, { width: number; height: number }>;
+  /** Parts that may no longer be in the book; only when all of it was asked for. */
+  lost: number | null;
+};
 export type BookSharing = {
   shared_id: string | null;
   friends: number;
@@ -125,7 +138,7 @@ export type Database = {
       books: {
         Row: { id: string; album_id: string; creator_id: string; title: string; document: BookDocument; revision: number } & Timestamps;
         Insert: { id: string; album_id: string; title: string; document: BookDocument };
-        Update: { document?: BookDocument; title?: string };
+        Update: { title?: string }; // pages change through change_book only
         Relationships: [];
       };
       print_orders: {
@@ -172,6 +185,8 @@ export type Database = {
       cancel_order: { Args: { target_order: string }; Returns: boolean };
       publish_book: { Args: { target_book: string }; Returns: string };
       album_book_version: { Args: { target_book: string }; Returns: string | null };
+      book_state: { Args: { target_book: string; since: number | null }; Returns: BookState | null };
+      change_book: { Args: { target_book: string; this_change: string; steps: Step[]; since: number | null }; Returns: BookState & { refused: number } };
       read_album_book: { Args: { target_book: string }; Returns: AlbumBook | null };
       book_sharing: { Args: { target_book: string }; Returns: BookSharing | null };
       read_shared_book: { Args: { target: string }; Returns: SharedBook | null };

@@ -7,7 +7,7 @@ import { AppShell, Notice } from "@/components/app-shell";
 import { BookReader } from "@/features/editor/book-reader";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
-import { bookSchema } from "@/lib/print/book";
+import { readBook } from "@/lib/print/book";
 
 export const metadata: Metadata = { title: "책 보기", robots: { index: false } };
 type Params = Promise<{ sharedId: string }>;
@@ -19,9 +19,9 @@ async function Read({ params }: { params: Params }) {
   const { supabase } = await requireUser(`/read/${sharedId}`);
   const { data: book, error } = await supabase.rpc("read_shared_book", { target: sharedId });
   if (!book && !error) return hidden;
-  const document = bookSchema.safeParse(book?.document);
-  if (!book || !document.success) {
-    console.error("read book", error?.code, error?.message, document.error?.issues[0]);
+  const document = readBook(book?.document);
+  if (!book || !document) {
+    console.error("read book", error?.code, error?.message);
     return <Notice title="책을 열지 못했어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   return (
@@ -29,7 +29,7 @@ async function Read({ params }: { params: Params }) {
       <Link href={book.my_book ? `/books/${book.my_book}/share` : "/library"} className="mb-2 inline-flex min-h-11 items-center text-sm">← {book.my_book ? "공유로 돌아가기" : "내 책장"}</Link>
       <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{book.title}</h1>
       <p className="mb-6 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 선물한 책</p>
-      <BookReader book={document.data} />
+      <BookReader book={document} />
     </>
   );
 }

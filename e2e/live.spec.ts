@@ -1,25 +1,10 @@
-import { type Browser, type Page, expect, test } from "@playwright/test";
-import { FAKE, createAlbum, signUp, someoneElse } from "./accounts";
+import { type Page, expect, test } from "@playwright/test";
+import { FAKE, befriend, createAlbum, signUp } from "./accounts";
 import { makeBook, put, saved, visible, write } from "./book-steps";
 
 const reader = (page: Page) => page.getByRole("region", { name: "책 보기" });
 const live = (page: Page) => expect(visible(page, "고치는 내용이 바로 보여요.")).toBeVisible();
 const look = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-
-async function befriend(page: Page, browser: Browser, album: string, name: string) {
-  await page.goto(`${album}/friends`);
-  await page.getByRole("button", { name: /초대 링크 만들기|새 링크 만들기/ }).click();
-  const link = await page.getByLabel("초대 링크").inputValue();
-  const friend = await someoneElse(browser);
-  await friend.goto(link);
-  await friend.getByLabel("이름").fill(name);
-  await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
-  await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: `${name} 승인` }).click();
-  await expect(page.getByRole("button", { name: `${name} 내보내기` })).toBeVisible();
-  return friend;
-}
 
 test("an open book follows its maker without reloading", async ({ page, browser }) => {
   test.setTimeout(120_000);
@@ -39,7 +24,7 @@ test("an open book follows its maker without reloading", async ({ page, browser 
   const start = Date.now();
   await put(page, { words: "첫눈 온 날" });
   await expect(reader(friend).getByText("첫눈 온 날").first()).toBeVisible();
-  console.log(`seen after ${Date.now() - start}ms, including the 1.2s pause before saving`);
+  console.log(`seen after ${Date.now() - start}ms, including the 0.6s pause before saving`);
   await expect(visible(friend, "바뀐 내용을 반영했어요.")).toBeVisible();
 
   // A lost signal is made up for when looking again, and after a lost connection.
@@ -94,7 +79,7 @@ test("a friend makes a book too, with what others allow", async ({ page, browser
   await friend.getByRole("button", { name: "글 넣기" }).click();
   await saved(friend);
 
-  // The album's owner reads it and cannot change it; their own private words stay out of their books.
+  // The album's owner reads it; their own private words stay out of their books.
   await page.goto(`${album}?tab=books`);
   await page.getByRole("link", { name: /하린의 책.*하린님이 만드는 책/ }).click();
   await live(page);
@@ -105,12 +90,15 @@ test("a friend makes a book too, with what others allow", async ({ page, browser
   await page.getByRole("button", { name: "앨범 글·날짜" }).click();
   await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(1);
 
-  // Out of the album, out of the book they made there.
+  // Out of the album, out of the book they made there, which its owner takes over.
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "하린 내보내기" }).click();
   await page.getByRole("button", { name: "내보내기", exact: true }).filter({ visible: true }).last().click();
   await expect(visible(page, "앨범을 보는 사람 1")).toBeVisible();
   await friend.goto(theirs);
   await expect(friend.getByText("이 책을 볼 수 없어요.")).toBeVisible();
+  await page.goto(theirs);
+  await expect(page.getByRole("link", { name: "공유", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "이 책 지우기" })).toBeVisible();
   await friend.context().close();
 });

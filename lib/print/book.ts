@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newId } from "@/lib/new-id";
 import { isValidPageCount } from "./booklet";
 import { layoutText } from "./text-layout";
 import {
@@ -9,6 +10,7 @@ import {
   type PageDocument,
   type PageElement,
   elementsSchema,
+  pageElementSchema,
 } from "./page-schema";
 
 /** Two facing A5 pages: one landscape A4 sheet, folded in the middle. */
@@ -40,7 +42,7 @@ export const isOneSheet = ([left, right]: Sides, pageCount: number) =>
   right === 1 || left === pageCount / 2;
 
 // Not strict: books saved for a short while also carried a `layout` choice, dropped here.
-const spreadSchema = z.object({ elements: elementsSchema });
+const spreadSchema = z.object({ id: z.string().min(1).max(64), elements: elementsSchema });
 
 /**
  * Elements belong to a spread, in millimetres from the left page's top-left
@@ -48,7 +50,7 @@ const spreadSchema = z.object({ elements: elementsSchema });
  */
 export const bookSchema = z
   .strictObject({
-    schemaVersion: z.literal(2),
+    schemaVersion: z.literal(3),
     fontVersion: z.literal(FONT_VERSION),
     pageCount: z.number().min(MIN_PAGES).max(MAX_PAGES).refine(isValidPageCount),
     spreads: z.array(spreadSchema),
@@ -62,19 +64,35 @@ export const bookSchema = z
       return new Set(ids).size === ids.length;
     },
     { message: "element ids must be unique in the book" },
-  );
+  )
+  .refine((book) => new Set(book.spreads.map((spread) => spread.id)).size === book.spreads.length, { message: "spread ids must be unique" });
 
 export type BookDocument = z.infer<typeof bookSchema>;
 
-const blankSpread = (): BookDocument["spreads"][number] => ({ elements: [] });
+const blankSpread = (id = newId()): BookDocument["spreads"][number] => ({ id, elements: [] });
 
 const firstVersionSchema = z.object({
   schemaVersion: z.literal(1),
   spreads: z.array(z.object({ elements: z.array(z.unknown()) })).min(2),
 });
 
-/** Version 1 kept the two covers apart; joins them into one sheet. Other input is returned as is. */
+const secondVersionSchema = z.object({
+  schemaVersion: z.literal(2),
+  spreads: z.array(z.object({ elements: z.array(z.unknown()) })),
+});
+
+/**
+ * Version 1 kept the two covers apart; version 2 had no ids for spreads. Books of an
+ * album are brought up to date in the database; this is for copies that were given
+ * away before that. The ids come from the place, so that everyone gets the same ones.
+ */
 export function upgradeBook(input: unknown): unknown {
+  const second = secondVersionSchema.safeParse(joinCovers(input));
+  if (!second.success) return input;
+  return { ...(joinCovers(input) as object), schemaVersion: 3, spreads: second.data.spreads.map(({ elements }, i) => ({ id: `spread-${i}`, elements })) };
+}
+/** From version 1 to 2. Other input is returned as is. */
+function joinCovers(input: unknown): unknown {
   const old = firstVersionSchema.safeParse(input);
   if (!old.success) return input;
   const { spreads } = old.data;
@@ -86,21 +104,44 @@ export function upgradeBook(input: unknown): unknown {
   };
 }
 
+/**
+ * A stored book, or null when it cannot be read. Several people write into it, so
+ * one part that makes no sense is left out instead of closing the book for everyone.
+ */
+export function readBook(input: unknown): BookDocument | null {
+  const upgraded = upgradeBook(input) as { spreads?: unknown } | null;
+  if (!Array.isArray(upgraded?.spreads)) return null;
+  const spreads = upgraded.spreads.map((spread: { elements?: unknown }) => ({ ...spread, elements: readElements(spread?.elements) }));
+  return bookSchema.safeParse({ ...upgraded, spreads }).data ?? null;
+}
+export function readElements(input: unknown): PageElement[] {
+  const elements = Array.isArray(input) ? input.flatMap((element) => pageElementSchema.safeParse(element).data ?? []) : [];
+  return elements.filter((element, i) => elements.findIndex(({ id }) => id === element.id) === i);
+}
+
 export const createBook = (pageCount: number): BookDocument => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
   fontVersion: FONT_VERSION,
   pageCount,
-  spreads: bookSpreads(pageCount).map(blankSpread),
+  spreads: bookSpreads(pageCount).map(() => blankSpread()),
 });
 
 export const canAddSheet = (book: BookDocument) => book.pageCount + 4 <= MAX_PAGES;
 
 /** Adds one folded sheet: two blank spreads at the end of the inside. */
-export const addSheet = (book: BookDocument): BookDocument => ({
+export const addSheet = (book: BookDocument, ids = [newId(), newId()]): BookDocument => ({
   ...book,
   pageCount: book.pageCount + 4,
-  spreads: [...book.spreads, blankSpread(), blankSpread()],
+  spreads: [...book.spreads, ...ids.map((id) => blankSpread(id))],
 });
+
+/** Paper comes in fours. Two people adding and taking out at once can leave an odd spread; the database does the same. */
+export function evenedOut(book: BookDocument): BookDocument {
+  const { spreads } = book;
+  if (spreads.length % 2 === 0) return { ...book, pageCount: spreads.length * 2 };
+  const even = spreads.length > 2 && !spreads.at(-1)!.elements.length ? spreads.slice(0, -1) : [...spreads, blankSpread()];
+  return { ...book, pageCount: even.length * 2, spreads: even };
+}
 
 /** The last sheet can go while its two spreads are blank. */
 export const canRemoveSheet = (book: BookDocument) =>
@@ -117,8 +158,8 @@ export function moveSpread(book: BookDocument, index: number, by: 1 | -1): BookD
   return { ...book, spreads };
 }
 /** Takes out an inside spread. Paper comes in fours, so a blank one fills up the end. */
-export const takeOutSpread = (book: BookDocument, index: number): BookDocument =>
-  index > 0 ? { ...book, spreads: [...book.spreads.filter((_, i) => i !== index), blankSpread()] } : book;
+export const takeOutSpread = (book: BookDocument, index: number, blankId = newId()): BookDocument =>
+  index > 0 ? { ...book, spreads: [...book.spreads.filter((_, i) => i !== index), blankSpread(blankId)] } : book;
 
 export const spreadOfPage = (page: number, pageCount: number) => (page === pageCount ? 0 : Math.floor(page / 2));
 /** Where a page starts inside its spread. */

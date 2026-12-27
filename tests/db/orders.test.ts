@@ -100,7 +100,8 @@ describe("print orders", () => {
   it("renames a book without making a new version of its pages", async () => {
     const change = async (sql: string) => (await as<{ revision: number }>("maker", `update books set ${sql} where id = $1 returning revision`, [book])).rows;
     expect(await change("title = '새 이름'")).toEqual([{ revision: 1 }]);
-    expect(await change(`document = '{"pageCount": 4}'`)).toEqual([{ revision: 2 }]);
+    // Pages change through change_book only.
+    await expect(change(`document = '{"pageCount": 4}'`)).rejects.toThrow("permission denied");
     expect((await as("other", "update books set title = 'x' where id = $1 returning id", [book])).rows).toEqual([]);
   });
 });

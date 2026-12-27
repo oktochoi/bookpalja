@@ -72,14 +72,10 @@ export const strokeElementSchema = z.strictObject({
   color,
 });
 
+export const pageElementSchema = z.discriminatedUnion("type", [imageElementSchema, textElementSchema, strokeElementSchema]);
+
 export const elementsSchema = z
-  .array(
-    z.discriminatedUnion("type", [
-      imageElementSchema,
-      textElementSchema,
-      strokeElementSchema,
-    ]),
-  )
+  .array(pageElementSchema)
   .max(500)
   .refine((els) => new Set(els.map((e) => e.id)).size === els.length, {
     message: "element ids must be unique",

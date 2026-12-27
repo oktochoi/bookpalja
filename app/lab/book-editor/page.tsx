@@ -15,7 +15,6 @@ async function Editor() {
   const document = saved?.document ?? starterBook();
   return (
     <BookEditor
-      saveUrl="/api/lab/book"
       pdfUrl="/api/lab/pdf"
       initialBook={document}
       initialRevision={saved?.revision ?? 0}

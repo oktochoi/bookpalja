@@ -63,7 +63,7 @@ describe("shared books and gifts", () => {
     expect(await sharing()).toMatchObject({ shared_id: null, friends: 1, has_gift: false, outdated: false });
     const id = await open("receiver", await gift());
     expect(await sharing()).toMatchObject({ shared_id: id, has_gift: true, outdated: false });
-    await as("maker", `update books set document = '{"pageCount": 4, "spreads": [{"elements": [{"id": "new", "type": "text"}]}]}' where id = $1`, [book]);
+    await db.query(`update books set document = '{"pageCount": 4, "spreads": [{"elements": [{"id": "new", "type": "text"}]}]}' where id = $1`, [book]);
     expect((await sharing())!.outdated).toBe(true);
     expect(await ids("receiver", id)).toHaveLength(4);
     expect(await publish()).toBe(id);
@@ -82,7 +82,7 @@ describe("shared books and gifts", () => {
     await expect(as(null, "select publish_book($1)", [book])).rejects.toThrow(/permission denied/);
     await as("friend", "update memories set digital_consent = false where id = $1", [theirs.memory]);
     await expect(publish()).rejects.toThrow("something may not be in the book");
-    await as("maker", `update books set document = '{"pageCount": 4, "spreads": []}' where id = $1`, [book]);
+    await db.query(`update books set document = '{"pageCount": 4, "spreads": []}' where id = $1`, [book]);
     await expect(publish()).rejects.toThrow("empty book");
   });
 
@@ -112,7 +112,7 @@ describe("shared books and gifts", () => {
     expect(await files("friend", mine)).toContain("view.webp");
     await as("friend", "update memories set digital_consent = false where id = $1", [theirs.memory]);
     expect(await liveIds("friend")).toEqual([["title", "mine"], []]);
-    await as("maker", `update books set document = '{"pageCount": 4, "spreads": [{"elements": [{"id": "new", "type": "text"}]}]}' where id = $1`, [book]);
+    await db.query(`update books set document = '{"pageCount": 4, "spreads": [{"elements": [{"id": "new", "type": "text"}]}]}' where id = $1`, [book]);
     expect(await liveIds("friend")).toEqual([["new"]]);
 
     await as("maker", "select decide_member($1, $2, 'revoked')", [album, user.friend]);
@@ -133,7 +133,7 @@ describe("shared books and gifts", () => {
     expect(await value("friend", "read_album_book($1)->>'version'", [book])).toBe(before);
     await as("maker", "update books set title = '새 이름' where id = $1", [book]);
     expect(await signals()).toEqual([{ topic: `book:${book}`, payload: { revision: 1 }, event: "changed", private: true }]);
-    await as("maker", "update books set document = document || '{\"x\": 1}' where id = $1", [book]);
+    await db.query("update books set document = document || '{\"x\": 1}' where id = $1", [book]);
     expect((await signals())[1]).toMatchObject({ payload: { revision: 2 } });
     const renamed = await version("friend");
     expect(renamed).not.toBe(before);

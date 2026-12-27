@@ -132,7 +132,7 @@ describe("invitations, sharing and books", () => {
     expect(await feed("owner", digital)).toBeUndefined();
   });
 
-  it("lets members make books, and closes them when the maker leaves", async () => {
+  it("lets members make books, and hands them to the owner when the maker leaves", async () => {
     await befriend();
     const add = (who: Who) => as(who, "insert into books (id, album_id, title, document) values ($1, $2, '책', $3)", [randomUUID(), album, { pageCount: 8, spreads: [{ elements: [{ id: "a" }] }] }]);
     await add("owner");
@@ -151,11 +151,9 @@ describe("invitations, sharing and books", () => {
     expect((await as("friend", "delete from books")).affectedRows).toBe(0);
     await expect(as("friend", "select publish_book($1)", [id])).rejects.toThrow("not your book");
     await expect(add("friend")).rejects.toThrow("row-level security");
-    // The others keep it.
+    // The others keep it, in the hands of the album's owner.
+    expect(await mine("owner")).toEqual([user.owner, user.owner]);
     expect((await as<{ book: object | null }>("owner", "select read_album_book($1) as book", [id])).rows[0].book).not.toBeNull();
-    const save = () => as<{ revision: number }>("owner", "update books set document = '{}' where revision = 1 returning revision");
-    expect((await save()).rows).toEqual([{ revision: 2 }]);
-    expect((await save()).rows).toEqual([]);
     await expect(as(null, "select * from books")).rejects.toThrow("permission denied");
   });
 });

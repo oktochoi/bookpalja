@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/user";
 import { bookMemories } from "@/lib/books";
 import { ORDER_BUCKET, type OrderField, handleSchema, isStatus, orderFile, orderSchema } from "@/lib/orders";
 import { type PdfProblem, albumBookPdf } from "@/lib/print/album-pdf";
-import { bookSchema } from "@/lib/print/book";
+import { readBook } from "@/lib/print/book";
 
 export type OrderState = { error?: string; fields?: Partial<Record<OrderField, string>> };
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
@@ -31,11 +31,11 @@ export async function placeOrder(bookId: string, orderId: string, form: FormData
   if (earlier) redirect(`/orders?new=${orderId}`);
 
   const { data: book } = await supabase.from("books").select("album_id,document").eq("id", bookId).maybeSingle();
-  const document = bookSchema.safeParse(book?.document);
+  const document = readBook(book?.document);
   const memories = book && (await bookMemories(supabase, book.album_id));
-  if (!memories || !document.success) return { error: "책을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." };
-  if (document.data.spreads.every((spread) => !spread.elements.length)) return { error: "아직 빈 책이에요. 책을 꾸민 다음 신청해 주세요." };
-  const result = await albumBookPdf(supabase, document.data, memories, "print");
+  if (!memories || !document) return { error: "책을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." };
+  if (document.spreads.every((spread) => !spread.elements.length)) return { error: "아직 빈 책이에요. 책을 꾸민 다음 신청해 주세요." };
+  const result = await albumBookPdf(supabase, document, memories, "print");
   if ("problem" in result) return { error: PROBLEMS[result.problem] };
 
   const files = supabase.storage.from(ORDER_BUCKET);

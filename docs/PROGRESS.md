@@ -6,7 +6,7 @@
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
 - 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 여섯 번째(20261227230000)·일곱 번째(20261227233000) migration 적용 → 실제 Supabase에서 두 사람이 서로의 책을 보고 새로고침 없이 바뀌는지 확인. 이후 COEDIT_DESIGN.md Phase 2(함께 고치기). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 다음: 여덟 번째 migration(20261227235000)을 새 코드와 함께 적용 → 실제 Supabase에서 두 사람이 동시에 고쳐 보기. 이후 COEDIT_DESIGN.md Phase 3(접속자·커서·선택 표시·글상자 잠금). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -164,3 +164,13 @@
 - 실기기/실물 검사: 없음. 실제 Supabase Realtime의 연결·지연 시간·한도는 확인하지 않음.
 - 미해결: 동시에 고치기(Phase 2), 앨범 사진 목록의 실시간 반영, 만든 사람이 떠난 책의 정리.
 - 관련 결정 문서: DECISIONS.md ADR-017, COEDIT_DESIGN.md 27장.
+
+### 2026-12-27 | 함께 편집 Phase 2: 한 책을 동시에 고치기
+- 목표: COEDIT_DESIGN.md Phase 2. 승인된 멤버 누구나 같은 책을 동시에 고치고 서로의 작업을 덮어쓰지 않는다.
+- 실제 변경 파일: supabase/migrations/20261227235000_shared_editing.sql, supabase/rollback/(신규), lib/print/(book-ops.ts 신규, book, new-book, page-schema), features/editor/(use-shared-book, use-book-signal, book-state 신규, book-editor, live-book, use-book-history), app/api/books/[bookId]/, app/books/[bookId]/, app/read/, features/orders/, lib/, tests/, e2e/, docs/.
+- 동작: 친구의 책을 읽는 화면에서 '함께 꾸미기'를 누르면 편집한다. 바뀐 부분만 0.6초마다 저장해 합치고, 친구의 변경은 새로고침 없이 나타난다. 실행 취소는 내 변경만 되돌린다. 앨범을 떠난 사람의 책은 방장이 이어받는다.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage·Realtime은 모의 서버): 같은 글을 한 사람은 옮기고 한 사람은 고쳐도 둘 다 남음, 지워진 것이 되살아나지 않음, 응답을 못 받은 저장을 다시 보내도 한 번만 적용, 끊긴 동안의 작업이 다시 연결된 뒤 합쳐짐, 강퇴되면 열린 편집 화면이 멈춤. 저장 전 0.6초 대기를 포함해 0.9~1.9초 만에 상대 화면에 나타남(같은 컴퓨터).
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 164개, e2e 51개 통과. 공유 테스트 하나가 가끔 실패했는데 책이 열리기 전에 넘어가는 테스트의 문제여서 고친 뒤 8번 연속 통과. 그 반복 실행 중 한 번 앨범 화면이 오래 열리지 않았으나 다시 나타나지 않아 원인은 모름.
+- 실기기/실물 검사: 없음. 여덟 번째 migration은 실제 Supabase에 적용 전.
+- 미해결: 같은 글상자를 함께 쓰면 나중 것이 남음(Phase 3 잠금), 새로고침하면 보내지 못한 변경이 사라짐(Phase 5).
+- 관련 결정 문서: DECISIONS.md ADR-018, COEDIT_DESIGN.md 27장.

@@ -66,12 +66,13 @@ test("an album becomes a book that saves itself and turns into a PDF", async ({ 
   // Somebody else gets nothing, whichever way they ask.
   const stranger = await someoneElse(browser);
   const id = address.split("/").at(-2)!;
-  expect((await stranger.request.put(`http://localhost:3100/api/books/${id}`, { data: {} })).status()).toBe(401);
+  expect((await stranger.request.post(`http://localhost:3100/api/books/${id}`, { data: {} })).status()).toBe(401);
   await signUp(stranger, "손님");
   await stranger.goto(address);
   await expect(stranger.getByText("이 책을 볼 수 없어요.")).toBeVisible();
-  const document = { schemaVersion: 2, fontVersion: "pretendard-1.3.9", pageCount: 4, spreads: [{ elements: [] }, { elements: [] }] };
-  expect((await stranger.request.put(`/api/books/${id}`, { data: { expectedRevision: 1, document } })).status()).toBe(404);
+  const document = { schemaVersion: 3, fontVersion: "pretendard-1.3.9", pageCount: 4, spreads: [{ id: "a", elements: [] }, { id: "b", elements: [] }] };
+  expect((await stranger.request.get(`/api/books/${id}`)).status()).toBe(404);
+  expect((await stranger.request.post(`/api/books/${id}`, { data: { changeId: crypto.randomUUID(), since: 1, steps: [] } })).status()).toBe(404);
   expect((await stranger.request.post(`/api/books/${id}/pdf`, { data: { format: "digital", document } })).status()).toBe(404);
   await stranger.context().close();
 
@@ -162,7 +163,7 @@ test("a photo picked for the cover fills it and stays an ordinary photo", async 
   await expect(items(page)).toHaveCount(1);
 });
 
-test("two windows do not overwrite each other's book", async ({ page, context }) => {
+test("two windows keep what was done in either", async ({ page, context }) => {
   await signUp(page, "두 창");
   const album = await createAlbum(page, "충돌");
   await write(page, album, [], "편지", "2026-12-18");
@@ -173,8 +174,10 @@ test("two windows do not overwrite each other's book", async ({ page, context })
   await put(page, { words: "편지" });
   await saved(page);
   await put(other, { words: "편지" });
-  await expect(other.getByText("다른 창에서 먼저 저장했어요.", { exact: false })).toBeVisible();
-  await expect(other.getByRole("button", { name: "저장", exact: true })).toBeDisabled();
+  await saved(other);
+  for (const window of [page, other]) await expect(items(window)).toHaveCount(2);
+  await other.reload();
+  await expect(items(other)).toHaveCount(2);
 });
 
 test("book and friend pages fit phone, tablet and PC", async ({ page }) => {

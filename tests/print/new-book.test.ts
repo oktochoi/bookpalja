@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withText } from "@/features/editor/element-ops";
-import { bookSchema, canRemoveSheet, hasShortBleed, removeSheet, textOnFold } from "@/lib/print/book";
-import { newBook, withoutLost } from "@/lib/print/new-book";
+import { bookSchema, canRemoveSheet, readBook, hasShortBleed, removeSheet, textOnFold } from "@/lib/print/book";
+import { newBook } from "@/lib/print/new-book";
 import type { PageElement } from "@/lib/print/page-schema";
 import { textWarnings } from "@/lib/print/warnings";
 
@@ -40,15 +40,13 @@ describe("newBook", () => {
   });
 });
 
-it("withoutLost removes only what may no longer be used", () => {
+it("readBook leaves out single parts that make no sense, and nothing else", () => {
   const book = newBook("책");
-  const words: PageElement = { ...book.spreads[0].elements[0], id: "w", memoryId: id(3) } as PageElement;
-  book.spreads[1].elements.push(photo(id(1), 1), photo(id(2), 2), words);
-  const all = { assets: new Set([id(1), id(2)]), memories: new Set([id(3)]) };
-  expect(withoutLost(book, all)).toEqual({ book, removed: 0 });
-  const result = withoutLost(book, { assets: new Set([id(1)]), memories: new Set() });
-  expect(result.removed).toBe(2);
-  expect(result.book.spreads.map((spread) => spread.elements.map((el) => el.id))).toEqual([["el-1"], ["p1"], [], []]);
+  const good = photo(id(1), 1);
+  const stored = { ...book, spreads: book.spreads.map((spread, i) => (i === 1 ? { ...spread, elements: [good, { ...good, id: "odd", w: -1 }, good, { type: "video" }] } : spread)) };
+  expect(readBook(stored)?.spreads.map((spread) => spread.elements.length)).toEqual([1, 1, 0, 0]);
+  expect(readBook({ ...stored, spreads: stored.spreads.slice(1) })).toBeNull();
+  expect(readBook(null)).toBeNull();
 });
 
 it("withText makes room for more words but never shrinks the box", () => {

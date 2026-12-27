@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canMoveSpread, canRemoveSheet, fillFrame, hasShortBleed, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread, textOnFold } from "@/lib/print/book";
+import { newId } from "@/lib/new-id";
 import { roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
@@ -24,6 +25,7 @@ import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
 import type { AlbumPhoto } from "./photo-grid";
 import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
+import { useSharedBook } from "./use-shared-book";
 import { WIDE, useMedia } from "./use-media";
 
 type Message = { tone: "info" | "error"; text: string };
@@ -72,7 +74,7 @@ export function BookEditor({
   initialRevision,
   initialAssets,
   initialNotice,
-  saveUrl,
+  bookId,
   pdfUrl,
   album,
   extra,
@@ -80,18 +82,20 @@ export function BookEditor({
   initialBook: BookDocument;
   initialRevision: number;
   initialAssets: Assets;
+  /** Parts were left out on opening. */
   initialNotice?: string;
-  saveUrl: string;
+  /** A real book, which saves by itself and is edited by everyone in the album; without it, the lab book. */
+  bookId?: string;
   pdfUrl: string;
-  /** A real book: photos come from its album, and changes save by themselves. */
-  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; orderHref: string; shareHref: string };
+  /** Where photos come from. `maker` is null for friends, who only edit. */
+  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; maker: { orderHref: string; shareHref: string } | null };
   /** Shown at the end of the settings. */
   extra?: ReactNode;
 }) {
   const router = useRouter();
-  const { book, change, undo, redo, canUndo, canRedo } = useBookHistory(initialBook);
-  // With parts taken out on opening, the stored book still has them; saving soon makes both agree.
-  const [saved, setSaved] = useState<{ revision: number; document: BookDocument | null }>({ revision: initialRevision, document: initialNotice ? null : initialBook });
+  const { book, stored, setStored, moved, lost, change, undo, redo, canUndo, canRedo } = useBookHistory(initialBook);
+  const [labRevision, setLabRevision] = useState(initialRevision);
+  const [title, setTitle] = useState(album?.title ?? "우리 책 만들기");
   const [assets, setAssets] = useState(initialAssets);
   const [page, setPage] = useState(3);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -106,11 +110,45 @@ export function BookEditor({
   const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [picking, setPicking] = useState<"add" | "swap" | "layout" | null>(null);
-  /** The version that could not be saved; tried again after the next change. */
-  const [unsaved, setUnsaved] = useState<BookDocument | null>(null);
+  const [seenTitle, setSeenTitle] = useState(album?.title);
+  if (album && album.title !== seenTitle) {
+    setSeenTitle(album.title);
+    setTitle(album.title);
+  }
+  /** The lab book was saved in another window. */
   const [conflict, setConflict] = useState(false);
+  const shared = useSharedBook({
+    bookId: bookId ?? null,
+    revision: initialRevision,
+    clean: !!initialNotice,
+    book, stored, setStored,
+    onState: (state) => {
+      setTitle(state.title);
+      setAssets((all) => ({ ...state.assets, ...all }));
+      if (state.refused) setMessage({ tone: "error", text: `책에 담기 동의가 없는 사진이나 글 ${state.refused}개는 넣거나 뺄 수 없었어요.` });
+    },
+  });
   const wide = useMedia(WIDE);
   const typeOnPaper = useMedia(TYPE_ON_PAPER);
+
+  // A friend moved or took out spreads: stay with the one on screen.
+  const [seenMove, setSeenMove] = useState(moved);
+  if (moved !== seenMove) {
+    setSeenMove(moved);
+    const here = moved!.from[spreadOfPage(Math.min(page, moved!.from.length * 2), moved!.from.length * 2)];
+    const now = moved!.to.indexOf(here);
+    if (now > 0) setPage(now * 2 + (page % 2));
+    else if (now === 0 && page !== 1) setPage(moved!.to.length * 2); // the back cover
+    else if (now < 0) {
+      setPage(Math.min(page, moved!.to.length * 2 - 1));
+      setMessage({ tone: "info", text: "보고 있던 면을 친구가 뺐어요." });
+    }
+  }
+  const [seenLost, setSeenLost] = useState(lost);
+  if (lost !== seenLost) {
+    setSeenLost(lost);
+    setMessage({ tone: "info", text: "그사이 친구가 바꾸거나 지운 부분은 그대로 두었어요." });
+  }
 
   const spreads = bookSpreads(book.pageCount);
   // Undoing "add pages" can leave the current page beyond the end.
@@ -122,7 +160,7 @@ export function BookEditor({
   const onlyPage = zoomed && !wide ? current : null;
   const selected = elements.find((el) => el.id === selectedId) ?? null;
   const editing = tool === "select" && selected?.type === "text" && selected.id === editingId ? selected : null;
-  const dirty = book !== saved.document;
+  const dirty = book !== stored;
   const usedPhotos = new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))));
   const isBlank = (shown: number) =>
     !elements.some((el) => {
@@ -160,12 +198,7 @@ export function BookEditor({
     select(id);
     setEditingId(id);
   };
-  const nextElement = (after = 0) => {
-    // crypto.randomUUID is missing on plain-http LAN addresses used for device tests.
-    const numbers = book.spreads.flatMap((s) => s.elements.map((el) => Number(/^el-(\d+)$/.exec(el.id)?.[1] ?? 0)));
-    const n = Math.max(0, ...numbers) + 1;
-    return { id: `el-${n + after}`, zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 + after };
-  };
+  const nextElement = (after = 0) => ({ id: newId(), zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 + after });
   const addAndSelect = (added: PageElement) => {
     // Step aside, so a second photo or text does not hide the first.
     let { x, y } = added;
@@ -198,19 +231,18 @@ export function BookEditor({
         : el.type === "image" && assets[el.assetId] ? imageWarnings(el, assets[el.assetId])
         : [];
       if (hasShortBleed(el)) found.push({ elementId: el.id, code: "short-bleed", detail: "" });
-      if (el.type === "image" && assets[el.assetId]?.printOk === false) found.push({ elementId: el.id, code: "no-print-consent", detail: "" });
+      if (el.type === "image" && album?.maker && assets[el.assetId]?.printOk === false) found.push({ elementId: el.id, code: "no-print-consent", detail: "" });
       if (textOnFold(el)) found.push({ elementId: el.id, code: "text-on-fold", detail: "" });
       return found.map((warning) => ({ ...warning, spread: i, type: el.type }));
     }),
   );
 
-  /** `quiet` leaves an earlier message on screen while things go well. */
-  async function run(label: string, task: () => Promise<Message | null>, quiet = false) {
+  async function run(label: string, task: () => Promise<Message | null>) {
     setBusy(label);
-    if (!quiet) setMessage(null);
+    setMessage(null);
     try {
       const result = await task();
-      if (result || !quiet) setMessage(result);
+      setMessage(result);
       return !result;
     } catch {
       setMessage({ tone: "error", text: "연결하지 못했어요. 잠시 후 다시 시도해 주세요." });
@@ -296,7 +328,8 @@ export function BookEditor({
   }
   function dropSpread() {
     select(null);
-    change((b) => takeOutSpread(b, index));
+    const blank = newId();
+    change((b) => takeOutSpread(b, index, blank));
     setMessage({ tone: "info", text: "이 면을 빼고 맨 뒤에 빈 면을 채웠어요. 되돌리려면 실행 취소를 누르세요." });
   }
   function swapPhoto(assetId: string, size: AssetInfo) {
@@ -322,46 +355,31 @@ export function BookEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const save = async (quiet = false) => {
+  const saveLab = () => {
     const document = book;
-    const ok = await run("저장 중…", async () => {
-      const response = await fetch(saveUrl, {
+    return run("저장 중…", async () => {
+      const response = await fetch("/api/lab/book", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedRevision: saved.revision, document }),
+        body: JSON.stringify({ expectedRevision: labRevision, document }),
       });
-      if (response.status === 401) return { tone: "error", text: "로그인이 풀렸어요. 새 탭에서 로그인한 다음 저장을 눌러 주세요." };
-      if (response.status === 404) return { tone: "error", text: "책을 찾을 수 없어요. 다른 창에서 지웠을 수 있어요." };
-      if (response.status === 413) return { tone: "error", text: "책이 너무 커서 저장하지 못했어요. 손글씨를 조금 줄여 주세요." };
       if (response.status === 409) {
         setConflict(true);
         return { tone: "error", text: "다른 창에서 먼저 저장했어요. 새로고침하면 그 내용을 불러오고, 지금 변경은 사라져요." };
       }
       if (!response.ok) return { tone: "error", text: "저장하지 못했어요. 다시 시도해 주세요." };
-      const { revision } = await response.json();
-      setSaved({ revision, document });
+      setLabRevision((await response.json()).revision);
+      setStored(document, document);
       return null;
-    }, quiet);
-    setUnsaved(ok ? null : document);
-    return ok;
+    });
   };
-
-  const autosave = useEffectEvent(() => { if (!busy && !conflict) void save(true); });
-  const waiting = !!album && dirty && !busy && !conflict && unsaved !== book;
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(autosave, 1200);
-    return () => clearTimeout(timer);
-  }, [waiting, book]);
-  // Leaving by the browser's back button does not wait for the timer.
-  const flush = useEffectEvent(() => { if (waiting) void save(true); });
-  useEffect(() => () => flush(), []);
+  const save = () => (bookId ? shared.save() : saveLab());
 
   /** Saves first; a second press leaves even when that failed. */
   async function leave(event: MouseEvent, href: string) {
-    if (!album || !dirty || conflict || unsaved === book || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!bookId || (!dirty && !shared.saving) || shared.gone || shared.problem || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    if (!busy && (await save())) router.push(href);
+    if (await save()) router.push(href);
   }
 
   const download = (format: "digital" | "print") =>
@@ -394,7 +412,9 @@ export function BookEditor({
       ]
     : [];
 
-  const status = busy ?? (dirty ? "저장하지 않은 변경이 있어요" : saved.revision ? "저장됨" : "새 책");
+  const status = busy ?? (shared.saving ? "저장 중…" : dirty ? "저장하지 않은 변경이 있어요" : !bookId && !labRevision ? "새 책"
+    : shared.live === false ? "저장됨 · 친구가 고친 내용은 조금 늦게 보여요" : "저장됨");
+  const shown: Message | null = shared.problem ? { tone: "error", text: shared.problem } : message;
 
   const thumbnails = (
     <>
@@ -409,7 +429,7 @@ export function BookEditor({
           <Button className="h-11 w-full text-destructive hover:text-destructive" variant="ghost" onClick={dropSpread}>이 면 빼기</Button>
         </div>
       )}
-      <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => change(addSheet)}>4쪽 추가</Button>
+      <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => { const ids = [newId(), newId()]; change((b) => addSheet(b, ids)); }}>4쪽 추가</Button>
       {canRemoveSheet(book) && <Button className="mt-2 h-11 w-full" variant="ghost" onClick={() => { select(null); change(removeSheet); }}>빈 4쪽 빼기</Button>}
       <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">A4 한 장을 접어 끼우면 앞뒤로 펼친 면이 두 개 늘어나요.</p>
     </>
@@ -468,17 +488,17 @@ export function BookEditor({
         </label>
       </section>
 
-      <section aria-label="PDF" className="border-t pt-5">
+      {(!album || album.maker) && <section aria-label="PDF" className="border-t pt-5">
         <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄용 PDF</Button>
         </div>
-      </section>
-      {album && (
+      </section>}
+      {album?.maker && (
         <section aria-label="인쇄 주문" className="border-t pt-5">
           <h2 className="font-bold">종이책으로 받기</h2>
-          <Button asChild variant="outline" className="mt-2 h-11"><Link href={album.orderHref} onClick={(event) => leave(event, album.orderHref)}>인쇄 주문하기</Link></Button>
+          <Button asChild variant="outline" className="mt-2 h-11"><Link href={album.maker.orderHref} onClick={(event) => leave(event, album.maker!.orderHref)}>인쇄 주문하기</Link></Button>
         </section>
       )}
       {extra}
@@ -490,16 +510,16 @@ export function BookEditor({
       <header className="flex h-[60px] lg:order-1 shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
         {album && <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
-          <h1 className="truncate font-bold">{album?.title ?? "우리 책 만들기"}</h1>
+          <h1 className="truncate font-bold">{title}</h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
         </div>
         <Button variant="ghost" size="icon" className="size-11" aria-label="실행 취소" disabled={!canUndo} onClick={undo}><Undo2 /></Button>
         <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
         <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
         {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
-        {album && !conflict && unsaved !== book
-          ? <Button asChild className="ml-1 h-11 px-5 font-bold"><Link href={album.shareHref} onClick={(event) => leave(event, album.shareHref)}>공유</Link></Button>
-          : <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict}>저장</Button>}
+        {!bookId || shared.problem
+          ? <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>
+          : album?.maker && <Button asChild className="ml-1 h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유</Link></Button>}
       </header>
       {picking === "layout" && album && (
         <LayoutPicker
@@ -522,10 +542,10 @@ export function BookEditor({
         />
       )}
       {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)}
-        action={album && <Button asChild className="h-11 px-5 font-bold"><Link href={album.shareHref} onClick={(event) => leave(event, album.shareHref)}>공유하기</Link></Button>}
+        action={album?.maker && <Button asChild className="h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
       />}
-      {message && (
-        <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", message.tone === "error" && "font-bold text-destructive")}>{message.text}</p>
+      {shown && (
+        <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", shown.tone === "error" && "font-bold text-destructive")}>{shown.text}</p>
       )}
 
       {editing && !typeOnPaper && <TextStrip key={editing.id} element={editing} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}

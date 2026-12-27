@@ -35,3 +35,19 @@ export const someoneElse = async (browser: Browser) => (await browser.newContext
 export const jpeg = (width: number, height: number, background: string) =>
   sharp({ create: { width, height, channels: 3, background } }).withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "36/1 6/1 0/1" } }).jpeg().toBuffer();
 export const file = (name: string, buffer: Buffer, mimeType = "image/jpeg") => ({ name, mimeType, buffer });
+
+/** A friend who joins with just a name, already let in. */
+export async function befriend(page: Page, browser: Browser, album: string, name: string) {
+  await page.goto(`${album}/friends`);
+  await page.getByRole("button", { name: /초대 링크 만들기|새 링크 만들기/ }).click();
+  const link = await page.getByLabel("초대 링크").inputValue();
+  const friend = await someoneElse(browser);
+  await friend.goto(link);
+  await friend.getByLabel("이름").fill(name);
+  await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
+  await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: `${name} 승인` }).click();
+  await expect(page.getByRole("button", { name: `${name} 내보내기` })).toBeVisible();
+  return friend;
+}

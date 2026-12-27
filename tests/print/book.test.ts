@@ -66,8 +66,10 @@ describe("book", () => {
   });
   it("drops the layout choice saved for a short while", () => {
     const book = createBook(4);
-    const saved = { ...book, spreads: book.spreads.map((s) => ({ ...s, layout: "one" })) };
-    expect(bookSchema.parse(upgradeBook(saved))).toEqual(book);
+    const saved = { ...book, schemaVersion: 2, spreads: book.spreads.map(({ elements }) => ({ elements, layout: "one" })) };
+    const upgraded = bookSchema.parse(upgradeBook(saved));
+    expect(upgraded.spreads).toEqual([{ id: "spread-0", elements: [] }, { id: "spread-1", elements: [] }]);
+    expect(upgradeBook(saved)).toEqual(upgraded); // the same ids for everyone who opens it
   });
   it("wraps one photo around both covers", () => {
     const pages = idsByPage(withElements(0, [{ ...photo, ...fillFrame("both") }]));

@@ -100,7 +100,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   const friend = await someoneElse(browser);
   await friend.goto(gift);
   await friend.getByRole("button", { name: "책 열어보기" }).click();
-  await expect(friend.getByRole("heading", { level: 1, name: "첫 책" })).toBeVisible();
+  await expect(friend.getByRole("heading", { level: 1, name: "첫 책", exact: true })).toBeVisible();
   await friend.goto(invite);
   await friend.getByLabel("이름").fill("하린");
   await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
@@ -135,11 +135,14 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await friend.getByRole("button", { name: "다음 장" }).click();
   await expect(reader(friend).getByText("옥토의 글").first()).toBeVisible();
   await expect(reader(friend).getByText("하린의 글")).toHaveCount(0);
-  // The maker goes to the editor, and a friend cannot.
+  // The maker goes straight to the editor; a friend may go there, without what only the maker does.
   await page.goto(address);
   await expect(page.getByText("부분 1개가 빠졌어요.", { exact: false })).toBeVisible();
-  await friend.goto(book);
-  await expect(friend.getByText("이 책을 볼 수 없어요.")).toBeVisible();
+  await friend.getByRole("link", { name: "함께 꾸미기" }).click();
+  await expect(friend).toHaveURL(book);
+  await expect(friend.getByTestId("book-canvas")).toBeVisible();
+  for (const name of ["공유", "인쇄 주문하기"]) await expect(friend.getByRole("link", { name, exact: true })).toHaveCount(0);
+  for (const name of ["디지털 PDF", "이 책 지우기", "제목 바꾸기"]) await expect(friend.getByRole("button", { name })).toHaveCount(0);
 
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "하린 내보내기" }).click();

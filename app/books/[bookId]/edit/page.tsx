@@ -5,12 +5,11 @@ import { ToLibrary } from "@/components/album-hidden";
 import { Notice } from "@/components/app-shell";
 import { BookTools } from "@/features/books/book-tools";
 import { BookEditor } from "@/features/editor/book-editor";
+import { withState } from "@/features/editor/book-state";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
-import { bookMemories, offered, usableIn } from "@/lib/books";
+import { bookMemories, offered } from "@/lib/books";
 import { formatDay } from "@/lib/memories";
-import { bookSchema } from "@/lib/print/book";
-import { withoutLost } from "@/lib/print/new-book";
 
 export const metadata: Metadata = { title: "책 만들기", robots: { index: false } };
 type Params = Promise<{ bookId: string }>;
@@ -20,29 +19,34 @@ async function Editor({ params }: { params: Params }) {
   const hidden = <Notice title="이 책을 볼 수 없어요." action={<ToLibrary />}>지워졌거나 나에게 공개되지 않은 책이에요.</Notice>;
   if (!z.uuid().safeParse(bookId).success) return hidden;
   const { supabase } = await requireUser(`/books/${bookId}/edit`);
-  const { data: book, error } = await supabase.from("books").select("album_id,title,document,revision").eq("id", bookId).maybeSingle();
-  if (!book && !error) return hidden;
-  const memories = book && (await bookMemories(supabase, book.album_id));
-  const document = bookSchema.safeParse(book?.document);
-  // Without the list of usable photos, opening the book would empty it.
-  if (!book || !memories || !document.success) {
-    console.error("open book", error?.code, document.error?.issues[0]);
+  const { data: state, error } = await supabase.rpc("book_state", { target_book: bookId, since: null });
+  if (!state && !error) return hidden;
+  const memories = state && (await bookMemories(supabase, state.album_id));
+  const document = state && withState(null, state);
+  if (!memories || !document) {
+    console.error("open book", error?.code, error?.message);
     return <Notice title="책을 열지 못했어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
+  const { mine, title, album_id: albumId } = state;
   const photosOf = (from: typeof memories) => from.flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok })));
-  const words = offered(memories).map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on) }));
-  const { book: usable, removed } = withoutLost(document.data, usableIn(memories));
+  const choices = offered(memories, mine);
+  const words = choices.map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on) }));
   return (
     <BookEditor
-      key={bookId}
-      initialBook={usable}
-      initialRevision={book.revision}
-      initialAssets={Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size]))}
-      initialNotice={removed ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${removed}개가 빠졌어요.` : undefined}
-      saveUrl={`/api/books/${bookId}`}
+      // Another person may have become its maker while this page was kept.
+      key={`${bookId} ${mine}`}
+      bookId={bookId}
+      initialBook={document}
+      initialRevision={state.revision}
+      initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size])) }}
+      initialNotice={state.lost ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${state.lost}개가 빠졌어요.` : undefined}
       pdfUrl={`/api/books/${bookId}/pdf`}
-      album={{ href: `/albums/${book.album_id}?tab=books`, title: book.title, photos: photosOf(offered(memories)), words, orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` }}
-      extra={<BookTools book={{ id: bookId, albumId: book.album_id, title: book.title }} />}
+      album={{
+        href: mine ? `/albums/${albumId}?tab=books` : `/books/${bookId}`,
+        title, photos: photosOf(choices), words,
+        maker: mine ? { orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` } : null,
+      }}
+      extra={mine && <BookTools book={{ id: bookId, albumId, title }} />}
     />
   );
 }

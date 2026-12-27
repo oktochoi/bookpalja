@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { strokeFrom, touchesStroke } from "@/features/editor/element-ops";
-import { historyReducer } from "@/features/editor/use-book-history";
+import { historyReducer, startHistory } from "@/features/editor/use-book-history";
 import { type BookDocument, addSheet, createBook } from "@/lib/print/book";
 
 describe("touchesStroke", () => {
@@ -26,7 +26,7 @@ describe("touchesStroke", () => {
 });
 
 describe("historyReducer", () => {
-  const start = { past: [], present: createBook(8), future: [], at: 0 };
+  const start = startHistory(createBook(8));
   const change = (key: string | undefined, at: number, update = (b: BookDocument) => addSheet(b)) =>
     ({ type: "change", update, key, at }) as const;
 
