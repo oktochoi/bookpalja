@@ -15,7 +15,7 @@ Rounded, Playful, Warm, Friendly, Contemporary, Photo-first.
 | 앱 아이콘 | `app/apple-icon.png`, `assets/brand/app-icon-1024.png` |
 | 공유 그림 | `app/opengraph-image.png`, `app/twitter-image.png` |
 
-상태: 첫 안. 사용자가 말한 A/B 시안 파일을 받지 못해 글로 된 지침만 보고 그렸다.
+상태: 확정(2026-12-28, 사용자가 랜딩에서 보고 결정). A/B 시안 파일은 받지 못했다.
 
 ## 색
 Primary #3B51CE, Background #FAF7F0, Surface #FFFFFF, Secondary #F6D8BA, Text #27252D, Muted #6D6870.
@@ -35,3 +35,7 @@ Primary #3B51CE, Background #FAF7F0, Surface #FFFFFF, Secondary #F6D8BA, Text #2
 - 메인: 우리의 순간들을 하나로 모아.
 - 서브: 사진을 모으고, 함께 꾸미는 우리만의 포토북.
 - 함께 만들기: 따로 찍고, 같이 모아.
+
+## 랜딩의 화면과 움직임
+- 구역 하나가 한 화면(`svh`)이다. 첫 화면에는 제목, 시작하기, 책까지만 보이고 다음 구역은 보이지 않는다. 예시 책은 1024px 이상에서 한 권이 한 화면, 그보다 좁으면 이어서 보인다.
+- 처음 열 때 글이 떠오르고 사진이 책으로 모인다. 아래 구역은 스크롤해서 닿을 때 한 번만 나타난다(`features/landing/reveal.tsx`). 움직임을 줄이도록 설정한 사람에게는 움직이지 않는다.
