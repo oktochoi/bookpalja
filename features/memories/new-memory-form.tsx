@@ -175,7 +175,7 @@ function Form({ albumId, today }: Props) {
         <SharingFields value={sharing} onChange={setSharing} disabled={locked} />
         {error && <p role="alert" className="whitespace-pre-line break-keep font-bold text-destructive [overflow-wrap:anywhere]">{error}</p>}
         <div className="sticky bottom-0 -mx-5 bg-background px-5 py-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:static md:mx-0 md:p-0">
-          <Button className="h-12 w-full text-base font-bold" disabled={locked}><span aria-live="polite">{busy ?? "기록 남기기"}</span></Button>
+          <Button size="lg" className="w-full" disabled={locked}><span aria-live="polite">{busy ?? "기록 남기기"}</span></Button>
         </div>
       </div>
     </form>

@@ -81,7 +81,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await put(page, { photo: 1 }); // a new title is not a conflict
   await saved(page);
   await menu(page, "책 지우기");
-  await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
+  await page.getByRole("dialog", { name: /책을 지울까요/ }).getByRole("button", { name: "지우기", exact: true }).click();
   await expect(page).toHaveURL(`${album}?tab=books`);
   await expect(visible(page, "모은 사진과 글을 A5 책으로 묶어 보세요.")).toBeVisible();
 });
@@ -103,7 +103,7 @@ test("books can be renamed and deleted from the shelf", async ({ page }) => {
     await page.getByRole("button", { name: `${title} 고침 관리` }).click();
     await page.getByRole("menuitem", { name: "책 지우기" }).click();
     await expect(page.getByRole("heading", { name: `‘${title} 고침’ 책을 지울까요?` })).toBeVisible();
-    await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
+    await page.getByRole("dialog", { name: /책을 지울까요/ }).getByRole("button", { name: "지우기", exact: true }).click();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${place.replace("?", "\\?")}$`));
   }

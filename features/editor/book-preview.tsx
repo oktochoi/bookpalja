@@ -1,8 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
+import { IconButton } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { type BookDocument, pageOffset, printSheets, spreadOfPage } from "@/lib/print/book";
 import { type Spread, bookletSpreads } from "@/lib/print/booklet";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
@@ -113,9 +114,9 @@ export function BoundBook({ book, photoUrl }: Shown) {
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-center gap-1 pb-4 text-sm">
-        <Button variant="ghost" size="icon" className="size-11" aria-label="이전 장" disabled={at === 0} onClick={() => turnTo(at - 1)}>←</Button>
+        <IconButton label="이전 장" disabled={at === 0} onClick={() => turnTo(at - 1)}><ChevronLeft /></IconButton>
         <span aria-live="polite" className="min-w-24 text-center">{name}</span>
-        <Button variant="ghost" size="icon" className="size-11" aria-label="다음 장" disabled={at === views.length - 1} onClick={() => turnTo(at + 1)}>→</Button>
+        <IconButton label="다음 장" disabled={at === views.length - 1} onClick={() => turnTo(at + 1)}><ChevronRight /></IconButton>
       </div>
     </div>
   );
@@ -159,16 +160,10 @@ export function BookPreview({ book, photoUrl, onClose, action, instead }: Shown 
   /** Shown in place of the book. */
   instead?: ReactNode;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("book");
-  useEffect(() => {
-    const dialog = dialogRef.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
 
   return (
-    <dialog ref={dialogRef} aria-label="책 미리보기" onCancel={(event) => { event.preventDefault(); onClose(); }} className="m-0 h-dvh max-h-none w-screen max-w-none bg-[#e4dfd2] text-foreground">
+    <Dialog kind="full" label="책 미리보기" onClose={onClose}>
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-background p-2 md:px-4">
           <div role="group" aria-label="미리보기 방법" className={cn("flex gap-1", instead && "invisible")}>
@@ -176,11 +171,11 @@ export function BookPreview({ book, photoUrl, onClose, action, instead }: Shown 
               <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:ring-2 focus-visible:ring-primary", tab === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}>{label}</button>
             ))}
           </div>
-          <Button variant="ghost" className="h-11" onClick={onClose}><X />닫기</Button>
+          <IconButton label="닫기" onClick={onClose}><X /></IconButton>
         </header>
         <div className="min-h-0 flex-1">{instead || (tab === "book" ? <BoundBook book={book} photoUrl={photoUrl} /> : <PrintedSheets book={book} photoUrl={photoUrl} />)}</div>
         {action && <footer className="flex shrink-0 justify-center border-t bg-background p-2 [padding-bottom:max(8px,env(safe-area-inset-bottom))]">{action}</footer>}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

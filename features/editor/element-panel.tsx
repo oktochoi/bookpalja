@@ -2,11 +2,10 @@
 
 import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, Bold } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
 import type { ImageElement, PageElement, ShapeElement, TextElement } from "@/lib/print/page-schema";
-import { cn } from "@/lib/utils";
 import type { Edge, Layer } from "./arrange";
 import { DESIGNS, SHAPES, hasLine } from "@/lib/print/materials";
 import { type AssetInfo, withText } from "./element-ops";
@@ -23,15 +22,12 @@ function Range(props: { label: string; value: number; min: number; max: number; 
     </label>
   );
 }
-const Icon = ({ label, pressed, disabled, onClick, children }: { label: string; pressed?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) => (
-  <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick} className={cn("grid size-11 cursor-pointer place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40 [&_svg]:size-5", pressed ? "bg-secondary text-primary" : "enabled:hover:bg-muted")}>{children}</button>
-);
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title} className="space-y-2 border-t pt-4 first:border-t-0 first:pt-0"><h2 className="font-bold">{title}</h2>{children}</section>
 );
 const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-2">{children}</div>;
 const Act = ({ children, onClick, danger }: { children: ReactNode; onClick: () => void; danger?: boolean }) => (
-  <Button className="h-11 px-3" variant={danger ? "destructive" : "outline"} onClick={onClick}>{children}</Button>
+  <Button className="px-3" variant={danger ? "destructive" : "outline"} onClick={onClick}>{children}</Button>
 );
 const percent = (part: number) => Math.round(part * 100);
 
@@ -47,11 +43,11 @@ function TextSettings({ element, onChange, onTyping }: { element: TextElement; o
       </label>
       <FontPicker value={element.fontId} onChange={(fontId) => set({ fontId })} />
       <div className="flex justify-between">
-        <Icon label={weight ? "굵게" : "굵게: 이 글꼴에는 없어요"} pressed={isBold(element.fontId)} disabled={!weight} onClick={() => weight && set({ fontId: weight })}><Bold /></Icon>
+        <IconButton label={weight ? "굵게" : "굵게: 이 글꼴에는 없어요"} pressed={isBold(element.fontId)} disabled={!weight} onClick={() => weight && set({ fontId: weight })}><Bold /></IconButton>
         <div role="group" aria-label="글 정렬" className="flex">
-          <Icon label="왼쪽 정렬" pressed={element.align === "left"} onClick={() => set({ align: "left" })}><AlignLeft /></Icon>
-          <Icon label="가운데 정렬" pressed={element.align === "center"} onClick={() => set({ align: "center" })}><AlignCenter /></Icon>
-          <Icon label="오른쪽 정렬" pressed={element.align === "right"} onClick={() => set({ align: "right" })}><AlignRight /></Icon>
+          <IconButton label="왼쪽 정렬" pressed={element.align === "left"} onClick={() => set({ align: "left" })}><AlignLeft /></IconButton>
+          <IconButton label="가운데 정렬" pressed={element.align === "center"} onClick={() => set({ align: "center" })}><AlignCenter /></IconButton>
+          <IconButton label="오른쪽 정렬" pressed={element.align === "right"} onClick={() => set({ align: "right" })}><AlignRight /></IconButton>
         </div>
       </div>
       <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => set({ sizePt })} />
@@ -171,7 +167,7 @@ export function ElementPanel({ elements, asset, fill, paper, onChange, onTyping,
         <Range label={`투명도 ${100 - percent(opacity)}%`} min={0} max={90} step={5} value={100 - percent(opacity)} onChange={(clear) => onChange(elements.map((el) => ({ ...el, opacity: (100 - clear) / 100 })))} />
         {element && <Range label={`회전 ${element.rotation}°`} min={-180} max={180} step={1} value={element.rotation > 180 ? element.rotation - 360 : element.rotation < -180 ? element.rotation + 360 : element.rotation} onChange={(rotation) => onFrame({ rotation })} />}
         <div role="group" aria-label={element ? "쪽에 맞추기" : "서로 맞추기"} className="-mx-1 flex justify-between">
-          {ALIGN.map(([edge, label, icon]) => <Icon key={edge} label={label} onClick={() => onAlign(edge)}>{icon}</Icon>)}
+          {ALIGN.map(([edge, label, icon]) => <IconButton key={edge} label={label} onClick={() => onAlign(edge)}>{icon}</IconButton>)}
         </div>
         <div role="group" aria-label="겹치는 순서" className="grid grid-cols-2 gap-2">
           {LAYERS.map(([to, label]) => <Act key={to} onClick={() => onLayer(to)}>{label}</Act>)}

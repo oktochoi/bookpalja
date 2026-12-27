@@ -1,7 +1,8 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import type { BookDocument } from "@/lib/print/book";
 import { cn } from "@/lib/utils";
 import { BoundBook, PageView, type Shown } from "./book-preview";
@@ -38,9 +39,9 @@ function PageStrip({ book, photoUrl }: Shown) {
         ))}
       </div>
       <div className="flex shrink-0 items-center justify-center gap-1 pb-3 text-sm">
-        <Button variant="ghost" size="icon" className="size-11" aria-label="이전 쪽" disabled={at === 0} onClick={() => turnTo(at - 1)}>←</Button>
+        <IconButton label="이전 쪽" disabled={at === 0} onClick={() => turnTo(at - 1)}><ChevronLeft /></IconButton>
         <span aria-live="polite" className="min-w-24 text-center">{pageName(at + 1, book.pageCount)}</span>
-        <Button variant="ghost" size="icon" className="size-11" aria-label="다음 쪽" disabled={at === book.pageCount - 1} onClick={() => turnTo(at + 1)}>→</Button>
+        <IconButton label="다음 쪽" disabled={at === book.pageCount - 1} onClick={() => turnTo(at + 1)}><ChevronRight /></IconButton>
       </div>
     </div>
   );

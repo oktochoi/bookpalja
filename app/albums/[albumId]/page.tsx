@@ -80,9 +80,9 @@ async function Album({ params, searchParams }: Props) {
           </Link>
         </div>
         <div className="flex w-full gap-2 md:w-auto">
-          {memories.length > 0 && <Button asChild className="hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
-          <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={friendsHref}><UserPlus />{!isOwner ? "함께하는 친구" : alone ? "친구 초대" : "친구 초대·관리"}</Link></Button>
-          <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
+          {memories.length > 0 && <Button asChild size="lg" className="hidden md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
+          <Button asChild variant="outline" size="lg" className="flex-1 bg-card px-5 md:flex-none"><Link href={friendsHref}><UserPlus />{!isOwner ? "함께하는 친구" : alone ? "친구 초대" : "친구 초대·관리"}</Link></Button>
+          <Button asChild variant="outline" size="lg" className="flex-1 bg-card px-5 md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
         </div>
       </div>
       {requests > 0 && (
@@ -110,7 +110,7 @@ async function Album({ params, searchParams }: Props) {
             {books.data?.map((book) => <li key={book.id}><BookCard book={book} /></li>)}
           </ul>
         ) : (
-          <Notice title="아직 만든 책이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
+          <Notice title="아직 만든 책이 없어요." action={<Button asChild size="lg"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
         )
       ) : memories.length ? (
         <section aria-label="추억" className="pb-20 pt-6 md:pb-0">
@@ -118,20 +118,20 @@ async function Album({ params, searchParams }: Props) {
             {memories.map((memory, i) => <MemoryCard key={memory.id} memory={memory} eager={i < 3} />)}
           </div>
           {feed.data.length > count && (
-            <div className="mt-12 text-center"><Button asChild variant="outline" className="h-12 px-8"><Link href={address(oldestFirst, count + PAGE)} replace scroll={false}>더 보기</Link></Button></div>
+            <div className="mt-12 text-center"><Button asChild variant="outline" size="lg" className="px-8"><Link href={address(oldestFirst, count + PAGE)} replace scroll={false}>더 보기</Link></Button></div>
           )}
           {isOwner && alone && !requests && (
             <div className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-[20px] bg-secondary p-6 md:p-8">
               <p className="break-keep text-lg font-bold leading-relaxed">친구 휴대폰에도 그날의 사진이 있을 거예요.</p>
-              <Button asChild className="h-12 px-6 text-base font-bold"><Link href={friendsHref}>친구에게 링크 보내기</Link></Button>
+              <Button asChild size="lg"><Link href={friendsHref}>친구에게 링크 보내기</Link></Button>
             </div>
           )}
           <div className="fixed inset-x-0 bottom-0 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
-            <Button asChild className="h-12 w-full text-base font-bold"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
+            <Button asChild size="lg" className="w-full"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
           </div>
         </section>
       ) : (
-        <Notice title="아직 첫 장면이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={addHref}>첫 사진 추가하기</Link></Button>}>사진 한 장과 짧은 글부터 남겨 보세요.</Notice>
+        <Notice title="아직 첫 장면이 없어요." action={<Button asChild size="lg"><Link href={addHref}>첫 사진 추가하기</Link></Button>}>사진 한 장과 짧은 글부터 남겨 보세요.</Notice>
       )}
     </>
   );

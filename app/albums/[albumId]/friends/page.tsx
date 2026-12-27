@@ -31,7 +31,7 @@ async function Friends({ params }: { params: Params }) {
   const error = members.error ?? invites.error ?? names?.error;
   if (error || !members.data || !names?.data) {
     console.error("friends", error?.code, error?.message);
-    return <Notice title="친구 목록을 불러오지 못했어요." action={<Button asChild variant="outline" className="h-12 px-6"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>}>잠시 후 다시 시도해 주세요.</Notice>;
+    return <Notice title="친구 목록을 불러오지 못했어요." action={<Button asChild variant="outline" size="lg"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>}>잠시 후 다시 시도해 주세요.</Notice>;
   }
   const nameOf = new Map(names.data.map((profile) => [profile.id, profile.display_name]));
   const people = members.data.map((member) => ({ albumId, userId: member.user_id, role: member.role, status: member.status, name: nameOf.get(member.user_id) ?? "이름 없음" }));

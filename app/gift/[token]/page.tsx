@@ -27,7 +27,7 @@ async function Gift({ params }: { params: Params }) {
       <>
         <h1 className="break-keep text-2xl font-bold leading-snug">{error ? "선물을 불러오지 못했어요." : "이 책을 열 수 없어요."}</h1>
         <p className="mt-3 break-keep leading-relaxed text-muted-foreground">{error ? "잠시 후 링크를 다시 열어 주세요." : "보낸 사람에게 확인해 주세요. 이미 받은 책이라면 내 책장에 있어요."}</p>
-        {!error && <Button asChild variant="outline" className="mt-7 h-12 px-6"><Link href="/library">내 책장으로</Link></Button>}
+        {!error && <Button asChild variant="outline" size="lg" className="mt-7"><Link href="/library">내 책장으로</Link></Button>}
       </>
     );
   }
@@ -40,7 +40,7 @@ async function Gift({ params }: { params: Params }) {
       <h1 className="mt-2 break-keep text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{gift.from_name}님이 ‘{gift.title}’ 책을 선물했어요.</h1>
       {gift.message && <p className="mt-6 whitespace-pre-line break-keep rounded-[20px] bg-card p-5 text-left leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
       <div className="mt-8 space-y-3">
-        {gift.opened ? <Button asChild className="h-12 w-full text-base font-bold"><Link href={`/read/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}
+        {gift.opened ? <Button asChild size="lg" className="w-full"><Link href={`/read/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}
         {!session?.claims && (
           <>
             <p className="break-keep text-sm text-muted-foreground">가입하지 않아도 열 수 있어요. 계정으로 열면 다른 기기의 책장에서도 볼 수 있어요.</p>

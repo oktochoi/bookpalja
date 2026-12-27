@@ -94,7 +94,6 @@ export function SpreadStrip({ spreads, peers = [], current, photoUrl, sheet, onS
           {onRemoveSheet && <Action label="빈 4쪽 빼기" icon={<Minus />} onClick={onRemoveSheet} />}
         </div>
       </div>
-      {sheet && <p className="break-keep text-xs leading-relaxed text-muted-foreground">A4 한 장을 접어 끼우면 앞뒤로 펼친 면이 두 개 늘어나요.</p>}
     </div>
   );
 }

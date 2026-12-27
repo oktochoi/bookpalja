@@ -81,7 +81,7 @@ function Form({ today }: { today: string }) {
 
         <p className="break-keep text-sm leading-relaxed text-muted-foreground">앨범은 비공개예요. 내가 승인한 사람만 볼 수 있어요.</p>
         {state.error && <p role="alert" className="break-keep font-bold text-destructive">{state.error}</p>}
-        <Button className="h-12 w-full text-base font-bold md:w-auto md:px-10" disabled={pending}>{pending ? "만드는 중…" : "앨범 만들기"}</Button>
+        <Button size="lg" className="w-full md:w-auto md:px-10" disabled={pending}>{pending ? "만드는 중…" : "앨범 만들기"}</Button>
       </div>
       <div aria-hidden className="hidden justify-center pt-4 md:flex">
         <BookCover title={title.trim() || "앨범 이름"} color={color} className="w-full max-w-72 self-start" />

@@ -95,8 +95,7 @@ test("previews the bound book and the printed sheets", async ({ page }) => {
     await open(page);
     const box = (await canvas(page).boundingBox())!;
     expect(box.width / box.height).toBeCloseTo(296 / 210, 1); // the whole A4, on a phone too
-    await expect(page.getByTestId("fold-line")).toHaveCount(1);
-    await expect(page.getByText("서로 다른 종이라")).toBeVisible();
+    await expect(page.locator('[data-guide="fold"]')).toHaveCount(1);
     await addPhoto(page, await photo(2400, 1800));
     if (width < 768) await page.getByRole("button", { name: "설정", exact: true }).click();
     await page.getByRole("button", { name: "양쪽 가득" }).filter({ visible: true }).click();
@@ -288,4 +287,42 @@ test("records stylus pressure and ignores the resting palm", async ({ page }) =>
   expect(stroke.pressureSource).toBe("pen");
   expect(stroke.points[0][2]).toBeCloseTo(0.1, 2);
   expect(stroke.points.at(-1)![2]).toBeCloseTo(0.95, 2);
+});
+
+test("explains itself only when asked, and draws only the lines that are wanted", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    if (width === 1440) {
+      const first = page.getByRole("region", { name: "처음 안내" });
+      await first.getByRole("button", { name: "알겠어요" }).click();
+      await expect(first).toHaveCount(0);
+      await page.reload();
+      await expect(canvas(page)).toBeVisible();
+      await expect(page.locator('[data-guide="fold"]')).toHaveCount(1);
+      await page.getByRole("button", { name: "도움말" }).filter({ visible: true }).hover();
+      await expect(page.getByTestId("tooltip")).toHaveText("도움말");
+      await expect(page.getByTestId("tooltip")).toBeVisible();
+    }
+    await expect(page.getByRole("region", { name: "처음 안내" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "도움말" }).filter({ visible: true }).click();
+    const help = page.getByRole("dialog", { name: "편집 도움말" });
+    await help.getByText("인쇄 가이드", { exact: true }).click();
+    await expect(help.getByText("서로 다른 종이라")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveCount(0);
+
+    if (width < 768) await page.getByRole("button", { name: "설정", exact: true }).click();
+    const before = width === 1440 ? ["fold"] : ["binding", "safe", "safe", "trim"]; // kept from the wide window
+    const lines = () => page.locator("[data-guide]").evaluateAll((all) => all.map((el) => el.getAttribute("data-guide")).sort());
+    await expect.poll(lines).toEqual(before);
+    if (width === 1440) for (const name of ["접는 선", "안전 여백", "제본 영역", "재단선"]) await setting(page, name).click();
+    // Not part of the book, so there is nothing to save and nothing for a PDF to print.
+    await expect(page.getByRole("status")).toHaveText("새 책");
+    await page.reload();
+    await expect(canvas(page)).toBeVisible();
+    await expect.poll(lines).toEqual(["binding", "safe", "safe", "trim"]);
+  }
 });

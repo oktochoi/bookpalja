@@ -1,8 +1,8 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogHead } from "@/components/ui/dialog";
 import { PAGE_LAYOUTS, type PageLayout } from "@/lib/print/page-layouts";
 import { cn } from "@/lib/utils";
 import { type AlbumPhoto, PhotoGrid } from "./photo-grid";
@@ -29,15 +29,9 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
   onPlace: (layout: PageLayout, page: number, photos: AlbumPhoto[]) => void;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [layout, setLayout] = useState<PageLayout>("one");
   const [page, setPage] = useState(firstPage);
   const [chosen, setChosen] = useState<AlbumPhoto[]>([]);
-  useEffect(() => {
-    const dialog = dialogRef.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
   const room = PAGE_LAYOUTS[layout].photos;
   const picked = chosen.slice(0, room);
   const toggle = (photo: AlbumPhoto) =>
@@ -49,11 +43,10 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
     );
   const choice = (active: boolean) => cn("cursor-pointer rounded-[10px] border p-3 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", active ? "border-primary bg-secondary font-bold text-primary" : "bg-card");
   return (
-    <dialog ref={dialogRef} aria-label="쪽 배치 고르기" onCancel={(event) => { event.preventDefault(); onClose(); }} className="max-h-[88dvh] w-[min(760px,calc(100vw-24px))] flex-col overflow-hidden rounded-[20px] bg-background p-0 text-foreground backdrop:bg-black/45 open:flex">
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b p-2 pl-5">
+    <Dialog kind="pick" label="쪽 배치 고르기" onClose={onClose}>
+      <DialogHead onClose={onClose}>
         <h2 className="text-lg font-bold">어떻게 놓을까요?</h2>
-        <Button variant="ghost" className="h-11" onClick={onClose}><X />닫기</Button>
-      </header>
+      </DialogHead>
       <div className="min-h-0 space-y-5 overflow-y-auto p-5">
         <fieldset>
           <legend className="sr-only">배치</legend>
@@ -88,8 +81,8 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
         )}
       </div>
       <footer className="flex shrink-0 justify-end border-t p-3">
-        <Button className="h-12 w-full px-8 text-base font-bold md:w-auto" disabled={room > 0 && !picked.length} onClick={() => onPlace(layout, page, picked)}>{room ? "사진 놓기" : "편지 쓰기"}</Button>
+        <Button size="lg" className="w-full px-8 md:w-auto" disabled={room > 0 && !picked.length} onClick={() => onPlace(layout, page, picked)}>{room ? "사진 놓기" : "편지 쓰기"}</Button>
       </footer>
-    </dialog>
+    </Dialog>
   );
 }

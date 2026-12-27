@@ -41,7 +41,7 @@ export function GuestJoin({ token }: { token: string }) {
     <form onSubmit={submit} noValidate className="space-y-3 text-left text-foreground">
       <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범에서 친구들에게 보여요. 가입은 하지 않아도 돼요." error={nameError} disabled={pending} />
       {error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{error}</p>}
-      <Button className="h-12 w-full text-base font-bold" disabled={pending}>{pending ? "요청하는 중…" : "이름만 적고 참여하기"}</Button>
+      <Button size="lg" className="w-full" disabled={pending}>{pending ? "요청하는 중…" : "이름만 적고 참여하기"}</Button>
     </form>
   );
 }

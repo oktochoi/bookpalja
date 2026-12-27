@@ -1,6 +1,6 @@
 import { Bold, Check, Copy, Crop, Group, ImageUp, ListPlus, LockOpen, Minus, Pencil, Plus, Trash2, Ungroup } from "lucide-react";
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import type { CSSProperties, ComponentProps, KeyboardEvent } from "react";
+import { Button, IconButton } from "@/components/ui/button";
 import { SPREAD_WIDTH_MM, pageOffset } from "@/lib/print/book";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
 import { isBold, otherWeight, standIn } from "@/lib/print/fonts";
@@ -70,18 +70,12 @@ export function TextStrip({ element, onText, onDone }: Typing) {
   return (
     <div className="flex shrink-0 items-end gap-2 border-b bg-card p-3">
       <textarea ref={toEnd} aria-label="글 내용" placeholder={PLACEHOLDER} rows={3} maxLength={5000} value={element.text} onChange={(event) => onText(event.target.value)} onKeyDown={keys(onDone)} className="min-w-0 flex-1 resize-none rounded-[10px] border bg-background p-3 text-base leading-relaxed" />
-      <Button className="h-11 px-5 font-bold" onClick={onDone}>완료</Button>
+      <Button className="px-5" onClick={onDone}>완료</Button>
     </div>
   );
 }
 
-function Tool({ label, pressed, danger, onClick, children }: { label: string; pressed?: boolean; danger?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick} className={cn("flex h-11 min-w-10 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary [&_svg]:size-[18px]", pressed && "bg-secondary text-primary", danger && "text-destructive")}>
-      {children}
-    </button>
-  );
-}
+const Tool = ({ className, ...props }: ComponentProps<typeof IconButton>) => <IconButton className={cn("w-auto min-w-10 gap-1.5 px-2.5 [&_svg]:size-[18px]", className)} {...props} />;
 
 const HALF_BAR_PX = 155;
 
@@ -124,7 +118,7 @@ export function SelectionBar({ elements, onlyPage, editing, cropping, several, o
       aria-label="선택한 것 고치기"
       // Keeps the cursor in the text while its look is changed.
       onMouseDown={(event) => event.preventDefault()}
-      className="absolute z-10 flex w-max -translate-x-1/2 items-center rounded-[12px] border bg-background p-1 shadow-lg"
+      className="absolute z-10 flex w-max -translate-x-1/2 items-center rounded-[10px] border bg-background p-1 shadow-lg"
       style={{ left: `clamp(${HALF_BAR_PX}px, ${middle}, calc(100% - ${HALF_BAR_PX}px))`, ...place }}
     >
       {elements.every((el) => el.locked) ? <Tool label="잠금 풀기" onClick={onUnlock}><LockOpen />잠금 풀기</Tool> : cropping ? <Tool label="자르기 끝내기" onClick={onCrop}><Check />완료</Tool> : (
@@ -143,7 +137,7 @@ export function SelectionBar({ elements, onlyPage, editing, cropping, several, o
           {elements.length > 1 && <Tool label={grouped ? "묶음 풀기" : "묶기"} onClick={onGroup}>{grouped ? <Ungroup /> : <Group />}{grouped ? "풀기" : "묶기"}</Tool>}
           {!text && <Tool label="복제" onClick={onCopy}><Copy /></Tool>}
           {onSeveral && !editing && <Tool label="여러 개 고르기" pressed={several} onClick={onSeveral}><ListPlus /></Tool>}
-          <Tool label="지우기" danger onClick={onRemove}><Trash2 /></Tool>
+          <Tool label="지우기" className="text-destructive" onClick={onRemove}><Trash2 /></Tool>
         </>
       )}
     </div>

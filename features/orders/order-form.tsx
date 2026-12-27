@@ -35,7 +35,7 @@ function Form({ bookId }: { bookId: string }) {
       <TextField label="상세 주소 (선택)" name="address_detail" autoComplete="address-line2" maxLength={80} placeholder="동, 호수" error={fields.address_detail} />
       <div>
         <label htmlFor="request_note" className="text-sm font-bold">남길 말 (선택)</label>
-        <textarea id="request_note" name="request_note" rows={3} maxLength={300} className="mt-2 w-full rounded-md border bg-card p-3 text-base" />
+        <textarea id="request_note" name="request_note" rows={3} maxLength={300} className="mt-2 w-full rounded-[10px] border bg-card p-3 text-base" />
       </div>
       <div className="rounded-[10px] bg-card p-4 text-sm leading-relaxed">
         <p className="break-keep text-muted-foreground">받는 사람, 연락처, 주소와 지금 모습의 인쇄용 책 파일이 책팔자 관리자에게 전달돼요. 주문 확인, 제작, 배송에만 쓰고, 제작과 배송에 필요한 만큼 인쇄소와 택배사에 전해요.</p>
@@ -45,7 +45,7 @@ function Form({ bookId }: { bookId: string }) {
         {fields.agree && <p className="text-destructive">{fields.agree}</p>}
       </div>
       {error && <p role="alert" className="break-keep font-bold text-destructive">{error}</p>}
-      <Button className="h-12 w-full px-10 text-base font-bold md:w-auto" disabled={pending}>{pending ? "인쇄 파일을 만드는 중…" : "주문 신청하기"}</Button>
+      <Button size="lg" className="w-full px-10 md:w-auto" disabled={pending}>{pending ? "인쇄 파일을 만드는 중…" : "주문 신청하기"}</Button>
     </form>
   );
 }

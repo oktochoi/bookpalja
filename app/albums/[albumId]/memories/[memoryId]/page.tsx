@@ -27,7 +27,7 @@ async function Detail({ params }: { params: Params }) {
     .maybeSingle();
   if (error) console.error("memory", error.code);
   if (!memory) {
-    const toAlbum = <Button asChild variant="outline" className="h-12 px-6"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>;
+    const toAlbum = <Button asChild variant="outline" size="lg"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>;
     return error
       ? <Notice title="기록을 불러오지 못했어요." action={toAlbum}>기록은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>
       : <Notice title="이 기록을 볼 수 없어요." action={toAlbum}>지워졌거나 나에게 공개되지 않은 기록이에요.</Notice>;

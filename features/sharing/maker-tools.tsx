@@ -7,7 +7,7 @@ import { ActionButton } from "@/features/friends/action-button";
 import { GIFT_MESSAGE_MAX } from "@/lib/sharing";
 import { createGift, sendAgain, takeBackGift } from "./actions";
 
-export const SendAgain = ({ bookId }: { bookId: string }) => <ActionButton label="바뀐 내용 보내기" variant="default" className="h-11 px-5 font-bold" run={() => sendAgain(bookId)} />;
+export const SendAgain = ({ bookId }: { bookId: string }) => <ActionButton label="바뀐 내용 보내기" variant="default" className="px-5" run={() => sendAgain(bookId)} />;
 
 type GiftProps = { bookId: string; title: string; /** Null when no link works now. */ until: string | null; readers: number; given: boolean };
 
@@ -39,9 +39,9 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
           </p>
           <label className="mt-4 block text-sm font-bold">
             함께 보낼 한마디 <span className="font-normal text-muted-foreground">(선택)</span>
-            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={GIFT_MESSAGE_MAX} rows={3} disabled={pending} className="mt-2 block w-full rounded-md border bg-background p-3 text-base font-normal" />
+            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={GIFT_MESSAGE_MAX} rows={3} disabled={pending} className="mt-2 block w-full rounded-[10px] border bg-background p-3 text-base font-normal" />
           </label>
-          <Button type="button" className="mt-3 h-12 px-6 font-bold" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 선물 링크 만들기" : "선물 링크 만들기"}</Button>
+          <Button type="button" size="lg" className="mt-3" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 선물 링크 만들기" : "선물 링크 만들기"}</Button>
         </>
       )}
       {error && <p role="alert" className="mt-3 break-keep font-bold text-destructive">{error}</p>}

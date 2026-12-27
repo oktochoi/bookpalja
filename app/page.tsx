@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 const container = "mx-auto w-full max-w-[1200px] px-5 lg:px-10";
 const heading = `${displayFont.className} break-keep text-[30px] leading-[1.3] lg:text-[44px]`;
 const lead = "break-keep leading-relaxed text-muted-foreground lg:text-lg";
-const Start = ({ className }: { className?: string }) => <Button asChild className={cn("h-14 px-10 text-base font-bold", className)}><Link href="/albums/new">시작하기</Link></Button>;
+const Start = ({ className }: { className?: string }) => <Button asChild size="xl" className={className}><Link href="/albums/new">시작하기</Link></Button>;
 
 const BOOKS = [
   { name: "여행", cover: travelCover, open: travelOpen, title: "바다까지 세 시간", inside: "차창 밖을 보는 사진과, 노을 앞에 나란히 선 친구들 사진" },

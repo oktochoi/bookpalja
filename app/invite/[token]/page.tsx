@@ -20,7 +20,7 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="mt-3 space-y-6 break-keep leading-relaxed text-muted-foreground">{children}</div>
   </>
 );
-const wide = "h-12 w-full text-base font-bold";
+const wide = "w-full";
 
 async function Invite({ params }: { params: Params }) {
   const { token } = await params;
@@ -38,9 +38,9 @@ async function Invite({ params }: { params: Params }) {
     && (await supabase.from("profiles").select("display_name").eq("id", session.claims.sub).maybeSingle()).data?.display_name === GUEST_NAME;
   const next = new URLSearchParams({ next: `/invite/${token}` });
   const cover = <BookCover title={invite.title} color={invite.cover_color} className="mx-auto mb-10 w-40" />;
-  if (invite.my_status === "approved") return <>{cover}<Card title="이미 함께하고 있는 앨범이에요."><Button asChild className={wide}><Link href={`/albums/${invite.album_id}`}>앨범 열기</Link></Button></Card></>;
+  if (invite.my_status === "approved") return <>{cover}<Card title="이미 함께하고 있는 앨범이에요."><Button asChild size="lg" className={wide}><Link href={`/albums/${invite.album_id}`}>앨범 열기</Link></Button></Card></>;
   if (invite.my_status === "pending") {
-    return <>{cover}<Card title="참여를 요청했어요."><p>{invite.owner_name}님이 승인하면 앨범을 볼 수 있어요. 승인되면 내 책장에 나타나요.</p>{session?.claims && isGuest(session.claims) && <p className="text-sm">이름만 적고 참여했다면 지금 이 브라우저에서만 다시 들어올 수 있어요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정을 만들어 두면</Link> 어디서든 이어 볼 수 있어요.</p>}<Button asChild variant="outline" className={`${wide} text-foreground`}><Link href="/library">내 책장으로</Link></Button></Card></>;
+    return <>{cover}<Card title="참여를 요청했어요."><p>{invite.owner_name}님이 승인하면 앨범을 볼 수 있어요. 승인되면 내 책장에 나타나요.</p>{session?.claims && isGuest(session.claims) && <p className="text-sm">이름만 적고 참여했다면 지금 이 브라우저에서만 다시 들어올 수 있어요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정을 만들어 두면</Link> 어디서든 이어 볼 수 있어요.</p>}<Button asChild size="lg" variant="outline" className={`${wide} text-foreground`}><Link href="/library">내 책장으로</Link></Button></Card></>;
   }
   if (invite.my_status === "blocked") return <Card title="이 링크로는 참여할 수 없어요."><p>{invite.owner_name}님에게 새 초대 링크를 부탁해 주세요.</p></Card>;
   return (

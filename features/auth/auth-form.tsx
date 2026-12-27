@@ -48,7 +48,7 @@ export function AuthForm({ kind, next }: { kind: keyof typeof FORMS; next?: stri
         <TextField label={kind === "update" ? "새 비밀번호" : "비밀번호"} name="password" type="password" autoComplete={isNew ? "new-password" : "current-password"} hint={isNew ? "8자 이상" : undefined} error={state.fields?.password} />
       )}
       {state.error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{state.error}</p>}
-      <Button className="h-12 w-full text-base font-bold" disabled={pending}>{pending ? busy : submit}</Button>
+      <Button size="lg" className="w-full" disabled={pending}>{pending ? busy : submit}</Button>
       {kind === "login" && (
         <div className="flex flex-wrap justify-between gap-x-4 text-sm">
           <Link href={`/signup${query}`} className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">처음이에요, 가입할게요</Link>

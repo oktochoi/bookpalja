@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Eye, Redo2, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Eye, Redo2, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { TooltipLayer } from "@/components/ui/tooltip";
 import { BookMenu } from "@/features/books/book-tools";
 import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canCopySpread, canRemoveSheet, copySpread, fillFrame, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread } from "@/lib/print/book";
 import { newId } from "@/lib/new-id";
@@ -21,6 +22,7 @@ import { type AssetInfo, type Assets, type Pen, type Tool, withFrame, withText }
 import { EditorTools } from "./editor-tools";
 import { ElementPanel } from "./element-panel";
 import { albumPhoto, albumThumb, labPhoto } from "./element-view";
+import { FirstTime, HelpPanel } from "./help";
 import { LayoutPicker } from "./layout-picker";
 import { type Paper, type Side, isBackground, paperOf, withPaper } from "./background";
 import { type Material, MaterialPicker, type Stamp } from "./material-picker";
@@ -32,6 +34,7 @@ import type { AlbumPhoto } from "./photo-grid";
 import { PeerAvatars, PeerMarks } from "./peers";
 import { PrintCheck, bookWarnings } from "./print-check";
 import { SpreadStrip, pageName, spreadName } from "./spread-strip";
+import { GUIDES, useGuides } from "./use-kept";
 import { useBookHistory } from "./use-book-history";
 import { movingOf, withMoving } from "./moving";
 import { useRoom } from "./use-room";
@@ -103,7 +106,8 @@ export function BookEditor({
   const [tool, setTool] = useState<Tool>("select");
   const [{ name: penName, pen }, choosePen] = useState(PENS[0]);
   const setPen = (next: Pen) => choosePen({ name: penName, pen: next });
-  const [showGuides, setShowGuides] = useState(false);
+  const guides = useGuides();
+  const [helping, setHelping] = useState(false);
   const [sheet, setSheet] = useState<"pages" | "settings" | null>(null);
   const [zoomed, setZoomed] = useState(false);
   /** How much larger than fitting the paper is drawn; phones show one page instead. */
@@ -602,7 +606,7 @@ export function BookEditor({
         <fieldset className="space-y-3">
           <legend className="font-bold">펜</legend>
           <div role="group" aria-label="펜 종류" className="flex gap-2">
-            {PENS.map((kind) => <Button key={kind.name} className="h-11 px-3" variant={kind.name === penName ? "default" : "outline"} aria-pressed={kind.name === penName} onClick={() => choosePen(kind)}>{kind.name}</Button>)}
+            {PENS.map((kind) => <Button key={kind.name} className="px-3" variant={kind.name === penName ? "default" : "outline"} aria-pressed={kind.name === penName} onClick={() => choosePen(kind)}>{kind.name}</Button>)}
           </div>
           <Palette label="펜 색" value={pen.color} onChange={(color) => setPen({ ...pen, color })} />
           <label className="block">
@@ -634,23 +638,31 @@ export function BookEditor({
       )}
 
       {!chosen.length && tool === "select" && (
-        <section aria-label="이 면" className="border-t pt-5">
+        <section aria-label="이 면">
           <h2 className="font-bold">{spreadName(spread)}</h2>
-          <p className="mt-1 break-keep text-muted-foreground">사진이나 글을 끌어서 옮겨 보세요. 글은 한 번 더 누르면 고칠 수 있고, 사진은 두 번 누르면 자를 수 있어요.</p>
-          {album && <Button className="mt-3 h-11 w-full" variant="outline" onClick={() => setPicking("layout")}>템플릿으로 채우기</Button>}
-          <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2">
-            <input type="checkbox" className="size-4 accent-primary" checked={showGuides} onChange={(e) => setShowGuides(e.target.checked)} />
-            안전 여백 보기
-          </label>
+          {album && <Button className="mt-3 w-full" variant="outline" onClick={() => setPicking("layout")}>템플릿으로 채우기</Button>}
         </section>
       )}
       {materials && !chosen.length && tool === "select" && <PaperSettings elements={everything} onPaper={setPaper} />}
+      {!chosen.length && tool === "select" && (
+        <fieldset className="border-t pt-5">
+          <legend className="float-left mb-1 w-full font-bold">보기</legend>
+          <div className="clear-both grid grid-cols-2">
+            {GUIDES.map(([guide, name]) => (
+              <label key={guide} className="flex min-h-11 cursor-pointer items-center gap-2">
+                <input type="checkbox" className="size-4 accent-primary" checked={guides.shown.includes(guide)} onChange={() => guides.toggle(guide)} />
+                {name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {pdfUrl && !chosen.length && <section aria-label="PDF" className="border-t pt-5">
         <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
-          <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄용 PDF</Button>
+          <Button variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
+          <Button variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄용 PDF</Button>
         </div>
       </section>}
     </div>
@@ -659,21 +671,25 @@ export function BookEditor({
   return (
     <div className="flex h-dvh min-h-[560px] flex-col">
       <header className="flex h-[60px] shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
-        {album && <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
+        {album && <Button asChild variant="ghost" size="icon" className="-ml-2 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
           <h1 className="truncate font-bold">
-            {album?.maker ? <button type="button" title="제목 바꾸기" className="max-w-full cursor-pointer truncate rounded underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => renameRef.current?.showModal()}>{title}</button> : title}
+            {album?.maker ? <button type="button" data-tip="제목 바꾸기" className="max-w-full cursor-pointer truncate rounded underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => renameRef.current?.showModal()}>{title}</button> : title}
           </h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
         </div>
         {avatars("hidden md:flex")}
-        <Button variant="ghost" size="icon" className="size-11" aria-label="실행 취소" disabled={!canUndo} onClick={undo}><Undo2 /></Button>
-        <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
-        <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
+        <IconButton label="실행 취소" keys="⌘Z" disabled={!canUndo} onClick={undo}><Undo2 /></IconButton>
+        <IconButton label="다시 실행" keys="⇧⌘Z" disabled={!canRedo} onClick={redo}><Redo2 /></IconButton>
+        <IconButton label="도움말" className="max-md:hidden" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
+        <Button variant="outline" className="ml-1 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
         {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
-        {(!bookId || shared.problem) && <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
+        {(!bookId || shared.problem) && <Button className="ml-1 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
         {bookId && album?.maker && <BookMenu book={{ id: bookId, albumId: album.maker.albumId, title }} editor={{ onLeave: leave, renameRef }} />}
       </header>
+      <FirstTime />
+      {helping && <HelpPanel oneSheet={isOneSheet(spread, book.pageCount)} onClose={() => setHelping(false)} />}
+      <TooltipLayer />
       {picking === "layout" && album && (
         <LayoutPicker
           photos={album.photos}
@@ -705,8 +721,8 @@ export function BookEditor({
         )}
         action={album?.maker && (
           <div className="flex gap-2">
-            <Button asChild variant="outline" className="h-11 px-5"><Link href={album.maker.orderHref} onClick={toOrder}>{checking && warnings.length > 0 ? "이대로 주문하기" : "인쇄 주문하기"}</Link></Button>
-            {!(checking && warnings.length > 0) && <Button asChild className="h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
+            <Button asChild variant="outline" className="px-5"><Link href={album.maker.orderHref} onClick={toOrder}>{checking && warnings.length > 0 ? "이대로 주문하기" : "인쇄 주문하기"}</Link></Button>
+            {!(checking && warnings.length > 0) && <Button asChild className="px-5"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
           </div>
         )}
       />}
@@ -726,17 +742,12 @@ export function BookEditor({
           onMaterial={materials ? () => setPicking("material") : undefined}
         />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#e4dfd2]">
-          <div className="flex shrink-0 items-center justify-center gap-2 px-3 pt-3">
-            {avatars("md:hidden")}
-            <p className={cn("break-keep text-center text-xs leading-relaxed md:text-sm", room.peers.length > 0 && "max-md:hidden")}>
-              가운데 점선이 접는 선이에요.{" "}
-              {isOneSheet(spread, book.pageCount)
-                ? "이 면은 종이 한 장이라 사진이 끊김 없이 이어져요."
-                : "양쪽이 서로 다른 종이라, 걸친 사진은 조금 어긋날 수 있어요."}
-            </p>
-            <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => setZoomed(!zoomed)}>{zoomed ? <ZoomOut /> : <ZoomIn />}</Button>
+          <div className="flex shrink-0 items-center px-2 pt-1 md:hidden">
+            {avatars("")}
+            <IconButton label="도움말" className="ml-auto" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
+            <IconButton label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => setZoomed(!zoomed)}>{zoomed ? <ZoomOut /> : <ZoomIn />}</IconButton>
           </div>
-          <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:p-8 md:pt-4", scale > 1 && "overflow-hidden !p-0")}>
+          <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:p-6", scale > 1 && "overflow-hidden !p-0")}>
             <div ref={viewRef} className={cn("grid h-full [container-type:size] [place-content:safe_center]", scale > 1 && "overflow-auto p-6")}>
               <div
                 className="shrink-0"
@@ -768,7 +779,7 @@ export function BookEditor({
                     croppingId={cropping ? croppingId : null}
                     hiddenId={typeOnPaper && editing ? editing.id : null}
                     scrolls={scale > 1}
-                    showGuides={showGuides}
+                    lines={guides.shown}
                     nextElement={nextElement}
                     onSelect={selectAll}
                     onEdit={startEditing}
@@ -807,24 +818,24 @@ export function BookEditor({
             </div>
           </div>
           <div className="flex shrink-0 items-center justify-center gap-1 pb-3 text-sm">
-            <Button variant="ghost" className="h-11 md:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="앞으로 넘기기" disabled={onlyPage ? current === 1 : index === 0} onClick={() => (onlyPage ? goToPage(current - 1) : goToSpread(index - 1))}>←</Button>
+            <Button variant="ghost" className="md:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
+            <IconButton label="앞으로 넘기기" disabled={onlyPage ? current === 1 : index === 0} onClick={() => (onlyPage ? goToPage(current - 1) : goToSpread(index - 1))}><ChevronLeft /></IconButton>
             <span aria-live="polite" className="min-w-20 text-center">{onlyPage ? pageName(current, book.pageCount) : spreadName(spread)}</span>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="뒤로 넘기기" disabled={onlyPage ? current === book.pageCount : index === spreads.length - 1} onClick={() => (onlyPage ? goToPage(current + 1) : goToSpread(index + 1))}>→</Button>
-            <Button variant="ghost" className="h-11 md:hidden" aria-expanded={sheet === "settings"} onClick={() => setSheet(sheet === "settings" ? null : "settings")}><SlidersHorizontal />설정</Button>
+            <IconButton label="뒤로 넘기기" disabled={onlyPage ? current === book.pageCount : index === spreads.length - 1} onClick={() => (onlyPage ? goToPage(current + 1) : goToSpread(index + 1))}><ChevronRight /></IconButton>
+            <Button variant="ghost" className="md:hidden" aria-expanded={sheet === "settings"} onClick={() => setSheet(sheet === "settings" ? null : "settings")}><SlidersHorizontal />설정</Button>
             <div role="group" aria-label="화면 크기" className="ml-4 hidden items-center md:flex">
-              <Button variant="ghost" size="icon" className="size-11" aria-label="작게 보기" disabled={scale <= ZOOMS[0]} onClick={() => zoomBy(-1)}><ZoomOut /></Button>
-              <button type="button" aria-label="화면에 맞추기" title="화면에 맞추기" onClick={() => setScale(1)} className="min-h-11 min-w-14 cursor-pointer rounded-lg text-center tabular-nums hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{Math.round(scale * 100)}%</button>
-              <Button variant="ghost" size="icon" className="size-11" aria-label="크게 보기" disabled={scale >= ZOOMS.at(-1)!} onClick={() => zoomBy(1)}><ZoomIn /></Button>
+              <IconButton label="작게 보기" disabled={scale <= ZOOMS[0]} onClick={() => zoomBy(-1)}><ZoomOut /></IconButton>
+              <button type="button" aria-label="화면에 맞추기" data-tip="화면에 맞추기" onClick={() => setScale(1)} className="min-h-11 min-w-14 cursor-pointer rounded-lg text-center tabular-nums hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{Math.round(scale * 100)}%</button>
+              <IconButton label="크게 보기" disabled={scale >= ZOOMS.at(-1)!} onClick={() => zoomBy(1)}><ZoomIn /></IconButton>
             </div>
-            <Button variant="ghost" className="ml-2 hidden h-11 md:inline-flex" aria-expanded={panel ?? roomy} onClick={() => setPanel(!(panel ?? roomy))}><SlidersHorizontal />설정</Button>
+            <Button variant="ghost" className="ml-2 hidden md:inline-flex" aria-expanded={panel ?? roomy} onClick={() => setPanel(!(panel ?? roomy))}><SlidersHorizontal />설정</Button>
           </div>
         </main>
 
         <aside aria-label="설정" className={cn("hidden w-[280px] shrink-0 overflow-y-auto border-l p-5", panel === null ? "lg:block" : panel && "md:block")}>{settings}</aside>
         {sheet && (
-          <section aria-label={sheet === "pages" ? "쪽 목록" : "설정"} className="max-h-[42dvh] shrink-0 overflow-y-auto rounded-t-[20px] border-t bg-background p-5 md:hidden">
-            <div className="mb-2 flex justify-end"><Button variant="ghost" className="h-11" onClick={() => setSheet(null)}>닫기</Button></div>
+          <section aria-label={sheet === "pages" ? "쪽 목록" : "설정"} className="max-h-[42dvh] shrink-0 overflow-y-auto rounded-t-2xl border-t bg-background p-5 md:hidden">
+            <div className="mb-2 flex justify-end"><Button variant="ghost" onClick={() => setSheet(null)}>닫기</Button></div>
             {sheet === "pages" ? strip(true) : settings}
           </section>
         )}

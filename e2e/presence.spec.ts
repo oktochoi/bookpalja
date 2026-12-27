@@ -72,7 +72,7 @@ test("people see who is there, where they look and what they hold", async ({ pag
   // On another spread: shown in the list, not on this paper; pressing goes there.
   await friend.getByRole("button", { name: "뒤로 넘기기" }).click();
   await expect(others(page).getByRole("button", { name: "하린님, 4–5쪽 보는 중" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^4–5쪽/ }).getByTitle("하린님이 보는 중")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^4–5쪽/ }).locator('[data-tip="하린님이 보는 중"]')).toBeVisible();
   await others(page).getByRole("button", { name: /하린님/ }).click();
   await expect(page.locator('span[aria-live="polite"]')).toHaveText("4–5쪽");
 

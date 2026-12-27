@@ -21,13 +21,13 @@ export function PeerAvatars({ peers, where, onGo, className }: { peers: Peer[]; 
         const label = `${peer.name}님, ${place ?? "들어오는 중"}${place ? (peer.typing ? "에서 글 쓰는 중" : " 보는 중") : ""}`;
         return (
           <li key={peer.user}>
-            <button type="button" title={label} aria-label={label} onClick={() => peer.spread && onGo(peer.spread)} className="grid size-11 cursor-pointer place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary lg:w-10">
+            <button type="button" data-tip={label} aria-label={label} onClick={() => peer.spread && onGo(peer.spread)} className="grid size-11 cursor-pointer place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary lg:w-10">
               <span className="grid size-8 place-items-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: peer.color }}>{initial(peer.name)}</span>
             </button>
           </li>
         );
       })}
-      {people.length > SHOWN && <li className="px-1 text-xs font-bold" title={people.slice(SHOWN).map((peer) => peer.name).join(", ")}>+{people.length - SHOWN}</li>}
+      {people.length > SHOWN && <li className="px-1 text-xs font-bold" data-tip={people.slice(SHOWN).map((peer) => peer.name).join(", ")}>+{people.length - SHOWN}</li>}
     </ul>
   );
 }
@@ -37,7 +37,7 @@ export function PeerDots({ peers }: { peers: Peer[] }) {
   return (
     <span className="flex gap-0.5">
       {onePerPerson(peers).slice(0, 4).map((peer) => (
-        <span key={peer.user} title={`${peer.name}님이 보는 중`} className="grid size-4 place-items-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: peer.color }}>{initial(peer.name)}</span>
+        <span key={peer.user} data-tip={`${peer.name}님이 보는 중`} className="grid size-4 place-items-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: peer.color }}>{initial(peer.name)}</span>
       ))}
     </span>
   );

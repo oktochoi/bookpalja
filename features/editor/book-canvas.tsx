@@ -2,7 +2,7 @@
 
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { SPREAD_WIDTH_MM, type Sides, bounds, pageOffset } from "@/lib/print/book";
-import { safeArea } from "@/lib/print/booklet";
+import { BINDING_MARGIN_MM, safeArea } from "@/lib/print/booklet";
 import { type Handle, angleTo, panPhoto, resizeFrame, roundMm, trimPhoto } from "@/lib/print/frame";
 import {
   PAGE_HEIGHT_MM,
@@ -16,6 +16,7 @@ import { isBackground } from "./background";
 import { DESIGNS } from "@/lib/print/materials";
 import { type Box, type Lines, around, turnedAll, scaled, snap, snapLines, touches, withGroups } from "./arrange";
 import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame } from "./element-ops";
+import type { Guide } from "./use-kept";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
 /** What a press on something does while it lasts. "pan" and "trim" are for cutting a photo to size. */
@@ -94,7 +95,7 @@ export function BookCanvas({
   croppingId,
   hiddenId,
   scrolls,
-  showGuides,
+  lines,
   nextElement,
   onSelect,
   onEdit,
@@ -123,7 +124,8 @@ export function BookCanvas({
   hiddenId: string | null;
   /** Drawn larger than its place, so a finger moves it both ways. */
   scrolls: boolean;
-  showGuides: boolean;
+  /** Lines to keep clear of, only on the screen. */
+  lines: readonly Guide[];
   nextElement: () => { id: string; zIndex: number };
   onSelect: (ids: string[]) => void;
   /** A text was pressed again, or a photo twice. */
@@ -431,14 +433,17 @@ export function BookCanvas({
         <g data-book-shade pointerEvents="none">
           <rect x={PAGE_WIDTH_MM - FOLD_SHADE_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-left)" />
           <rect x={PAGE_WIDTH_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-right)" />
+          {lines.includes("binding") && <rect data-guide="binding" x={PAGE_WIDTH_MM - BINDING_MARGIN_MM} width={BINDING_MARGIN_MM * 2} height={PAGE_HEIGHT_MM} fill="#3248be" fillOpacity={0.12} />}
           {/* White under dark, so the line shows on photos as well as on paper. */}
-          <path d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#fff" strokeWidth={0.9} />
-          <path data-testid="fold-line" d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#3248be" strokeWidth={0.5} strokeDasharray="3 2" />
+          {lines.includes("fold") && <path d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#fff" strokeWidth={0.9} />}
+          {lines.includes("fold") && <path data-guide="fold" d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#3248be" strokeWidth={0.5} strokeDasharray="3 2" />}
+          {lines.includes("safe") && spread.map((page) => {
+            const { x, y, w, h } = safeArea(page);
+            return <rect key={page} data-guide="safe" x={pageOffset(page) + x} y={y} width={w} height={h} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" />;
+          })}
+          {/* Twice as wide as it looks: its outer half is beyond the paper. */}
+          {lines.includes("trim") && <rect data-guide="trim" width={SPREAD_WIDTH_MM} height={PAGE_HEIGHT_MM} fill="none" stroke="#b42318" strokeWidth={1} />}
         </g>
-        {showGuides && spread.map((page) => {
-          const { x, y, w, h } = safeArea(page);
-          return <rect key={page} data-book-shade x={pageOffset(page) + x} y={y} width={w} height={h} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" pointerEvents="none" />;
-        })}
       </g>
       {cropping && (
         // All of the photo, with what is cut away shining through.

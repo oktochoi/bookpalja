@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "내 책장" };
 
 const albumGrid = "mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
 const shelf = "mt-6 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-8";
-const newAlbum = <Button asChild className="h-12 px-6 text-base font-bold"><Link href="/albums/new">새 앨범 만들기</Link></Button>;
+const newAlbum = <Button asChild size="lg"><Link href="/albums/new">새 앨범 만들기</Link></Button>;
 
 async function Shelf() {
   const { supabase, userId, isGuest } = await requireUser("/library");
@@ -28,7 +28,7 @@ async function Shelf() {
   for (const extra of [members.error, feed.error, books.error, requests.error, shared.error]) if (extra) console.error("library extras", extra.code, extra.message);
   if (error) {
     console.error("library", error.code, error.message);
-    return <Notice title="책장을 불러오지 못했어요." action={<Button asChild className="h-12 px-6"><a href="/library">다시 불러오기</a></Button>}>앨범은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
+    return <Notice title="책장을 불러오지 못했어요." action={<Button asChild size="lg"><a href="/library">다시 불러오기</a></Button>}>앨범은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   const notes = (
     <>
@@ -79,7 +79,7 @@ export default function LibraryPage() {
     <AppShell path="/library">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[28px] font-bold lg:text-4xl">내 책장</h1>
-        <Button asChild className="h-12 px-5 text-base font-bold"><Link href="/albums/new"><Plus />새 앨범</Link></Button>
+        <Button asChild size="lg" className="px-5"><Link href="/albums/new"><Plus />새 앨범</Link></Button>
       </div>
       <Suspense fallback={<ShelfSkeleton />}><Shelf /></Suspense>
     </AppShell>

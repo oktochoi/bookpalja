@@ -37,13 +37,15 @@ UI는 Pretendard. 랜딩의 큰 제목만 고운바탕 굵게(`components/displa
 본문 line-height 1.5~1.7, 제목 1.15~1.3부터 검토. 방대한 문구 대신 실제 내용을 보여준다.
 
 ## 레이아웃 및 상태
-- 4px 그리드, 여백 8/12/16/24/32/48/64px. 버튼/입력 높이 48px, 터치 타깃 최소 44px 목표. 버튼 radius 10, 카드 12, 모달 20, 종이 2~4px.
+- 4px 그리드, 여백 8/12/16/24/32/48/64px. 단추 높이 44(기본)·48(`lg`)·56(`xl`)px, 입력 48px, 터치 타깃 최소 44px. 조작부 radius 10, 카드 12, 창 16, 종이 2~4px.
 - 모바일 좌우 20px, PC max-width 1280px, 1/2/3열은 화면 크기와 사진 비율 기준. 390px 모바일, 768px 태블릿, 1440px PC로 리뷰.
 - 주 CTA 화면당 하나를 기본으로. 흰 배경에 명확한 secondary, destructive는 오류색과 확인 단계. 로딩 skeleton, 빈 상태, 오류 retry, 비활성 reason, 저장중/저장됨/실패 표시.
 - 아이콘 Lucide 후보 20~24px, 의미 있는 라벨. 호버 외에도 터치/키보드 가능. 일반 모션 150~250ms, 책 넘김·기록 추가만 특별한 모션, prefers-reduced-motion.
 - 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시.
 - 랜딩: 펼친 포토북 hero, 짧은 한 줄, CTA '시작하기'. 기능을 아이콘 카드로 나열하지 않는다. 예시 책은 `npm run landing:books`로 앱의 렌더러가 만든다. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
+- 창은 `components/ui/dialog.tsx`의 `Dialog`(ask·pick·side·full)와 `ConfirmDialog`만 쓴다. 아이콘만 있는 단추는 `IconButton`, 설명은 `data-tip`과 `TooltipLayer`. 높이와 굵기를 화면에서 다시 적지 않는다.
+- 편집기에는 사용법을 늘 띄우지 않는다. 사용법은 도움말, 결과는 알림, 첫 안내는 한 번만.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
 
 ## 테마 및 템플릿

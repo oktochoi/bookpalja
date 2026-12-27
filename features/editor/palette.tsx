@@ -15,7 +15,7 @@ export function Palette({ label, value, onChange }: { label: string; value: stri
       </label>
       <div className="-mx-1 grid grid-cols-6">
         {PALETTE.map(([color, name]) => (
-          <button key={color} type="button" aria-label={name} title={name} aria-pressed={value.toLowerCase() === color} onClick={() => onChange(color)} className="grid h-11 cursor-pointer place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <button key={color} type="button" aria-label={name} data-tip={name} aria-pressed={value.toLowerCase() === color} onClick={() => onChange(color)} className="grid h-11 cursor-pointer place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <span className={cn("size-8 rounded-full border-[3px] border-card", value.toLowerCase() === color ? "ring-2 ring-primary" : "ring-1 ring-border")} style={{ backgroundColor: color }} />
           </button>
         ))}

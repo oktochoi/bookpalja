@@ -33,7 +33,7 @@ export function OpenGift({ token }: { token: string }) {
     });
   return (
     <div>
-      <Button type="button" className="h-12 w-full text-base font-bold" disabled={pending} onClick={open}>{pending ? "여는 중…" : "책 열어보기"}</Button>
+      <Button type="button" size="lg" className="w-full" disabled={pending} onClick={open}>{pending ? "여는 중…" : "책 열어보기"}</Button>
       {error && <p role="alert" className="mt-3 break-keep text-sm font-bold text-destructive">{error}</p>}
     </div>
   );

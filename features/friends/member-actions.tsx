@@ -7,7 +7,7 @@ type Person = { albumId: string; userId: string; name: string };
 
 export const AnswerRequest = ({ albumId, userId, name }: Person) => (
   <div className="flex gap-2">
-    <ActionButton label="승인" name={`${name} 승인`} variant="default" className="h-11 px-5 font-bold" run={() => decideMember(albumId, userId, "approved")} />
+    <ActionButton label="승인" name={`${name} 승인`} variant="default" className="px-5" run={() => decideMember(albumId, userId, "approved")} />
     <ActionButton label="거절" name={`${name} 거절`} run={() => decideMember(albumId, userId, "rejected")} />
   </div>
 );
@@ -34,4 +34,4 @@ export const ShareAllMine = ({ albumId }: { albumId: string }) => <ActionButton 
 
 export const AllowInBooks = ({ albumId }: { albumId: string }) => <ActionButton label="디지털 책에 모두 담아도 좋아요" run={() => allowInBooks(albumId)} />;
 
-export const AskToJoin = ({ token }: { token: string }) => <ActionButton label="참여 요청하기" variant="default" className="h-12 w-full text-base font-bold" run={() => askToJoin(token)} />;
+export const AskToJoin = ({ token }: { token: string }) => <ActionButton label="참여 요청하기" variant="default" size="lg" className="w-full" run={() => askToJoin(token)} />;
