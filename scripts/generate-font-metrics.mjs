@@ -4,14 +4,15 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import * as fontkit from "fontkit";
 
+// Paths are relative to assets/fonts.
 const FONTS = {
-  "pretendard-regular": "assets/fonts/pretendard-1.3.9/Pretendard-Regular.ttf",
-  "pretendard-bold": "assets/fonts/pretendard-1.3.9/Pretendard-Bold.ttf",
+  "pretendard-regular": "pretendard-1.3.9/Pretendard-Regular.ttf",
+  "pretendard-bold": "pretendard-1.3.9/Pretendard-Bold.ttf",
 };
 
 const output = {};
 for (const [id, file] of Object.entries(FONTS)) {
-  const data = readFileSync(file);
+  const data = readFileSync(`assets/fonts/${file}`);
   const font = fontkit.create(data);
   // Runs of [firstCodePoint, lastCodePoint, advance], sorted.
   const runs = [];

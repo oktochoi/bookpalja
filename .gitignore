@@ -43,3 +43,8 @@ next-env.d.ts
 
 # local PoC output
 /.poc-data/
+/test-results/
+/playwright-report/
+
+# personal photos used for local testing
+/assets/public/test/

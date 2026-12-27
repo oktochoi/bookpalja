@@ -7,6 +7,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "fonts:metrics": "node scripts/generate-font-metrics.mjs"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",

@@ -26,11 +26,12 @@ Playful Editorial, 코발트/아이보리; A5 단일 세로, 300ppi 목표. 출�
 Next.js App Router/Supabase 우선, 기존 인증 starter 재사용, Supabase Storage 선행, React Konva/PDF renderer 검토, 수동 제본 배송. 대체 기술 필요 시 근거 기록.
 
 ## ADR-007 | A5 PoC 편집·출력 기술 (2026-12-27)
-상태: PDF 출력 채택(실물 인쇄 검증 대기), SVG 편집 화면은 구현 전
+상태: PDF 출력과 SVG 편집 화면 채택(Chrome에서 확인, 실기기·실물 인쇄 검증 대기)
 - 편집 화면은 SVG + Pointer Events, PDF는 PDFKit, 손글씨는 perfect-freehand. 대안: React Konva(조작·성능 부족 시), @cantoo/pdf-lib, Chromium 출력.
 - 좌표는 재단선 왼쪽 위가 원점인 mm. 줄바꿈은 글꼴 폭 데이터로 lib/print에서 한 번만 계산하고 화면과 PDF가 그 결과를 그린다. 커닝·합자는 양쪽 모두 끈다.
 - 한글은 띄어쓰기에서 줄을 바꾸고, 줄보다 긴 단어만 글자 단위로 나눈다.
 - 사진은 배치 크기 기준 300ppi로 축소만 하고 확대하지 않는다. 미달, 비율 왜곡, 글 넘침, 미지원 글자는 경고로 반환한다.
+- 업로드 사진은 짧은 변 2,552px까지만 줄인다. SECURITY_STORAGE.md의 후보(긴 변 3,000px)는 4:3 사진을 A5 전면에 세로로 잘라 넣으면 약 265ppi가 되어 300ppi 목표에 못 미친다. 용량 증가는 실제 사진으로 측정 필요.
 - 근거: PROGRESS.md 2026-12-27 기록. 재검토 조건: 업체가 CMYK 또는 PDF/X를 요구하는 경우.
 
 ## 검증 대기

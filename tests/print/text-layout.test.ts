@@ -13,7 +13,7 @@ const lines = (text: string, w?: number) => layout(text, w).lines.map((l) => l.t
 
 describe("font metrics", () => {
   it.each(Object.keys(fontMetrics) as FontId[])("%s matches its font file", (id) => {
-    const data = readFileSync(fontMetrics[id].file);
+    const data = readFileSync(`assets/fonts/${fontMetrics[id].file}`);
     expect(createHash("sha256").update(data).digest("hex")).toBe(fontMetrics[id].sha256);
     const font = fontkit.create(data) as fontkit.Font;
     const text = BODY.replace(/\n/g, "");
