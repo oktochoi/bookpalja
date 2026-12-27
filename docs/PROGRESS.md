@@ -211,3 +211,11 @@
 - 미해결: 여러 개를 함께 돌리기, 실제 휴대폰·태블릿에서 손가락으로 자르기와 여러 개 고르기, 투명도의 실물 인쇄.
 - 다음: 4단계 소재(도형, 테이프, 스티커, 날짜 스탬프, 배경). `shape` 요소를 받는 새 SQL이 필요하다.
 - 관련 결정 문서: DECISIONS.md ADR-021.
+
+### 2026-12-28 | 자동 저장 실패 복구
+- 증상: 실제 Supabase에서 "저장하지 못했어요". 로그는 `change_book` PGRST202.
+- 원인: 아홉 번째 migration이 적용되지 않은 채 새 코드를 썼다. 이후 여덟 번째의 rollback이 실행되어 `book_state`와 `change_book`이 모두 없어졌다(읽기 확인으로 파악).
+- 실제 변경 파일: supabase/repair/restore_editing.sql(신규), supabase/rollback/(실수로 실행하면 멈추게 함), tests/db/(restore-editing 신규, local-db, edit-together), docs/ADMIN.md.
+- 확인된 결과(로컬 Postgres): 되돌린 DB에 복구 SQL을 실행하면 책 내용이 그대로 남고 저장이 다시 되며, 함수·권한·정책이 처음부터 적용한 DB와 같다. 다시 실행하면 아무것도 바꾸지 않고 멈춘다.
+- 실행한 명령과 결과: lint, typecheck 통과. `npm test` 190개 통과. 앱 코드는 바뀌지 않아 e2e는 실행하지 않음.
+- 미해결: 실제 Supabase에는 사용자가 복구 SQL을 실행해야 한다.

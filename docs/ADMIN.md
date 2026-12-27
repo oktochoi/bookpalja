@@ -20,6 +20,9 @@
 9. 이어서 `supabase/migrations/20261228030000_admin_only_pdf.sql`을 실행한다. PDF를 관리자만 받게 한다. 새 앱 코드와 같은 때에 적용한다. 둘 중 하나만 바뀌면 주문 신청이 실패한다. 되돌릴 때는 이 SQL의 rollback을 가장 먼저 실행한다.
 10. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
 
+- `supabase/migrations/`가 적용용이고 `supabase/rollback/`은 되돌리기용이다. 파일 이름이 같으니 폴더를 확인한다. 되돌리기 파일은 `stop` 줄을 지워야만 실행된다.
+- 7번을 적용한 뒤 그 rollback을 실수로 실행했다면(책을 열거나 저장할 수 없고 `book_state`나 `change_book`의 `PGRST202` 오류가 보임) `supabase/repair/restore_editing.sql`을 한 번 실행한다. 8번과 9번까지 함께 적용된다.
+
 ## 2. 주문이 흐르는 순서
 | 상태 | 누가 | 하는 일 |
 |---|---|---|

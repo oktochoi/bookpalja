@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Step } from "@/lib/print/book-ops";
-import { addUser, openLocalDb, queryAs } from "./local-db";
+import { addUser, openLocalDb, queryAs, rollbackSql } from "./local-db";
 
 const migration = readFileSync("supabase/migrations/20261227235000_shared_editing.sql", "utf8");
 const presence = readFileSync("supabase/migrations/20261228000000_presence.sql", "utf8");
-const presenceBack = readFileSync("supabase/rollback/20261228000000_presence.sql", "utf8");
-const rollback = readFileSync("supabase/rollback/20261227235000_shared_editing.sql", "utf8");
+const presenceBack = rollbackSql("20261228000000_presence");
+const rollback = rollbackSql("20261227235000_shared_editing");
 
 describe("editing a book together", () => {
   let db: PGlite;

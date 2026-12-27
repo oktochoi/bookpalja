@@ -18,7 +18,11 @@ export async function openLocalDb() {
   return PGlite.create({ ...options, loadDataDir: await template });
 }
 
-async function migrate() {
+/** A rollback without the line that keeps it from being run by mistake. */
+export const rollbackSql = (name: string) => readFileSync(`supabase/rollback/${name}.sql`, "utf8").replace(/^do \$stop\$.*$/m, "");
+
+/** The database as it was after the migrations up to one of them. */
+export async function migrate(last = "9") {
   const db = await PGlite.create(options);
   await db.exec(`
     create role anon nologin;
@@ -64,7 +68,7 @@ async function migrate() {
     create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
       language sql as $$ insert into realtime.messages (topic, extension, payload, event, private) values (topic, 'broadcast', payload, event, private) $$;
   `);
-  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql") && f.slice(0, last.length) <= last).sort()) {
     await db.exec(readFileSync(`${MIGRATIONS}/${file}`, "utf8"));
   }
   return db;
