@@ -7,6 +7,7 @@ import { AlbumHidden, ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
+import { ShareAllMine } from "@/features/friends/member-actions";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { MemoryCard } from "@/features/memories/memory-card";
 import { PURPOSES } from "@/lib/albums";
@@ -26,7 +27,7 @@ async function Album({ params, searchParams }: Props) {
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books, shared] = await Promise.all([
+  const [album, members, feed, books, shared, hidden] = await Promise.all([
     supabase.from("albums").select("title,purpose,closes_on,owner_id").eq("id", albumId).maybeSingle(),
     supabase.from("album_members").select("user_id,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase
@@ -38,6 +39,7 @@ async function Album({ params, searchParams }: Props) {
       .limit(count + 1), // one extra tells whether there is more
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
     supabase.rpc("shared_shelf", { only_album: albumId }),
+    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("visibility", "private").limit(1000),
   ]);
   const error = album.error ?? members.error ?? feed.error;
   if (error || !feed.data) {
@@ -79,12 +81,19 @@ async function Album({ params, searchParams }: Props) {
         </div>
         <div className="flex w-full gap-2 md:w-auto">
           {memories.length > 0 && <Button asChild className="hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
-          <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={friendsHref}><UserPlus />{isOwner ? "친구 초대" : "함께하는 친구"}</Link></Button>
+          <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={friendsHref}><UserPlus />{!isOwner ? "함께하는 친구" : alone ? "친구 초대" : "친구 초대·관리"}</Link></Button>
           {isOwner && <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>}
         </div>
       </div>
       {requests > 0 && (
         <Link href={friendsHref} className="mt-6 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
+      )}
+
+      {!alone && !!hidden.data?.length && (
+        <section aria-label="친구에게 안 보이는 기록" className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[10px] bg-card px-5 py-4">
+          <p className="break-keep leading-relaxed">내 기록 {hidden.data.length}개는 ‘나만 보기’라서 친구에게 보이지 않아요.</p>
+          <ShareAllMine albumId={albumId} />
+        </section>
       )}
 
       <nav aria-label="앨범 보기" className="mt-6 flex items-center gap-6 border-b">
@@ -103,7 +112,7 @@ async function Album({ params, searchParams }: Props) {
         ) : isOwner ? (
           <Notice title="아직 만든 책이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
         ) : (
-          <Notice title="아직 함께 볼 책이 없어요.">앨범을 만든 사람이 책을 공유하면 여기에 보여요.</Notice>
+          <Notice title="아직 함께 볼 책이 없어요.">앨범을 만든 사람이 책을 만들면 여기에 바로 보여요.</Notice>
         )
       ) : memories.length ? (
         <section aria-label="추억" className="pb-20 pt-6 md:pb-0">

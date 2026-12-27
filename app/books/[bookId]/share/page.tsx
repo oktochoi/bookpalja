@@ -6,7 +6,7 @@ import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { FrontCover, SHELF_COLUMNS } from "@/features/books/book-shelf";
-import { GiftLink, SendAgain, ShareWithFriends } from "@/features/sharing/maker-tools";
+import { GiftLink, SendAgain } from "@/features/sharing/maker-tools";
 import { requireUser } from "@/lib/auth/user";
 import { formatShortDay } from "@/lib/friends";
 
@@ -36,7 +36,7 @@ async function Share({ params }: { params: Params }) {
           <FrontCover cover={book.cover} className="w-24 shrink-0 md:w-full" />
           <div className="min-w-0 md:mt-5">
             <p className="font-bold [overflow-wrap:anywhere]">{book.title}</p>
-            {sharing.shared_id && <Link href={`/read/${sharing.shared_id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">받는 사람이 보는 화면</Link>}
+            {sharing.shared_id && <Link href={`/read/${sharing.shared_id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">선물 받은 사람이 보는 화면</Link>}
           </div>
         </div>
         <div>
@@ -44,19 +44,17 @@ async function Share({ params }: { params: Params }) {
           <div className="space-y-5">
             {sharing.outdated && (
               <section aria-label="바뀐 내용" className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-secondary p-5">
-                <p className="break-keep font-bold">공유한 뒤에 고친 내용이 있어요.</p>
+                <p className="break-keep font-bold">선물한 뒤에 고친 내용이 있어요.</p>
                 <SendAgain bookId={bookId} />
               </section>
             )}
             <GiftLink bookId={bookId} title={book.title} until={sharing.gift_until && formatShortDay(sharing.gift_until)} readers={sharing.readers} given={sharing.has_gift} />
             <section aria-labelledby="friends" className={card}>
-              <h2 id="friends" className="text-lg font-bold">앨범 친구들에게 보여주기</h2>
+              <h2 id="friends" className="text-lg font-bold">앨범 친구들</h2>
               <p className="mb-4 mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
-                {sharing.with_friends ? "앨범 친구들의 책장에 이 책이 보여요." : sharing.friends ? `친구 ${sharing.friends}명의 책장에 이 책이 나타나요. ‘나만 보기’로 둔 내 기록도 책에 담았다면 함께 보여요.` : "아직 앨범에 친구가 없어요. 먼저 친구를 초대해 보세요."}
+                {sharing.friends ? `함께하는 친구 ${sharing.friends}명은 책장에서 이 책을 바로 볼 수 있어요. 고친 내용도 그대로 보여요. ‘나만 보기’로 둔 기록만 빠져요.` : "앨범에 친구를 초대하면 이 책을 바로 함께 볼 수 있어요."}
               </p>
-              {!sharing.friends && !sharing.with_friends
-                ? <Button asChild variant="outline" className="h-12 px-6"><Link href={`/albums/${book.album_id}/friends`}>친구 초대하기</Link></Button>
-                : <ShareWithFriends bookId={bookId} on={sharing.with_friends} />}
+              <Button asChild variant="outline" className="h-12 px-6"><Link href={`/albums/${book.album_id}/friends`}>{sharing.friends ? "친구 보기" : "친구 초대하기"}</Link></Button>
             </section>
             <section aria-labelledby="print" className={`${card} flex flex-wrap items-center justify-between gap-4`}>
               <div>

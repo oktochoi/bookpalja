@@ -23,16 +23,7 @@ const refresh = (bookId: string) => {
   revalidatePath("/library");
 };
 
-export async function shareWithFriends(bookId: string, wanted: boolean): Promise<Result> {
-  if (!isId(bookId)) return { error: FAILED };
-  const { supabase } = await requireUser(`/books/${bookId}/share`);
-  const { error } = await supabase.rpc("share_with_friends", { target_book: bookId, wanted: wanted === true });
-  if (error) return problem(error);
-  refresh(bookId);
-  return {};
-}
-
-/** Friends and gift readers see the book as it was sent; this sends it again. */
+/** People with the gift see the book as it was sent; this sends it again. */
 export async function sendAgain(bookId: string): Promise<Result> {
   if (!isId(bookId)) return { error: FAILED };
   const { supabase } = await requireUser(`/books/${bookId}/share`);

@@ -5,11 +5,7 @@ import { ShareLink } from "@/components/share-link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/features/friends/action-button";
 import { GIFT_MESSAGE_MAX } from "@/lib/sharing";
-import { createGift, sendAgain, shareWithFriends, takeBackGift } from "./actions";
-
-export const ShareWithFriends = ({ bookId, on }: { bookId: string; on: boolean }) => (
-  <ActionButton label={on ? "그만 보여주기" : "친구들에게 보여주기"} className="h-12 px-6" run={() => shareWithFriends(bookId, !on)} />
-);
+import { createGift, sendAgain, takeBackGift } from "./actions";
 
 export const SendAgain = ({ bookId }: { bookId: string }) => <ActionButton label="바뀐 내용 보내기" variant="default" className="h-11 px-5 font-bold" run={() => sendAgain(bookId)} />;
 

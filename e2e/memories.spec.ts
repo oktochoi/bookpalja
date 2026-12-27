@@ -41,7 +41,7 @@ test("photos and words become a memory that can be changed and deleted", async (
   await loaded(page);
 
   await page.getByRole("link", { name: "2026년 12월 18일 (금) 기록 보기" }).click();
-  await expect(page.getByText("옥토 · 나만 보기")).toBeVisible();
+  await expect(page.getByText("옥토 · 함께 보기")).toBeVisible();
   const photos = page.getByAltText(/옥토의 사진/);
   await expect(photos).toHaveCount(2);
   await loaded(page);

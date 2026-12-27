@@ -18,15 +18,11 @@ describe("shared books and gifts", () => {
     (await as<{ v: T }>(who, `select ${sql} as v`, params)).rows[0].v;
 
   type Read = { title: string; my_book: string | null; document: { spreads: { elements: { id: string }[] }[] } } | null;
-  type Sharing = { shared_id: string | null; with_friends: boolean; friends: number; has_gift: boolean; readers: number; outdated: boolean } | null;
+  type Sharing = { shared_id: string | null; friends: number; has_gift: boolean; readers: number; outdated: boolean } | null;
   const read = (who: Who, id: string) => value<Read>(who, "read_shared_book($1)", [id]);
   const ids = async (who: Who, id: string) => (await read(who, id))?.document.spreads.flatMap((s) => s.elements.map((e) => e.id));
   const sharing = (who: Who = "maker") => value<Sharing>(who, "book_sharing($1)", [book]);
   const publish = (who: Who = "maker") => value<string>(who, "publish_book($1)", [book]);
-  const show = async (wanted: boolean, who: Who = "maker") => {
-    await as(who, "select share_with_friends($1, $2)", [book, wanted]);
-    return (await sharing())!.shared_id!;
-  };
   const shelf = async (who: Who, only: string | null = null) => (await value<{ id: string }[]>(who, "shared_shelf($1)", [only])).map((b) => b.id);
   const gift = (who: Who = "maker") => value<string>(who, "create_gift($1, '고마워')", [book]);
   const open = (who: Who | null, token: string) => value<string>(who, "open_gift($1)", [token]);
@@ -64,24 +60,23 @@ describe("shared books and gifts", () => {
   });
 
   it("follows the book only when its maker sends it again, and goes with it", async () => {
-    expect(await sharing()).toMatchObject({ shared_id: null, with_friends: false, friends: 1, has_gift: false, outdated: false });
-    const id = await show(true);
-    expect(await sharing()).toMatchObject({ shared_id: id, with_friends: true, outdated: false });
+    expect(await sharing()).toMatchObject({ shared_id: null, friends: 1, has_gift: false, outdated: false });
+    const id = await open("receiver", await gift());
+    expect(await sharing()).toMatchObject({ shared_id: id, has_gift: true, outdated: false });
     await as("maker", `update books set document = '{"pageCount": 4, "spreads": [{"elements": [{"id": "new", "type": "text"}]}]}' where id = $1`, [book]);
     expect((await sharing())!.outdated).toBe(true);
-    expect(await ids("friend", id)).toHaveLength(4);
+    expect(await ids("receiver", id)).toHaveLength(4);
     expect(await publish()).toBe(id);
-    expect(await ids("friend", id)).toEqual(["new"]);
+    expect(await ids("receiver", id)).toEqual(["new"]);
     expect((await sharing())!.outdated).toBe(false);
     await as("maker", "update books set title = '새 이름' where id = $1", [book]);
     expect((await sharing())!.outdated).toBe(true);
     await as("maker", "delete from books where id = $1", [book]);
-    expect(await read("friend", id)).toBeNull();
+    expect(await read("receiver", id)).toBeNull();
   });
 
   it("is sent by its maker only, and only with what may be in it", async () => {
     await expect(publish("friend")).rejects.toThrow("not your book");
-    await expect(show(true, "friend")).rejects.toThrow("not your book");
     await expect(gift("friend")).rejects.toThrow("not your book");
     expect(await sharing("friend")).toBeNull();
     await expect(as(null, "select publish_book($1)", [book])).rejects.toThrow(/permission denied/);
@@ -91,37 +86,46 @@ describe("shared books and gifts", () => {
     await expect(publish()).rejects.toThrow("empty book");
   });
 
-  it("is seen by friends while shared, photos in screen sizes included", async () => {
-    const id = await publish();
-    for (const who of ["friend", "pending", "stranger"] as const) expect(await read(who, id)).toBeNull();
+  it("is seen by everyone in the album as it is now, except what is private", async () => {
+    type Live = { mine: boolean; document: { spreads: { elements: { id: string }[] }[] } } | null;
+    const live = (who: Who) => value<Live>(who, "read_album_book($1)", [book]);
+    const liveIds = async (who: Who) => (await live(who))?.document.spreads.map((s) => s.elements.map((e) => e.id));
+    expect(await liveIds("friend")).toEqual([["title"], ["theirs", "words"]]);
+    expect(await live("friend")).toMatchObject({ mine: false });
+    expect(await live("maker")).toMatchObject({ mine: true });
+    expect(await value("friend", "shared_shelf()")).toMatchObject([{ id: book, in_album: true, cover: [{ id: "title" }] }]);
     expect(await files("friend", mine)).toEqual([]);
-    await show(true);
-    expect(await ids("friend", id)).toHaveLength(4);
-    expect((await read("friend", id))!.my_book).toBeNull();
-    expect((await read("maker", id))!.my_book).toBe(book);
-    expect(await files("friend", mine)).toEqual(["thumb.webp", "view.webp"]);
-    expect(await value("friend", "can_see_photo($1)", [mine])).toBe(true);
-    // The private memory itself stays private.
-    expect((await as("friend", "select id from memories where author_id = $1", [user.maker])).rows).toEqual([]);
-    expect((await as("friend", "select id from assets where id = $1", [mine])).rows).toEqual([]);
-    expect(await shelf("friend")).toEqual([id]);
-    expect(await shelf("friend", album)).toEqual([id]);
+    expect(await shelf("friend", album)).toEqual([book]);
     expect(await shelf("friend", randomUUID())).toEqual([]);
     expect(await shelf("maker")).toEqual([]); // has the book itself
     for (const who of ["pending", "stranger"] as const) {
-      expect(await read(who, id)).toBeNull();
+      expect(await live(who)).toBeNull();
       expect(await shelf(who)).toEqual([]);
-      expect(await files(who, mine)).toEqual([]);
-      expect(await value(who, "can_see_photo($1)", [mine])).toBe(false);
     }
-    await as("friend", "select share_with_friends($1, false)", [book]); // changes nothing
-    expect(await ids("friend", id)).toHaveLength(4);
-    await show(false);
-    expect(await read("friend", id)).toBeNull();
-    await show(true);
+    await expect(as(null, "select read_album_book($1)", [book])).rejects.toThrow(/permission denied/);
+    // Looking is all friends can do.
+    expect((await as("friend", "update books set title = 'x' where id = $1", [book])).affectedRows).toBe(0);
+    expect((await as("friend", "delete from books where id = $1", [book])).affectedRows).toBe(0);
+
+    await as("maker", "update memories set visibility = 'members' where author_id = $1", [user.maker]);
+    expect(await liveIds("friend")).toEqual([["title", "mine"], ["theirs", "words"]]);
+    expect(await files("friend", mine)).toContain("view.webp");
+    await as("friend", "update memories set digital_consent = false where id = $1", [theirs.memory]);
+    expect(await liveIds("friend")).toEqual([["title", "mine"], []]);
+    await as("maker", `update books set document = '{"pageCount": 4, "spreads": [{"elements": [{"id": "new", "type": "text"}]}]}' where id = $1`, [book]);
+    expect(await liveIds("friend")).toEqual([["new"]]);
+
     await as("maker", "select decide_member($1, $2, 'revoked')", [album, user.friend]);
-    expect(await read("friend", id)).toBeNull();
+    expect(await live("friend")).toBeNull();
+    expect(await shelf("friend")).toEqual([]);
     expect(await files("friend", mine)).toEqual([]);
+  });
+
+  it("is on the shelf once for a friend who also got it as a gift", async () => {
+    const id = await open("friend", await gift());
+    expect(await shelf("friend")).toEqual([book]);
+    await as("friend", "select leave_album($1)", [album]);
+    expect(await shelf("friend")).toEqual([id]);
   });
 
   it("loses what its writer takes back, for every reader", async () => {

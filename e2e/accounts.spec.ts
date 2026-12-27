@@ -137,6 +137,7 @@ test("every page fits phone, tablet and PC without errors", async ({ page }) => 
       for (const path of paths) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.getByRole("status").filter({ hasText: "중이에요", visible: true })).toHaveCount(0); // measure the page, not its placeholder
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}`).toBeLessThanOrEqual(width);
       }
     }

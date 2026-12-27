@@ -28,7 +28,7 @@ async function Read({ params }: { params: Params }) {
     <>
       <Link href={book.my_book ? `/books/${book.my_book}/share` : "/library"} className="mb-2 inline-flex min-h-11 items-center text-sm">← {book.my_book ? "공유로 돌아가기" : "내 책장"}</Link>
       <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{book.title}</h1>
-      <p className="mb-6 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 만든 책</p>
+      <p className="mb-6 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 선물한 책</p>
       <BookReader book={document.data} />
     </>
   );

@@ -27,6 +27,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 | order_items | id, order_id, product_snapshot, quantity, unit_amount |
 | consent_events | id, memory_id, user_id, consent_scope, value, occurred_at, policy_version |
 
+- 앨범의 책은 승인된 멤버가 read_album_book 함수로 지금 모습을 본다. '나만 보기'와 동의 없는 기록은 함수가 뺀다. 고치기는 만든 사람만(ADR-016).
 - 현재 SQL과 표의 차이: book_versions 대신 책마다 하나인 shared_books(공유한 모습의 JSON과 사진 id 목록)를 쓰고, gift_links는 책당 한 줄이며 연 사람은 gift_readers에 남는다(ADR-014). memories에는 state가 없고 memory_revisions·consent_events도 없다. books는 document(jsonb)에 모든 쪽을 담으며 pages 계열 표가 없다. album_invites는 앨범당 한 줄이고 횟수 제한이 없다(ADR-012). assets는 object_key 대신 `<asset id>/print.jpg, view.webp, thumb.webp` 고정 경로를 쓴다. 이유는 DECISIONS.md ADR-011.
 - 초기 SQL은 필요한 테이블부터 단계적으로 작성. 실제 테이블명 고정 후 DB generated TypeScript types 사용.
 - memberships는 owner 포함, owner transfer는 MVP 제외. book은 album에 종속. 기록 작성 권한과 책 제작/순서/확정 권한 분리.

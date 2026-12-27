@@ -58,12 +58,13 @@ async function Friends({ params }: { params: Params }) {
         {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} until={until} />}
         <section aria-labelledby="members">
           <h2 id="members" className="text-lg font-bold">앨범을 보는 사람 {approved.length}</h2>
+          <p className="mt-1 break-keep text-sm text-muted-foreground">모두 서로의 사진과 책을 볼 수 있어요. 초대와 내보내기는 방장{isOwner && "인 나"}만 할 수 있어요.</p>
           <ul className="mt-2 divide-y">
             {approved.map((person) => (
               <li key={person.userId} className="flex min-h-14 items-center justify-between gap-3 py-1.5">
                 <span className="[overflow-wrap:anywhere]">
                   <b>{person.name}</b>
-                  <span className="text-sm text-muted-foreground">{person.userId === userId && " · 나"}{person.role === "owner" && " · 앨범을 만든 사람"}</span>
+                  <span className="text-sm text-muted-foreground">{person.userId === userId && " · 나"}{person.role === "owner" && " · 방장"}</span>
                 </span>
                 {isOwner && person.role !== "owner" && <RemoveMember {...person} />}
               </li>

@@ -34,22 +34,22 @@ async function upload(albumId: string, blob: Blob): Promise<{ assetId?: string; 
   }
 }
 
-type Props = { albumId: string; today: string; hasFriends: boolean; askConsent: boolean };
+type Props = { albumId: string; today: string; askConsent: boolean };
 
 /** Next keeps a visited form alive when you leave; a new visit has to start empty. */
 export function NewMemoryForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
-function Form({ albumId, today, hasFriends, askConsent }: Props) {
+function Form({ albumId, today, askConsent }: Props) {
   const router = useRouter();
   // Kept across retries, so a lost answer cannot create the memory twice.
   const idRef = useRef<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [caption, setCaption] = useState("");
   const [day, setDay] = useState(today);
-  // With friends in the album the choice is asked, so nothing is shared or hidden by accident.
-  const [sharing, setSharing] = useState<Partial<Sharing>>(hasFriends ? {} : { visibility: "private" });
+  // An album is for looking at together; keeping something to yourself is the exception.
+  const [sharing, setSharing] = useState<Sharing>({ visibility: "members", digital_consent: false, print_consent: false });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -112,8 +112,6 @@ function Form({ albumId, today, hasFriends, askConsent }: Props) {
     event.preventDefault();
     if (busy) return;
     if (!items.length && !caption.trim()) return setError("사진을 고르거나 글을 적어 주세요.");
-    const { visibility, digital_consent = false, print_consent = false } = sharing;
-    if (!visibility) return setError("누가 볼 수 있는지 골라 주세요.");
     setError(null);
     try {
       const ids: string[] = [];
@@ -128,7 +126,7 @@ function Form({ albumId, today, hasFriends, askConsent }: Props) {
       }
       if (failed) return setError(`사진 ${failed}장을 올리지 못했어요. 다시 시도하거나 그 사진을 빼고 저장해 주세요.`);
       setBusy("저장하는 중…");
-      const result = await saveMemory({ id: (idRef.current ??= newId()), albumId, caption, occurred_on: day || null, visibility, digital_consent, print_consent, assetIds: ids });
+      const result = await saveMemory({ id: (idRef.current ??= newId()), albumId, caption, occurred_on: day || null, ...sharing, assetIds: ids });
       if (result.error) return setError(result.error);
       setDone(true);
       router.push(`/albums/${albumId}`);

@@ -3,13 +3,13 @@ import type { Sharing } from "@/lib/memories";
 import { cn } from "@/lib/utils";
 
 const CHOICES = [
+  ["members", "함께 보기", "이 앨범에 있는 친구 모두가 봐요. 나중에 들어온 친구도 볼 수 있어요."],
   ["private", "나만 보기", "나 말고는 아무도 볼 수 없어요."],
-  ["members", "함께 보기", "이 앨범에 승인된 친구들이 볼 수 있어요."],
 ] as const;
 
-export function SharingFields<T extends Partial<Sharing>>({ value, onChange, askConsent, disabled }: { value: T; onChange: (value: T) => void; /** The album's owner makes the book, so only others are asked. */ askConsent: boolean; disabled: boolean }) {
+export function SharingFields({ value, onChange, askConsent, disabled }: { value: Sharing; onChange: (value: Sharing) => void; /** The album's owner makes the book, so only others are asked. */ askConsent: boolean; disabled: boolean }) {
   const name = useId();
-  const { visibility, digital_consent = false, print_consent = false } = value;
+  const { visibility, digital_consent, print_consent } = value;
   return (
     <fieldset disabled={disabled} className="disabled:opacity-50">
       <legend className="text-sm font-bold">누가 볼 수 있나요?</legend>
