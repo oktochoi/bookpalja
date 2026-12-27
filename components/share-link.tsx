@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 /** A link to send: copy it, or hand it to the phone's share sheet. */
 export function ShareLink({ link, label, title, text }: { link: string; label: string; title: string; text: string }) {
@@ -10,7 +11,8 @@ export function ShareLink({ link, label, title, text }: { link: string; label: s
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setNote("링크를 복사했어요. 친구에게 보내 주세요.");
+      setNote(undefined);
+      toast("링크를 복사했어요. 친구에게 보내 주세요.");
     } catch {
       // Not available on plain-http addresses and in some in-app browsers.
       fieldRef.current?.select();

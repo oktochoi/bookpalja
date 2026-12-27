@@ -2,7 +2,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { bookToPages } from "../lib/print/book";
 import type { PageElement } from "../lib/print/page-schema";
-import { measureShift, rasterizePdf } from "./compare";
+import { measureShift, photographPaper, rasterizePdf } from "./compare";
 import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 test.beforeEach(() => rmSync(DATA, { recursive: true, force: true }));
@@ -24,7 +24,7 @@ test("photos and ink crossing the fold match the PDF pages", async ({ browser })
   await expect(page.getByRole("status")).toHaveText("저장됨");
   await allDrawn(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" }); // the drawn fold shadow is not printed
-  const screen = await canvas(page).screenshot();
+  const screen = await photographPaper(canvas(page));
 
   for (const [button, bleed] of [["디지털 PDF", 0], ["인쇄용 PDF", 3]] as const) {
     const download = page.waitForEvent("download");

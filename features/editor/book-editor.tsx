@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Eye, Redo2, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Eye, Redo2, SlidersHorizontal, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
+import { toast } from "@/components/ui/toast";
 import { TooltipLayer } from "@/components/ui/tooltip";
 import { BookMenu } from "@/features/books/book-tools";
 import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canCopySpread, canRemoveSheet, copySpread, fillFrame, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread } from "@/lib/print/book";
@@ -121,7 +123,10 @@ export function BookEditor({
   const [checking, setChecking] = useState(false);
   const [turn, setTurn] = useState<Turn>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
+  /** Errors stay over the paper until closed; the rest passes by, so the paper keeps its place. */
+  const [message, setMessage] = useState<Message | null>(null);
+  useEffect(() => { if (message?.tone === "info") toast(message.text); }, [message]);
+  const [notice, setNotice] = useState(initialNotice);
   const [editingId, setEditingId] = useState<string | null>(null);
   /** The text whose words are being changed in the settings. */
   const [panelId, setPanelId] = useState<string | null>(null);
@@ -457,7 +462,7 @@ export function BookEditor({
     select(null);
     const blank = newId();
     change((b) => takeOutSpread(b, index, blank));
-    setMessage({ tone: "info", text: "이 면을 빼고 맨 뒤에 빈 면을 채웠어요. 되돌리려면 실행 취소를 누르세요." });
+    setMessage({ tone: "info", text: "이 면을 뺐어요. 실행 취소로 되돌릴 수 있어요." });
   }
   function swapPhoto(assetId: string, size: AssetInfo) {
     if (selected?.type !== "image") return;
@@ -574,7 +579,8 @@ export function BookEditor({
     return at < 0 ? null : spreadName(spreads[at]);
   };
   const avatars = (className: string) => <PeerAvatars className={className} peers={room.peers} where={whereIs} onGo={(id) => { const at = book.spreads.findIndex((s) => s.id === id); if (at >= 0) goToSpread(at); }} />;
-  const shown: Message | null = shared.problem ? { tone: "error", text: shared.problem } : message;
+  const failed = message?.tone === "error" ? message.text : null;
+  const shown = shared.problem ?? failed ?? notice;
 
   const strip = (inSheet: boolean) => (
     <SpreadStrip
@@ -727,7 +733,11 @@ export function BookEditor({
         )}
       />}
       {shown && (
-        <p role="alert" className={cn("shrink-0 break-keep border-b bg-card px-4 py-3 text-sm", shown.tone === "error" && "font-bold text-destructive")}>{shown.text}</p>
+        <div className="flex shrink-0 items-center gap-2 border-b bg-card py-0.5 pl-4 pr-2 text-sm">
+          <p role="alert" className={cn("mr-auto break-keep py-2", shown !== notice && "font-bold text-destructive")}>{shown}</p>
+          {/* What could not be saved stays until it is. */}
+          {!shared.problem && <IconButton label="알림 닫기" onClick={() => (failed ? setMessage(null) : setNotice(undefined))}><X /></IconButton>}
+        </div>
       )}
 
       {editing && !typeOnPaper && <TextStrip key={editing.id} element={editing} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
@@ -747,8 +757,8 @@ export function BookEditor({
             <IconButton label="도움말" className="ml-auto" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
             <IconButton label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => setZoomed(!zoomed)}>{zoomed ? <ZoomOut /> : <ZoomIn />}</IconButton>
           </div>
-          <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:p-6", scale > 1 && "overflow-hidden !p-0")}>
-            <div ref={viewRef} className={cn("grid h-full [container-type:size] [place-content:safe_center]", scale > 1 && "overflow-auto p-6")}>
+          <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:px-5 md:pb-2 md:pt-4", scale > 1 && "overflow-hidden !p-0")}>
+            <div ref={viewRef} className={cn("grid h-full [container-type:size] [place-content:safe_center]", scale > 1 && "overflow-auto px-5 pb-2 pt-4")}>
               <div
                 className="shrink-0"
                 style={{ aspectRatio: onlyPage ? "148 / 210" : "296 / 210", width: `calc(min(100cqw, 100cqh * ${onlyPage ? "148 / 210" : "296 / 210"}) * ${scale})` }}
@@ -817,7 +827,7 @@ export function BookEditor({
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center justify-center gap-1 pb-3 text-sm">
+          <div className="flex shrink-0 items-center justify-center gap-1 text-sm max-md:pb-2">
             <Button variant="ghost" className="md:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
             <IconButton label="앞으로 넘기기" disabled={onlyPage ? current === 1 : index === 0} onClick={() => (onlyPage ? goToPage(current - 1) : goToSpread(index - 1))}><ChevronLeft /></IconButton>
             <span aria-live="polite" className="min-w-20 text-center">{onlyPage ? pageName(current, book.pageCount) : spreadName(spread)}</span>
@@ -834,10 +844,9 @@ export function BookEditor({
 
         <aside aria-label="설정" className={cn("hidden w-[280px] shrink-0 overflow-y-auto border-l p-5", panel === null ? "lg:block" : panel && "md:block")}>{settings}</aside>
         {sheet && (
-          <section aria-label={sheet === "pages" ? "쪽 목록" : "설정"} className="max-h-[42dvh] shrink-0 overflow-y-auto rounded-t-2xl border-t bg-background p-5 md:hidden">
-            <div className="mb-2 flex justify-end"><Button variant="ghost" onClick={() => setSheet(null)}>닫기</Button></div>
+          <Sheet key={sheet} label={sheet === "pages" ? "쪽 목록" : "설정"} className="md:hidden" onClose={() => setSheet(null)}>
             {sheet === "pages" ? strip(true) : settings}
-          </section>
+          </Sheet>
         )}
       </div>
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@/assets/fonts/wanted-sans-1.0.3/WantedSansVariable.css";
+import { ToastLayer } from "@/components/ui/toast";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">{children}<ToastLayer /></body>
     </html>
   );
 }

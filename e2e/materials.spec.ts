@@ -4,7 +4,7 @@ import { bookToPages } from "../lib/print/book";
 import type { ImageElement, PageElement, ShapeElement } from "../lib/print/page-schema";
 import { FAKE, befriend, createAlbum, signUp } from "./accounts";
 import { makeBook, saved as stored } from "./book-steps";
-import { measureShift, rasterizePdf } from "./compare";
+import { measureShift, photographPaper, rasterizePdf } from "./compare";
 import { DATA, addPhoto, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 const parts = () => saved().document.spreads[1].elements;
@@ -138,7 +138,7 @@ test("decorations and instant photos are printed as shown", async ({ browser }) 
   await expect(items(page)).toHaveCount(every.length + 1);
   await allDrawn(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" });
-  const screen = await canvas(page).screenshot();
+  const screen = await photographPaper(canvas(page));
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "디지털 PDF" }).click()]);
   const pdf = readFileSync(await download.path());
   let worst = { id: "", shift: 0, difference: 0 };

@@ -33,11 +33,11 @@ async function Shelf() {
     console.error("library", error.code, error.message);
     return <Notice title="책장을 불러오지 못했어요." action={<Button asChild size="lg"><a href="/library">다시 불러오기</a></Button>}>앨범은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
-  const notes = (
-    <>
-      {isGuest && <p className="mt-8 break-keep rounded-[10px] bg-card px-5 py-4 leading-relaxed">지금은 계정 없이 쓰고 있어서 이 브라우저에서만 볼 수 있어요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정을 만들어 두면</Link> 다른 기기에서도 이어 보고, 내 앨범도 만들 수 있어요.</p>}
-      {!!requests.data?.length && <p className="mt-8 break-keep rounded-[10px] bg-secondary px-5 py-4 leading-relaxed">승인을 기다리는 앨범: <b className="[overflow-wrap:anywhere]">{requests.data.map((request) => request.title).join(", ")}</b></p>}
-    </>
+  const notes = (isGuest || !!requests.data?.length) && (
+    <div className="mt-2 space-y-1 break-keep text-sm leading-relaxed text-muted-foreground">
+      {isGuest && <p>계정을 만들기 전에는 이 브라우저에서만 볼 수 있어요.</p>}
+      {!!requests.data?.length && <p>승인을 기다리는 앨범: <b className="text-foreground [overflow-wrap:anywhere]">{requests.data.map((request) => request.title).join(", ")}</b></p>}
+    </div>
   );
   const hasBooks = !!books.data?.length || !!shared.data?.length;
   if (!data.length && !hasBooks) return <>{notes}{isGuest ? !requests.data?.length && <Notice title="아직 볼 수 있는 앨범이 없어요.">친구에게 받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum}>함께한 사람들과 추억을 모을 첫 앨범을 만들어 보세요.</Notice>}</>;

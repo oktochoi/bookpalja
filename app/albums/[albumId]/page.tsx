@@ -82,10 +82,11 @@ async function Album({ params, searchParams }: Props) {
           <div className="min-w-0">
             <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5">
-              <Link href={friendsHref} className="inline-flex min-w-0 min-h-11 items-center gap-3 text-sm">
+              <div className="inline-flex min-h-11 min-w-0 items-center gap-3 text-sm">
                 <Avatars names={approved.map((id) => nameOf.get(id) ?? "?")} />
                 <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purposeName(purpose, cover.custom), closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
-              </Link>
+              </div>
+              {requests > 0 && <Link href={friendsHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"><span aria-hidden className="size-2 rounded-full bg-primary" />참여 요청 {requests}개</Link>}
               {isOwner && <Link href={`/albums/${albumId}/edit`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary"><Palette aria-hidden className="size-4" />앨범 꾸미기</Link>}
             </div>
           </div>
@@ -93,19 +94,10 @@ async function Album({ params, searchParams }: Props) {
         <div className="flex w-full gap-2 md:w-auto">
           {memories.length > 0 && <Button asChild size="lg" className="hidden md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
           <Button asChild variant="outline" size="lg" className="flex-1 bg-card px-5 md:flex-none"><Link href={friendsHref}><UserPlus />{!isOwner ? "함께하는 친구" : alone ? "친구 초대" : "친구 초대·관리"}</Link></Button>
-          <Button asChild variant="outline" size="lg" className="flex-1 bg-card px-5 md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
+          {/* An empty shelf offers the first book itself. */}
+          {!(showBooks && !bookCount) && <Button asChild variant="outline" size="lg" className="flex-1 bg-card px-5 md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>}
         </div>
       </div>
-      {requests > 0 && (
-        <Link href={friendsHref} className="mt-6 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
-      )}
-
-      {!!hidden.data?.length && (
-        <section aria-label="나만 보기 기록" className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[10px] bg-card px-5 py-4">
-          <p className="break-keep leading-relaxed">내 기록 {hidden.data.length}개는 ‘나만 보기’라서 친구에게 보이지 않고 책에도 넣을 수 없어요.</p>
-          <ShareAllMine albumId={albumId} />
-        </section>
-      )}
 
       <nav aria-label="앨범 보기" className="mt-6 flex items-center gap-6 border-b">
         {tabs.map(([label, href, on]) => (
@@ -125,17 +117,17 @@ async function Album({ params, searchParams }: Props) {
         )
       ) : memories.length ? (
         <section aria-label="추억" className="pt-6">
+          {!!hidden.data?.length && (
+            <div className="-mt-3 mb-3 flex flex-wrap items-center gap-x-4 text-sm">
+              <p className="break-keep text-muted-foreground">{hidden.data.length}개는 나만 볼 수 있어요.</p>
+              <ShareAllMine albumId={albumId} />
+            </div>
+          )}
           <div className="grid items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
             {memories.map((memory, i) => <MemoryCard key={memory.id} memory={memory} eager={i < 3} />)}
           </div>
           {feed.data.length > count && (
             <div className="mt-12 text-center"><Button asChild variant="outline" size="lg" className="px-8"><Link href={address(oldestFirst, count + PAGE)} replace scroll={false}>더 보기</Link></Button></div>
-          )}
-          {isOwner && alone && !requests && (
-            <div className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-secondary p-6 md:p-8">
-              <p className="break-keep text-lg font-bold leading-relaxed">친구 휴대폰에도 그날의 사진이 있을 거예요.</p>
-              <Button asChild size="lg"><Link href={friendsHref}>친구에게 링크 보내기</Link></Button>
-            </div>
           )}
           <div className="sticky bottom-0 -mx-5 mt-10 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
             <Button asChild size="lg" className="w-full"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>

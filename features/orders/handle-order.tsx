@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { TextField } from "@/components/ui/text-field";
 import { ORDER_STATUS, STATUSES } from "@/lib/orders";
 import type { OrderStatus } from "@/lib/supabase/database.types";
@@ -15,7 +16,11 @@ export function HandleOrder({ id, status, price, tracking, message }: Props) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    start(async () => setState(await handleOrder(id, status, {}, form).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }))));
+    start(async () => {
+      const result: HandleState = await handleOrder(id, status, {}, form).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }));
+      setState(result);
+      if (result.saved) toast("저장했어요. 주문한 사람의 화면에도 보여요.");
+    });
   }
   return (
     <form onSubmit={submit} onChange={() => setState({})} className="space-y-5">
@@ -32,7 +37,6 @@ export function HandleOrder({ id, status, price, tracking, message }: Props) {
         <textarea id="message" name="message" rows={4} maxLength={500} defaultValue={message} placeholder="입금 계좌, 예상 도착일 등" className="mt-2 w-full rounded-[10px] border bg-card p-3 text-base" />
       </div>
       {state.error && <p role="alert" className="break-keep font-bold text-destructive">{state.error}</p>}
-      {state.saved && <p role="status" className="font-bold text-primary">저장했어요. 주문한 사람의 화면에도 보여요.</p>}
       <Button size="lg" className="w-full" disabled={pending}>{pending ? "저장하는 중…" : "저장"}</Button>
     </form>
   );

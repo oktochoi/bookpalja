@@ -1,4 +1,5 @@
 import { createCanvas } from "@napi-rs/canvas";
+import { type Locator, expect } from "@playwright/test";
 import sharp from "sharp";
 import { SPREAD_WIDTH_MM, pageOffset } from "../lib/print/book";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement } from "../lib/print/page-schema";
@@ -14,6 +15,28 @@ export async function rasterizePdf(pdf: Buffer, pageNumber: number): Promise<Gra
   const canvas = createCanvas(Math.round(viewport.width), Math.round(viewport.height));
   await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport }).promise;
   return gray(canvas.toBuffer("image/png"));
+}
+
+/**
+ * The paper as it is on the screen, cut out to the nearest device pixel. A screenshot
+ * of the element itself is widened to whole CSS pixels, which is up to 0.3 mm off.
+ */
+export async function photographPaper(paper: Locator): Promise<Buffer> {
+  const page = paper.page();
+  const ratio = await page.evaluate(() => devicePixelRatio);
+  // A page just opened is in the document before it is shown, and grows a line once it runs.
+  await expect(paper).toBeVisible();
+  let box = (await paper.boundingBox())!;
+  let whole = await page.screenshot();
+  await expect.poll(async () => {
+    const before = JSON.stringify(box);
+    box = (await paper.boundingBox())!;
+    if (JSON.stringify(box) === before) return true;
+    whole = await page.screenshot();
+    return false;
+  }).toBe(true);
+  const [left, top, right, bottom] = [box.x, box.y, box.x + box.width, box.y + box.height].map((at) => Math.round(at * ratio));
+  return sharp(whole).extract({ left, top, width: right - left, height: bottom - top }).png().toBuffer();
 }
 
 async function gray(png: Buffer, width?: number, height?: number): Promise<Gray> {

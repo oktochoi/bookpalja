@@ -2,7 +2,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 import { bookToPages } from "../lib/print/book";
 import type { ImageElement } from "../lib/print/page-schema";
-import { measureShift, rasterizePdf } from "./compare";
+import { measureShift, photographPaper, rasterizePdf } from "./compare";
 import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 const parts = () => saved().document.spreads[1].elements;
@@ -159,7 +159,7 @@ test("borders, round corners, see-through photos and spaced letters are printed 
   await save(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" });
   await allDrawn(page);
-  const screen = await canvas(page).screenshot();
+  const screen = await photographPaper(canvas(page));
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "디지털 PDF" }).click()]);
   const paper = await rasterizePdf(readFileSync(await download.path()), 3);
   const elements = bookToPages(saved().document, 0)[2].elements;

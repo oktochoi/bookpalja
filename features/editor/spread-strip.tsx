@@ -59,7 +59,7 @@ export function SpreadStrip({ spreads, peers = [], current, photoUrl, sheet, onS
     if (!sheet) currentRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [current, sheet]);
   return (
-    <div className={cn("flex gap-x-3 gap-y-3", sheet ? "flex-col" : "flex-row items-stretch px-3 py-2")}>
+    <div className={cn("flex gap-x-3 gap-y-3", sheet ? "flex-col" : "flex-row items-stretch px-3 py-1.5")}>
       <ol className={cn(sheet ? "grid grid-cols-2 gap-4" : "flex min-w-0 flex-1 gap-3 overflow-x-auto p-1")}>
         {sides.map((side, index) => (
           <li
@@ -71,7 +71,7 @@ export function SpreadStrip({ spreads, peers = [], current, photoUrl, sheet, onS
             onDragOver={(event) => { if (dragged === null || index === 0) return; event.preventDefault(); setOver(index); }}
             onDrop={(event) => { event.preventDefault(); if (dragged !== null && index > 0 && index !== dragged) onMove(dragged, index); setDragged(null); setOver(null); }}
             onDragEnd={() => { setDragged(null); setOver(null); }}
-            className={cn(!sheet && "w-[116px] shrink-0", index === dragged && "opacity-40", index === over && index !== dragged && "rounded-sm outline outline-2 outline-offset-2 outline-primary")}
+            className={cn(!sheet && "w-[104px] shrink-0", index === dragged && "opacity-40", index === over && index !== dragged && "rounded-sm outline outline-2 outline-offset-2 outline-primary")}
           >
             <button type="button" aria-current={index === current ? "true" : undefined} onClick={() => onSelect(index)} className="w-full cursor-pointer rounded-sm text-left text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               <span className={cn("block border", index === current ? "border-primary ring-1 ring-primary" : "border-border")}>

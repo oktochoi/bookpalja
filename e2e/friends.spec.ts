@@ -29,7 +29,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend.getByText("승인을 기다리는 앨범: 여름 동아리")).toBeVisible();
 
   await page.goto(album);
-  await page.getByRole("link", { name: "참여 요청이 1개 있어요" }).click();
+  await page.getByRole("link", { name: "참여 요청 1개" }).click();
   await page.getByRole("button", { name: "하린 승인" }).click();
   await expect(visible(page, "앨범을 보는 사람 2")).toBeVisible();
 
@@ -39,7 +39,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend.getByRole("article")).toHaveCount(1);
   await expect(friend.getByRole("article")).toContainText("처음부터 함께");
   await page.goto(album);
-  await expect(visible(page, "내 기록 1개는 ‘나만 보기’라서 친구에게 보이지 않고 책에도 넣을 수 없어요.")).toBeVisible();
+  await expect(visible(page, "1개는 나만 볼 수 있어요.")).toBeVisible();
   await page.getByRole("button", { name: "모두 함께 보기로 바꾸기" }).click();
   await expect(visible(page, "친구에게 보이지 않고")).toHaveCount(0);
   await friend.reload();

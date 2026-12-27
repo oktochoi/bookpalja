@@ -25,6 +25,7 @@ async function together(page: Page, browser: Parameters<typeof befriend>[1], tex
   await saved(page);
   await friend.goto(book);
   await expect(items(friend)).toHaveCount(texts.length);
+  await expect(others(friend)).toBeVisible(); // the page runs, not only its first drawing is there
   return { album, book, friend };
 }
 

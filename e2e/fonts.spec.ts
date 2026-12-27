@@ -5,7 +5,7 @@ import { FONT_IDS } from "../lib/print/fonts";
 import type { TextElement } from "../lib/print/page-schema";
 import { createAlbum, signUp } from "./accounts";
 import { makeBook, saved as stored } from "./book-steps";
-import { measureShift, rasterizePdf } from "./compare";
+import { measureShift, photographPaper, rasterizePdf } from "./compare";
 import { DATA, addText, allDrawn, canvas, drag, items, open, save, saved } from "./lab";
 
 const texts = () => saved().document.spreads[1].elements as TextElement[];
@@ -66,7 +66,7 @@ test("words in every font are printed where they are shown, and wrap alike while
   await expect(items(page)).toHaveCount(FONT_IDS.length);
   await allDrawn(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" });
-  const screen = await canvas(page).screenshot({ path: "test-results/fonts-all.png" });
+  const screen = await photographPaper(canvas(page));
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "디지털 PDF" }).click()]);
   const pdf = readFileSync(await download.path());
   let worst = 0;

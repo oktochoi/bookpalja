@@ -9,8 +9,8 @@ const base = "text-foreground backdrop:bg-black/40";
 const KINDS = {
   /** A short question. */
   ask: "w-[min(420px,calc(100vw-40px))] rounded-2xl bg-card p-6 text-base",
-  /** Something to choose, with a head and a body that scrolls. */
-  pick: "max-h-[88dvh] w-[min(760px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl bg-background p-0 open:flex",
+  /** Something to choose, with a head and a body that scrolls; from below on phones. */
+  pick: "max-h-[88dvh] w-[min(760px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl bg-background p-0 open:flex max-md:m-0 max-md:mt-auto max-md:w-screen max-md:max-w-none max-md:rounded-b-none max-md:[padding-bottom:env(safe-area-inset-bottom)]",
   /** At the side, or from below on phones; the page stays in sight. */
   side: "m-0 ml-auto h-dvh max-h-none w-[min(380px,100vw)] max-w-none flex-col border-l bg-background p-0 open:flex max-md:mt-auto max-md:h-auto max-md:max-h-[80dvh] max-md:w-screen max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t md:backdrop:bg-black/10",
   full: "m-0 h-dvh max-h-none w-screen max-w-none bg-desk",

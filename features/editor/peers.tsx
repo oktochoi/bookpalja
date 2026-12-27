@@ -44,7 +44,7 @@ export function PeerDots({ peers }: { peers: Peer[] }) {
 }
 
 const Tag = ({ peer, children, style }: { peer: Peer; children: string; style?: CSSProperties }) => (
-  <span className="absolute max-w-40 truncate whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-bold leading-tight text-white" style={{ backgroundColor: peer.color, ...style }}>{children}</span>
+  <span className="absolute max-w-28 truncate whitespace-nowrap rounded-[3px] px-1 py-px text-[10px] font-medium leading-tight text-white" style={{ backgroundColor: peer.color, ...style }}>{children}</span>
 );
 
 /** What others hold and point at, laid over the paper. Never part of the book, so never in a PDF. */
@@ -64,7 +64,7 @@ export function PeerMarks({ peers, elements, onlyPage }: { peers: Peer[]; elemen
               className="absolute border-2"
               style={{ left: percent(element.x - left, width), top: percent(element.y, PAGE_HEIGHT_MM), width: percent(element.w, width), height: percent(element.h, PAGE_HEIGHT_MM), transform: `rotate(${element.rotation}deg)`, borderColor: peer.color, borderStyle: peer.typing ? "dashed" : "solid" }}
             />
-            <Tag peer={peer} style={{ left: `max(0px, ${percent(box.left - left, width)})`, top: `max(0px, calc(${percent(box.top, PAGE_HEIGHT_MM)} - 20px))` }}>
+            <Tag peer={peer} style={{ left: `max(0px, ${percent(box.left - left, width)})`, top: `max(0px, calc(${percent(box.top, PAGE_HEIGHT_MM)} - 16px))` }}>
               {peer.typing ? `${peer.name}님이 쓰는 중` : peer.name}
             </Tag>
           </div>
@@ -76,8 +76,9 @@ export function PeerMarks({ peers, elements, onlyPage }: { peers: Peer[]; elemen
         if (x < 0 || x > width) return null;
         return (
           <div key={peer.session} data-peer-cursor={peer.user} className="absolute transition-[left,top] duration-200 ease-linear motion-reduce:transition-none" style={{ left: percent(x, width), top: `${peer.at[1] * 100}%` }}>
-            <svg width="16" height="18" viewBox="0 0 16 18" className="block"><path d="M1 1l4.5 14 2.8-5.6L14 7.5z" fill={peer.color} stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-            <Tag peer={peer} style={{ left: 12, top: 15 }}>{peer.name}</Tag>
+            <svg width="12" height="13.5" viewBox="0 0 16 18" className="block"><path d="M1 1l4.5 14 2.8-5.6L14 7.5z" fill={peer.color} stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+            {/* Said once: what they hold already carries the name. */}
+            {!elements.some(({ id }) => id === peer.part) && <Tag peer={peer} style={{ left: 9, top: 11 }}>{peer.name}</Tag>}
           </div>
         );
       })}

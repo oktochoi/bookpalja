@@ -30,7 +30,7 @@ export const LeaveAlbum = ({ albumId }: { albumId: string }) => (
   />
 );
 
-export const ShareAllMine = ({ albumId }: { albumId: string }) => <ActionButton label="모두 함께 보기로 바꾸기" run={() => shareAllMine(albumId)} />;
+export const ShareAllMine = ({ albumId }: { albumId: string }) => <ActionButton label="모두 함께 보기로 바꾸기" variant="ghost" className="-mx-2 px-2 font-bold text-primary" done="이제 친구도 볼 수 있어요." run={() => shareAllMine(albumId)} />;
 
 export const AllowInBooks = ({ albumId }: { albumId: string }) => <ActionButton label="디지털 책에 모두 담아도 좋아요" run={() => allowInBooks(albumId)} />;
 
