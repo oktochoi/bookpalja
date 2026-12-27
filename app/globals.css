@@ -28,6 +28,9 @@
     --primary-strong: 231.0 58.0% 42.9%; /* #2E41AD */
     --peach: 30.0 76.9% 84.7%; /* #F6D8BA */ /* the secondary colour of the brand */
     --desk: 37.9 32.2% 88.4%; /* #EBE4D8 */ /* what paper lies on */
+    --footer: 42.0 22.7% 91.4%; /* #EEEBE4 */
+    --footer-muted: 43.6 4.0% 38.2%; /* #66645E */
+    --footer-line: 41.5 13.4% 81.0%; /* #D5D1C8 */
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;

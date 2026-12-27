@@ -15,6 +15,7 @@
 | --secondary | #E7EAFA | selected background |
 | --peach | #F6D8BA | 브랜드 Secondary, 따뜻한 구역 |
 | --desk | #EBE4D8 | 종이가 놓이는 바닥 |
+| --footer / --footer-muted / --footer-line | #EEEBE4 / #66645E / #D5D1C8 | Footer 배경 / 글자 / 구분선 |
 | --primary-foreground | #FFFFFF | CTA 글자 |
 | --muted-foreground | #6D6870 | 보조 글자 |
 | --border | #E5DED1 | 구분선 |
@@ -46,6 +47,7 @@ UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/dis
 - 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시.
 - 랜딩: 펼친 포토북 hero, 짧은 한 줄, CTA '시작하기'. 기능을 아이콘 카드로 나열하지 않는다. 예시 책은 `npm run landing:books`로 앱의 렌더러가 만든다. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
+- Footer는 `components/site-footer.tsx` 하나다. `AppShell`에 기본으로 붙고, 책을 보거나 작업하는 화면은 `footer={false}`로 뺀다. 고정하지 않으며 내용이 짧으면 화면 맨 아래에 놓인다. 읽는 페이지는 `components/info-page.tsx`를 쓴다.
 - 창은 `components/ui/dialog.tsx`의 `Dialog`(ask·pick·side·full)와 `ConfirmDialog`만 쓴다. 아이콘만 있는 단추는 `IconButton`, 설명은 `data-tip`과 `TooltipLayer`. 높이와 굵기를 화면에서 다시 적지 않는다.
 - 편집기에는 사용법을 늘 띄우지 않는다. 사용법은 도움말, 결과는 알림, 첫 안내는 한 번만.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.

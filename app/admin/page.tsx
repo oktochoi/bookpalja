@@ -61,7 +61,7 @@ async function Orders({ search }: { search: Search }) {
 
 export default function AdminPage({ searchParams }: { searchParams: Search }) {
   return (
-    <AppShell path="/admin">
+    <AppShell path="/admin" footer={false}>
       <h1 className="text-[28px] font-bold lg:text-4xl">주문 관리</h1>
       <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">주문을 불러오는 중이에요…</p>}><Orders search={searchParams} /></Suspense>
     </AppShell>

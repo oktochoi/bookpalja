@@ -124,7 +124,7 @@ async function Album({ params, searchParams }: Props) {
           <Notice title="아직 만든 책이 없어요." action={<Button asChild size="lg"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
         )
       ) : memories.length ? (
-        <section aria-label="추억" className="pb-20 pt-6 md:pb-0">
+        <section aria-label="추억" className="pt-6">
           <div className="grid items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
             {memories.map((memory, i) => <MemoryCard key={memory.id} memory={memory} eager={i < 3} />)}
           </div>
@@ -137,7 +137,7 @@ async function Album({ params, searchParams }: Props) {
               <Button asChild size="lg"><Link href={friendsHref}>친구에게 링크 보내기</Link></Button>
             </div>
           )}
-          <div className="fixed inset-x-0 bottom-0 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
+          <div className="sticky bottom-0 -mx-5 mt-10 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
             <Button asChild size="lg" className="w-full"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
           </div>
         </section>

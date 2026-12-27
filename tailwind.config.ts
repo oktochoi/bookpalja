@@ -45,6 +45,11 @@ export default {
           foreground: "hsl(var(--destructive-foreground))",
         },
         peach: "hsl(var(--peach))",
+        footer: {
+          DEFAULT: "hsl(var(--footer))",
+          muted: "hsl(var(--footer-muted))",
+          line: "hsl(var(--footer-line))",
+        },
         desk: "hsl(var(--desk))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

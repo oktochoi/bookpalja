@@ -43,5 +43,5 @@ async function Read({ params }: { params: Params }) {
 }
 
 export default function BookPage({ params }: { params: Params }) {
-  return <div className={editorFonts}><AppShell path="/library"><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">책을 펼치는 중이에요…</p>}><Read params={params} /></Suspense></AppShell></div>;
+  return <div className={editorFonts}><AppShell path="/library" footer={false}><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">책을 펼치는 중이에요…</p>}><Read params={params} /></Suspense></AppShell></div>;
 }

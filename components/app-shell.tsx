@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 import { requireUser } from "@/lib/auth/user";
 import { isAdmin } from "@/lib/orders";
 import { ProfileMenu } from "./profile-menu";
+import { SiteFooter } from "./site-footer";
 
 async function Account({ path }: { path: string }) {
   const { supabase, userId, isGuest } = await requireUser(path);
@@ -30,11 +31,13 @@ export const AppHeader = ({ home = "/library", children }: { home?: string; chil
   </header>
 );
 
-export function AppShell({ path, children }: { path: string; children: ReactNode }) {
+/** `footer={false}`: for a page to work in or look at a book on. */
+export function AppShell({ path, footer = true, children }: { path: string; footer?: boolean; children: ReactNode }) {
   return (
-    <div className="min-h-dvh">
+    <div className="flex min-h-dvh flex-col">
       <AppHeader><Suspense><Account path={path} /></Suspense></AppHeader>
-      <main className="mx-auto max-w-[1120px] px-5 pb-20 pt-4 lg:pt-8">{children}</main>
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-5 pb-20 pt-4 lg:pt-8">{children}</main>
+      {footer && <SiteFooter />}
     </div>
   );
 }

@@ -28,5 +28,5 @@ async function Form({ params }: { params: Params }) {
 }
 
 export default function NewMemoryPage({ params }: { params: Params }) {
-  return <AppShell path="/library"><Suspense fallback={<div className="h-96" />}><Form params={params} /></Suspense></AppShell>;
+  return <AppShell path="/library" footer={false}><Suspense fallback={<div className="h-96" />}><Form params={params} /></Suspense></AppShell>;
 }

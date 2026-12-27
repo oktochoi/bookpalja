@@ -15,6 +15,7 @@ import twoCover from "@/assets/landing/two-cover.webp";
 import twoOpen from "@/assets/landing/two-open.webp";
 import { Logo } from "@/components/brand";
 import { displayFont } from "@/components/display-font";
+import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/features/landing/reveal";
 import { CoverSample, OpenSample } from "@/features/landing/sample-book";
@@ -124,10 +125,7 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className={cn(container, "flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-10 text-sm text-muted-foreground")}>
-        <Logo className="h-6 text-foreground" />
-        <span className="max-w-xl break-keep leading-relaxed">이용약관과 개인정보 처리방침은 준비하고 있어요. 예시 사진은 Wikimedia Commons(CC0), 제목 글꼴은 카페24(주)의 카페24 써라운드예요.</span>
-      </footer>
+      <SiteFooter className="max-w-[1240px] px-5 lg:px-10" />
     </>
   );
 }

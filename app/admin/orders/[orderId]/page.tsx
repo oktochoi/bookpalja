@@ -67,7 +67,7 @@ async function Order({ params }: { params: Params }) {
 
 export default function AdminOrderPage({ params }: { params: Params }) {
   return (
-    <AppShell path="/admin">
+    <AppShell path="/admin" footer={false}>
       <Link href="/admin" className="mb-4 inline-flex min-h-11 items-center text-sm">← 주문 관리</Link>
       <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">주문을 불러오는 중이에요…</p>}><Order params={params} /></Suspense>
     </AppShell>

@@ -1,8 +1,8 @@
 import { displayFont } from "@/components/display-font";
-import Link from "next/link";
-import { Logo } from "@/components/brand";
 import { type ReactNode, Suspense } from "react";
+import { AppHeader } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
+import { SiteFooter } from "@/components/site-footer";
 import { safeNext } from "@/lib/auth/paths";
 import { AuthForm } from "./auth-form";
 
@@ -23,9 +23,9 @@ async function Form({ kind, search }: { kind: "login" | "signup"; search: AuthSe
 
 export function AuthPage({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col px-5">
-      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-primary"><Logo className="h-7" /></Link></header>
-      <main className="grid flex-1 items-start gap-16 pb-16 pt-8 md:grid-cols-2 md:items-center md:pt-0">
+    <div className="flex min-h-dvh flex-col">
+      <AppHeader home="/" />
+      <main className="mx-auto grid w-full max-w-[1120px] flex-1 items-start gap-16 px-5 py-10 md:grid-cols-2 md:items-center md:py-16">
         <div aria-hidden className="hidden justify-center md:flex"><BookCover title="우리의 슬기로운 순간들" color="cobalt" className="w-64 -rotate-3" /></div>
         <div className="w-full max-w-[400px]">
           <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug lg:text-4xl`}>{title}</h1>
@@ -33,6 +33,7 @@ export function AuthPage({ title, lead, children }: { title: string; lead: strin
           {children}
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

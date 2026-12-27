@@ -45,13 +45,13 @@ test("a cover is saved the way it was shown, and friends see it too", async ({ p
   const album = page.url();
   await expect(page.getByText("아직 나만 있어요 · 캠핑")).toBeVisible();
   await page.getByRole("link", { name: "← 내 책장" }).click();
-  const saved = page.getByRole("listitem").locator("a > span > div");
+  const saved = page.getByRole("main").getByRole("listitem").locator("a > span > div");
   await expect.poll(() => loaded(saved.locator("img"))).toEqual([true, true, true]);
   expect(await look(saved)).toEqual(made);
 
   const friend = await befriend(page, browser, album, "민서");
   await friend.goto("/library");
-  const theirs = friend.getByRole("listitem").locator("a > span > div");
+  const theirs = friend.getByRole("main").getByRole("listitem").locator("a > span > div");
   await expect.poll(() => loaded(theirs.locator("img"))).toEqual([true, true, true]);
   const address = await theirs.locator("img").first().getAttribute("src");
   await friend.context().close();
@@ -93,8 +93,8 @@ test("a photo that does not arrive keeps everything, and one album comes of it",
   await submit(page);
   await expect(page.getByRole("heading", { level: 1, name: "고친 이름" })).toBeVisible();
   await page.goto("/library");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toContainText("고친 이름");
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("listitem")).toContainText("고친 이름");
 });
 
 test("photos that were sent and then left out are deleted", async ({ page }) => {

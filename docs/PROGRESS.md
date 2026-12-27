@@ -293,3 +293,10 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 287개 통과. e2e 75개 중 74개 통과, friends 1개는 책 편집기의 첫 저장이 5초를 넘겨 실패. 다시 세 번 돌려 모두 통과했고 원인은 확인하지 못함(이전에도 한 번 있었음). 사진 선택 수정 뒤 covers, accounts, friends를 다시 돌려 통과.
 - 실기기/실물 검사: 없음. 지난 마감일을 그대로 저장하는 경우는 자동 테스트가 없음.
 - 미해결: 표지 사진의 보이는 위치는 옮길 수 없다. 만들다가 그만둔 앨범에 먼저 올라간 사진은 남는다.
+
+### 2026-12-28 | 공통 Footer와 안내 페이지
+- 목표: 개발 중 안내와 출처 문구를 페이지 하단에서 없애고, 공통 Footer와 소개·이용 안내·라이선스 페이지를 만든다.
+- 실제 변경 파일: components/(site-footer, info-page, app-shell), app/(about, help, contact, terms, privacy, licenses), lib/(site, licenses, auth/paths), features/auth/auth-page.tsx, app/page.tsx, 앨범 화면의 휴대폰 '사진 추가' 막대(fixed → sticky).
+- 확인된 결과: Footer의 모든 링크가 열림. 짧은 화면에서도 맨 아래에 있고 본문과 겹치지 않음. 사진 11장은 Wikimedia Commons API로 CC0를 다시 확인. 공개 빌드에서 /contact, /terms, /privacy는 404.
+- 미해결: 문의, 약관, 처리방침은 사용자의 결정이 필요해 공개하지 않음(ADR-028). 가입 화면의 약관·개인정보 동의도 그 뒤에 붙인다.
+- 관련 결정 문서: DECISIONS.md ADR-028.

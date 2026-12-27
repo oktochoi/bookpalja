@@ -9,9 +9,9 @@ describe("paths", () => {
       expect(safeNext(bad), String(bad)).toBe("/library");
     }
   });
-  it("opens only the front page and the account pages", () => {
-    expect(["/", "/login", "/signup", "/auth/confirm", "/invite/abc"].every(isPublicPath)).toBe(true);
-    expect(["/library", "/albums/new", "/loginx", "/authors", "/invites", "/api/x"].some(isPublicPath)).toBe(false);
+  it("opens only the front page, the account pages and those to read", () => {
+    expect(["/", "/login", "/signup", "/auth/confirm", "/invite/abc", "/about", "/help", "/contact", "/terms", "/privacy", "/licenses"].every(isPublicPath)).toBe(true);
+    expect(["/library", "/albums/new", "/loginx", "/authors", "/invites", "/api/x", "/orders", "/helpers"].some(isPublicPath)).toBe(false);
   });
 });
 
