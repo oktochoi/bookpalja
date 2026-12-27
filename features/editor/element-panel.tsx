@@ -1,20 +1,16 @@
 "use client";
 
+import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, Bold } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
-import type { PageElement, TextElement } from "@/lib/print/page-schema";
+import type { ImageElement, PageElement, TextElement } from "@/lib/print/page-schema";
+import { cn } from "@/lib/utils";
+import type { Edge, Layer } from "./arrange";
 import { type AssetInfo, withText } from "./element-ops";
 
-function Range(props: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  disabled?: boolean;
-  onChange: (value: number) => void;
-}) {
+function Range(props: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) {
   const { label, onChange, ...input } = props;
   return (
     <label className="block">
@@ -23,81 +19,144 @@ function Range(props: {
     </label>
   );
 }
+const Colour = ({ label, value, onChange }: { label: string; value: string; onChange: (color: string) => void }) => (
+  <label className="flex items-center justify-between gap-3">
+    {label}
+    <input type="color" className="h-11 w-16 cursor-pointer" value={value} onChange={(e) => onChange(e.target.value)} />
+  </label>
+);
+const Icon = ({ label, pressed, disabled, onClick, children }: { label: string; pressed?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick} className={cn("grid size-11 cursor-pointer place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40 [&_svg]:size-5", pressed ? "bg-secondary text-primary" : "enabled:hover:bg-muted")}>{children}</button>
+);
+const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section aria-label={title} className="space-y-2 border-t pt-4 first:border-t-0 first:pt-0"><h2 className="font-bold">{title}</h2>{children}</section>
+);
+const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-2">{children}</div>;
+const Act = ({ children, onClick, danger }: { children: ReactNode; onClick: () => void; danger?: boolean }) => (
+  <Button className="h-11 px-3" variant={danger ? "destructive" : "outline"} onClick={onClick}>{children}</Button>
+);
+const percent = (part: number) => Math.round(part * 100);
 
-export function ElementPanel({
-  element,
-  asset,
-  onChange,
-  onTyping,
-  onFrame,
-  onFill,
-  onRemove,
-  onLayer,
-}: {
-  element: PageElement;
+function TextSettings({ element, onChange, onTyping }: { element: TextElement; onChange: (element: PageElement) => void; onTyping: (typing: boolean) => void }) {
+  const set = (patch: Partial<TextElement>) => onChange(withText(element, patch));
+  const spacing = element.letterSpacing ?? 0;
+  const bold = element.fontId === "pretendard-bold";
+  return (
+    <Part title="텍스트">
+      <label className="block">
+        내용
+        <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onFocus={() => onTyping(true)} onBlur={() => document.hasFocus() && onTyping(false)} onChange={(e) => set({ text: e.target.value })} />
+      </label>
+      <div className="flex justify-between">
+        <Icon label="굵게" pressed={bold} onClick={() => set({ fontId: bold ? "pretendard-regular" : "pretendard-bold" })}><Bold /></Icon>
+        <div role="group" aria-label="글 정렬" className="flex">
+          <Icon label="왼쪽 정렬" pressed={element.align === "left"} onClick={() => set({ align: "left" })}><AlignLeft /></Icon>
+          <Icon label="가운데 정렬" pressed={element.align === "center"} onClick={() => set({ align: "center" })}><AlignCenter /></Icon>
+          <Icon label="오른쪽 정렬" pressed={element.align === "right"} onClick={() => set({ align: "right" })}><AlignRight /></Icon>
+        </div>
+      </div>
+      <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => set({ sizePt })} />
+      <Range label={`자간 ${percent(spacing)}%`} min={-0.1} max={0.5} step={0.01} value={spacing} onChange={(letterSpacing) => set({ letterSpacing })} />
+      <Range label={`행간 ${percent(element.lineHeight)}%`} min={1} max={3} step={0.05} value={element.lineHeight} onChange={(lineHeight) => set({ lineHeight })} />
+      <Colour label="글자 색" value={element.color} onChange={(color) => onChange({ ...element, color })} />
+    </Part>
+  );
+}
+
+function PhotoSettings({ element, asset, fill, onChange, onSwap, onCrop }: {
+  element: ImageElement;
   asset?: AssetInfo;
+  fill: { label: string; apply: () => void }[];
+  onChange: (element: PageElement) => void;
+  onSwap?: () => void;
+  onCrop: () => void;
+}) {
+  const view = asset && viewFromCrop(asset, element, element.crop);
+  const setView = (patch: Partial<CropView>) => asset && view && onChange({ ...element, crop: cropFromView(asset, element, { ...view, ...patch }) });
+  const { borderMm = 0, radiusMm = 0, borderColor = "#ffffff" } = element;
+  return (
+    <>
+      <Part title="사진">
+        <Row>
+          {onSwap && <Act onClick={onSwap}>바꾸기</Act>}
+          <Act onClick={onCrop}>자르기</Act>
+        </Row>
+        {view && <Range label={`확대 ${view.zoom.toFixed(1)}배`} min={1} max={5} step={0.05} value={view.zoom} onChange={(zoom) => setView({ zoom })} />}
+        <Row>{fill.map(({ label, apply }) => <Act key={label} onClick={apply}>{label}</Act>)}</Row>
+      </Part>
+      <Part title="테두리">
+        <Range label={`두께 ${borderMm}mm`} min={0} max={15} step={0.5} value={borderMm} onChange={(next) => onChange({ ...element, borderMm: next })} />
+        {borderMm > 0 && <Colour label="테두리 색" value={borderColor} onChange={(next) => onChange({ ...element, borderColor: next })} />}
+        <Range label={`모서리 둥글게 ${radiusMm}mm`} min={0} max={50} step={1} value={radiusMm} onChange={(next) => onChange({ ...element, radiusMm: next })} />
+      </Part>
+    </>
+  );
+}
+
+const ALIGN: [Edge, string, ReactNode][] = [
+  ["left", "왼쪽 맞춤", <AlignStartVertical key="l" />], ["center", "가로 가운데 맞춤", <AlignCenterVertical key="c" />], ["right", "오른쪽 맞춤", <AlignEndVertical key="r" />],
+  ["top", "위쪽 맞춤", <AlignStartHorizontal key="t" />], ["middle", "세로 가운데 맞춤", <AlignCenterHorizontal key="m" />], ["bottom", "아래쪽 맞춤", <AlignEndHorizontal key="b" />],
+];
+const LAYERS: [Layer, string][] = [["front", "맨 앞으로"], ["forward", "한 칸 앞으로"], ["backward", "한 칸 뒤로"], ["back", "맨 뒤로"]];
+
+/** Settings of what is selected: those of its kind first, then what everything has. */
+export function ElementPanel({ elements, asset, fill, onChange, onTyping, onFrame, onSwap, onCrop, onAlign, onLayer, onCopy, onGroup, onLock, onRemove }: {
+  elements: PageElement[];
+  /** Of the photo, when it is a single one. */
+  asset?: AssetInfo;
+  /** Ways to fill one page or both with a photo. */
+  fill: { label: string; apply: () => void }[];
+  onChange: (elements: PageElement[]) => void;
   /** Words are being typed here, or no more. */
   onTyping: (typing: boolean) => void;
-  onChange: (element: PageElement) => void;
   onFrame: (frame: Partial<Frame>) => void;
-  /** Buttons for filling one page or both; empty when not a photo. */
-  onFill: { label: string; apply: () => void }[];
+  onSwap?: () => void;
+  onCrop: () => void;
+  onAlign: (edge: Edge) => void;
+  onLayer: (to: Layer) => void;
+  onCopy: () => void;
+  onGroup: () => void;
+  onLock: (locked: boolean) => void;
   onRemove: () => void;
-  onLayer: (direction: 1 | -1) => void;
 }) {
-  const setText = (patch: Partial<TextElement>) =>
-    element.type === "text" && onChange(withText(element, patch));
-  const view = element.type === "image" && asset ? viewFromCrop(asset, element, element.crop) : null;
-  const setView = (patch: Partial<CropView>) =>
-    element.type === "image" && asset && view &&
-    onChange({ ...element, crop: cropFromView(asset, element, { ...view, ...patch }) });
-
+  const element = elements.length === 1 ? elements[0] : null;
+  if (elements.every((el) => el.locked)) {
+    return (
+      <section aria-label="선택한 항목" className="space-y-3">
+        <p className="break-keep text-muted-foreground">잠겨 있어서 움직이거나 바뀌지 않아요.</p>
+        <Act onClick={() => onLock(false)}>잠금 풀기</Act>
+      </section>
+    );
+  }
+  const opacity = elements[0].opacity ?? 1;
+  const grouped = elements.length > 1 && !!elements[0].groupId && elements.every((el) => el.groupId === elements[0].groupId);
+  const change = (next: PageElement) => onChange([next]);
   return (
-    <section aria-label="선택한 항목" className="space-y-3">
-      {element.type === "text" && (
-        <>
-          <label className="block">
-            내용
-            <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onFocus={() => onTyping(true)} onBlur={() => document.hasFocus() && onTyping(false)} onChange={(e) => setText({ text: e.target.value })} />
-          </label>
-          <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => setText({ sizePt })} />
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={element.fontId === "pretendard-bold"} onChange={(e) => setText({ fontId: e.target.checked ? "pretendard-bold" : "pretendard-regular" })} />
-              굵게
-            </label>
-            <label className="flex items-center gap-2">
-              정렬
-              <select className="h-11 rounded-[10px] border bg-card px-2" value={element.align} onChange={(e) => setText({ align: e.target.value as TextElement["align"] })}>
-                <option value="left">왼쪽</option>
-                <option value="center">가운데</option>
-                <option value="right">오른쪽</option>
-              </select>
-            </label>
-          </div>
-        </>
+    <section aria-label="선택한 항목" className="space-y-4">
+      {elements.length > 1 && <p className="font-bold">{elements.length}개를 골랐어요</p>}
+      {element?.type === "text" && <TextSettings element={element} onChange={change} onTyping={onTyping} />}
+      {element?.type === "image" && <PhotoSettings element={element} asset={asset} fill={fill} onChange={change} onSwap={onSwap} onCrop={onCrop} />}
+      {element?.type === "stroke" && (
+        <Part title="손글씨">
+          <Colour label="색" value={element.color} onChange={(color) => change({ ...element, color })} />
+          <Range label={`굵기 ${Math.round(element.widthMm * 10) / 10}mm`} min={0.3} max={5} step={0.1} value={element.widthMm} onChange={(widthMm) => change({ ...element, widthMm })} />
+        </Part>
       )}
-      {element.type !== "image" && (
-        <label className="flex items-center gap-3">
-          색
-          <input type="color" className="h-11 w-16" value={element.color} onChange={(e) => onChange({ ...element, color: e.target.value })} />
-        </label>
-      )}
-      {view && (
-        <>
-          <Range label={`확대 ${view.zoom.toFixed(1)}배`} min={1} max={5} step={0.05} value={view.zoom} onChange={(zoom) => setView({ zoom })} />
-          <Range label="사진 가로 위치" min={0} max={1} step={0.01} value={view.panX} onChange={(panX) => setView({ panX })} />
-          <Range label="사진 세로 위치" min={0} max={1} step={0.01} value={view.panY} onChange={(panY) => setView({ panY })} />
-          <div className="flex flex-wrap gap-2">
-            {onFill.map(({ label, apply }) => <Button key={label} className="h-11" variant="outline" onClick={apply}>{label}</Button>)}
-          </div>
-        </>
-      )}
-      <Range label={`회전 ${element.rotation}°`} min={-180} max={180} step={1} value={element.rotation} onChange={(rotation) => onFrame({ rotation })} />
-      <div className="flex flex-wrap gap-2">
-        <Button className="h-11" variant="outline" onClick={() => onLayer(1)}>맨 앞으로</Button>
-        <Button className="h-11" variant="outline" onClick={() => onLayer(-1)}>맨 뒤로</Button>
-        <Button className="h-11" variant="destructive" onClick={onRemove}>삭제</Button>
+      <Part title="모양과 자리">
+        <Range label={`투명도 ${100 - percent(opacity)}%`} min={0} max={90} step={5} value={100 - percent(opacity)} onChange={(clear) => onChange(elements.map((el) => ({ ...el, opacity: (100 - clear) / 100 })))} />
+        {element && <Range label={`회전 ${element.rotation}°`} min={-180} max={180} step={1} value={element.rotation > 180 ? element.rotation - 360 : element.rotation < -180 ? element.rotation + 360 : element.rotation} onChange={(rotation) => onFrame({ rotation })} />}
+        <div role="group" aria-label={element ? "쪽에 맞추기" : "서로 맞추기"} className="-mx-1 flex justify-between">
+          {ALIGN.map(([edge, label, icon]) => <Icon key={edge} label={label} onClick={() => onAlign(edge)}>{icon}</Icon>)}
+        </div>
+        <div role="group" aria-label="겹치는 순서" className="grid grid-cols-2 gap-2">
+          {LAYERS.map(([to, label]) => <Act key={to} onClick={() => onLayer(to)}>{label}</Act>)}
+        </div>
+      </Part>
+      <div className="flex flex-wrap gap-2 border-t pt-4">
+        {elements.length > 1 && <Act onClick={onGroup}>{grouped ? "묶음 풀기" : "묶기"}</Act>}
+        <Act onClick={onCopy}>복제</Act>
+        <Act onClick={() => onLock(true)}>잠그기</Act>
+        <Act danger onClick={onRemove}>삭제</Act>
       </div>
     </section>
   );

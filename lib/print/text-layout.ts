@@ -32,10 +32,14 @@ const segmenter = new Intl.Segmenter("ko", { granularity: "grapheme" });
 const graphemes = (text: string) => Array.from(segmenter.segment(text), (s) => s.segment);
 
 /** Plain sum of advances: both renderers must disable kerning and ligatures. */
-export function measureMm(text: string, fontId: FontId, sizePt: number): number {
+export function measureMm(text: string, fontId: FontId, sizePt: number, letterSpacing = 0): number {
   let units = 0;
-  for (const char of text) units += glyphAdvance(fontId, char.codePointAt(0)!) ?? 0;
-  return ptToMm((units / fontMetrics[fontId].unitsPerEm) * sizePt);
+  let letters = 0;
+  for (const char of text) {
+    units += glyphAdvance(fontId, char.codePointAt(0)!) ?? 0;
+    letters++;
+  }
+  return ptToMm((units / fontMetrics[fontId].unitsPerEm + Math.max(0, letters - 1) * letterSpacing) * sizePt);
 }
 
 export type TextLine = {
@@ -89,10 +93,10 @@ function wrapParagraph(paragraph: string, fits: (text: string) => boolean): stri
 export function layoutText(
   element: Pick<
     TextElement,
-    "text" | "fontId" | "sizePt" | "lineHeight" | "align" | "w" | "h"
+    "text" | "fontId" | "sizePt" | "lineHeight" | "align" | "w" | "h" | "letterSpacing"
   >,
 ): TextLayout {
-  const { fontId, sizePt, align, w, h } = element;
+  const { fontId, sizePt, align, w, h, letterSpacing = 0 } = element;
   const metrics = fontMetrics[fontId];
   // NFC joins Korean jamo typed or pasted from macOS file names.
   const text = element.text.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, "    ");
@@ -105,7 +109,7 @@ export function layoutText(
     }
   }
 
-  const fits = (value: string) => measureMm(value, fontId, sizePt) <= w + EPSILON;
+  const fits = (value: string) => measureMm(value, fontId, sizePt, letterSpacing) <= w + EPSILON;
   const lineHeightMm = ptToMm(sizePt * element.lineHeight);
   const unitMm = ptToMm(sizePt) / metrics.unitsPerEm;
   // Same half-leading model as CSS: glyph box centred in the line box.
@@ -117,7 +121,7 @@ export function layoutText(
     .split("\n")
     .flatMap((paragraph) => wrapParagraph(paragraph, fits))
     .map((value, index) => {
-      const width = measureMm(value, fontId, sizePt);
+      const width = measureMm(value, fontId, sizePt, letterSpacing);
       const slack = w - width;
       return {
         text: value,

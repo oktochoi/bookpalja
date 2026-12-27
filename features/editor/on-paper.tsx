@@ -1,10 +1,11 @@
-import { Bold, ImageUp, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bold, Check, Copy, Crop, Group, ImageUp, ListPlus, LockOpen, Minus, Pencil, Plus, Trash2, Ungroup } from "lucide-react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { SPREAD_WIDTH_MM, bounds, pageOffset } from "@/lib/print/book";
+import { SPREAD_WIDTH_MM, pageOffset } from "@/lib/print/book";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
 import { ptToMm } from "@/lib/print/units";
 import { cn } from "@/lib/utils";
+import { around } from "./arrange";
 
 /** Controls laid over the drawn paper, placed in the same millimetres. */
 const paper = (onlyPage: number | null) => ({
@@ -40,6 +41,7 @@ export function PaperTextEditor({ element, onlyPage, onText, onDone }: Typing & 
     fontFamily: `var(--font-${element.fontId})`,
     fontSize: `${(ptToMm(element.sizePt) / width) * 100}cqw`,
     lineHeight: element.lineHeight,
+    letterSpacing: `${element.letterSpacing ?? 0}em`,
     textAlign: element.align,
     fontKerning: "none",
   };
@@ -74,53 +76,74 @@ export function TextStrip({ element, onText, onDone }: Typing) {
 
 function Tool({ label, pressed, danger, onClick, children }: { label: string; pressed?: boolean; danger?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick} className={cn("flex h-11 min-w-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary [&_svg]:size-[18px]", pressed && "bg-secondary text-primary", danger && "text-destructive")}>
+    <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick} className={cn("flex h-11 min-w-10 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary [&_svg]:size-[18px]", pressed && "bg-secondary text-primary", danger && "text-destructive")}>
       {children}
     </button>
   );
 }
 
-const HALF_BAR_PX = 125;
+const HALF_BAR_PX = 155;
 
-/** What can be done with the selected thing, right next to it. */
-export function SelectionBar({ element, onlyPage, editing, onEdit, onStyle, onSwap, onRemove }: {
-  element: PageElement;
+/** What can be done with the selected things, right next to them. */
+export function SelectionBar({ elements, onlyPage, editing, cropping, several, onEdit, onStyle, onSwap, onCrop, onCopy, onGroup, onSeveral, onUnlock, onRemove }: {
+  elements: PageElement[];
   onlyPage: number | null;
   editing: boolean;
+  cropping: boolean;
+  several: boolean;
   onEdit: () => void;
   onStyle: (patch: Partial<TextElement>) => void;
   onSwap?: () => void;
+  onCrop: () => void;
+  onCopy: () => void;
+  /** Puts them together, or apart when they are one group. */
+  onGroup: () => void;
+  /** Only for fingers, which have no Shift key. */
+  onSeveral?: () => void;
+  onUnlock: () => void;
   onRemove: () => void;
 }) {
   const { left, width } = paper(onlyPage);
-  const box = bounds(element);
+  const box = around(elements);
+  const element = elements.length === 1 ? elements[0] : null;
   const middle = percent((box.left + box.right) / 2 - left, width);
-  const ROOM_MM = 30;
-  const above = box.top > ROOM_MM && { bottom: `calc(${percent(PAGE_HEIGHT_MM - box.top, PAGE_HEIGHT_MM)} + 14px)` };
+  const ROOM_MM = 36;
+  // Above there is the handle for turning.
+  const above = box.top > ROOM_MM && { bottom: `calc(${percent(PAGE_HEIGHT_MM - box.top, PAGE_HEIGHT_MM)} + 52px)` };
   const below = box.bottom < PAGE_HEIGHT_MM - ROOM_MM && { top: `calc(${percent(box.bottom, PAGE_HEIGHT_MM)} + 14px)` };
   // Words often sit right under their photo, so the bar keeps off both.
-  const place: CSSProperties = (element.type === "text" ? below || above : above || below) || { top: 12 };
-  const size = (by: number) => element.type === "text" && onStyle({ sizePt: Math.min(60, Math.max(6, element.sizePt + by)) });
+  const place: CSSProperties = (element?.type === "text" ? below || above : above || below) || { top: 12 };
+  const text = element?.type === "text" ? element : null;
+  const size = (by: number) => text && onStyle({ sizePt: Math.min(60, Math.max(6, text.sizePt + by)) });
+  const grouped = elements.length > 1 && !!elements[0].groupId && elements.every((el) => el.groupId === elements[0].groupId);
   return (
     <div
       role="group"
       aria-label="선택한 것 고치기"
       // Keeps the cursor in the text while its look is changed.
       onMouseDown={(event) => event.preventDefault()}
-      className="absolute z-10 flex -translate-x-1/2 items-center rounded-[12px] border bg-background p-1 shadow-lg"
+      className="absolute z-10 flex w-max -translate-x-1/2 items-center rounded-[12px] border bg-background p-1 shadow-lg"
       style={{ left: `clamp(${HALF_BAR_PX}px, ${middle}, calc(100% - ${HALF_BAR_PX}px))`, ...place }}
     >
-      {element.type === "text" && (
+      {elements.every((el) => el.locked) ? <Tool label="잠금 풀기" onClick={onUnlock}><LockOpen />잠금 풀기</Tool> : cropping ? <Tool label="자르기 끝내기" onClick={onCrop}><Check />완료</Tool> : (
         <>
-          <Tool label={editing ? "글 고치기 끝내기" : "글 고치기"} pressed={editing} onClick={onEdit}><Pencil /></Tool>
-          <Tool label="글자 작게" onClick={() => size(-1)}><Minus /></Tool>
-          <span className="min-w-7 text-center text-xs tabular-nums">{element.sizePt}</span>
-          <Tool label="글자 크게" onClick={() => size(1)}><Plus /></Tool>
-          <Tool label="굵은 글자" pressed={element.fontId === "pretendard-bold"} onClick={() => onStyle({ fontId: element.fontId === "pretendard-bold" ? "pretendard-regular" : "pretendard-bold" })}><Bold /></Tool>
+          {text && (
+            <>
+              <Tool label={editing ? "글 고치기 끝내기" : "글 고치기"} pressed={editing} onClick={onEdit}><Pencil /></Tool>
+              <Tool label="글자 작게" onClick={() => size(-1)}><Minus /></Tool>
+              <span className="min-w-7 text-center text-xs tabular-nums">{text.sizePt}</span>
+              <Tool label="글자 크게" onClick={() => size(1)}><Plus /></Tool>
+              <Tool label="굵은 글자" pressed={text.fontId === "pretendard-bold"} onClick={() => onStyle({ fontId: text.fontId === "pretendard-bold" ? "pretendard-regular" : "pretendard-bold" })}><Bold /></Tool>
+            </>
+          )}
+          {element?.type === "image" && onSwap && <Tool label="사진 바꾸기" onClick={onSwap}><ImageUp />바꾸기</Tool>}
+          {element?.type === "image" && <Tool label="자르기" onClick={onCrop}><Crop />자르기</Tool>}
+          {elements.length > 1 && <Tool label={grouped ? "묶음 풀기" : "묶기"} onClick={onGroup}>{grouped ? <Ungroup /> : <Group />}{grouped ? "풀기" : "묶기"}</Tool>}
+          {!text && <Tool label="복제" onClick={onCopy}><Copy /></Tool>}
+          {onSeveral && !editing && <Tool label="여러 개 고르기" pressed={several} onClick={onSeveral}><ListPlus /></Tool>}
+          <Tool label="지우기" danger onClick={onRemove}><Trash2 /></Tool>
         </>
       )}
-      {element.type === "image" && onSwap && <Tool label="사진 바꾸기" onClick={onSwap}><ImageUp />바꾸기</Tool>}
-      <Tool label="지우기" danger onClick={onRemove}><Trash2 />{element.type !== "text" && "지우기"}</Tool>
     </div>
   );
 }

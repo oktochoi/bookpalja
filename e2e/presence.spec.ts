@@ -148,6 +148,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
     await late.route("**/rpc/book_room", (route) => route.abort());
     await late.goto(friend.url());
     await part(late, "첫눈 온 날").focus();
+    await expect(part(late, "첫눈 온 날")).toHaveAttribute("aria-pressed", "true"); // the page has just opened
     await late.keyboard.press("Enter");
     await expect(visible(late, /이 글을 쓰고 있어요/)).toBeVisible();
     await expect(late.getByLabel("글 내용")).toHaveCount(0);

@@ -1,57 +1,9 @@
 import { readFileSync, rmSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
-import sharp from "sharp";
-import { type BookDocument, bookToPages } from "../lib/print/book";
+import { expect, test } from "@playwright/test";
+import { bookToPages } from "../lib/print/book";
 import type { PageElement } from "../lib/print/page-schema";
 import { measureShift, rasterizePdf } from "./compare";
-
-const DATA = ".poc-data/e2e";
-const saved = () => JSON.parse(readFileSync(`${DATA}/book.json`, "utf8")) as { revision: number; document: BookDocument };
-const canvas = (page: Page) => page.getByTestId("book-canvas");
-const items = (page: Page) => canvas(page).locator("[data-element-id]");
-const setting = (page: Page, label: string | RegExp) => page.getByLabel(label).filter({ visible: true });
-
-async function photo(width: number, height: number) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#dfe6f5"/>
-    <circle cx="${width * 0.3}" cy="${height * 0.45}" r="${height * 0.25}" fill="#3248be"/><rect x="${width * 0.6}" y="${height * 0.2}" width="${width * 0.2}" height="${height * 0.6}" fill="#c0392b"/></svg>`;
-  return sharp(Buffer.from(svg)).jpeg({ quality: 95 }).toBuffer();
-}
-async function open(page: Page) {
-  await page.goto("/lab/book-editor");
-  await expect(canvas(page)).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-}
-async function addPhoto(page: Page, buffer: Buffer) {
-  const count = await items(page).count();
-  await page.getByLabel("사진", { exact: true }).setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
-  await expect(items(page)).toHaveCount(count + 1);
-}
-async function save(page: Page) {
-  await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("저장됨");
-}
-const tool = (page: Page, name: string) => page.getByRole("toolbar").getByRole("button", { name, exact: true }).click();
-/** Adds a text, types in it and stops typing, so that it can be moved. */
-async function addText(page: Page, text = "그때 어떤 일이 있었나요?") {
-  await tool(page, "텍스트");
-  await page.getByLabel("글 내용").fill(text);
-  await page.keyboard.press("Escape");
-  await expect(page.getByLabel("글 내용")).toHaveCount(0);
-}
-/** Drags through points given in millimetres on the open spread. */
-async function drag(page: Page, points: [number, number][]) {
-  const client = await canvas(page).evaluate((svg, all) => {
-    const matrix = (svg as SVGSVGElement).getScreenCTM()!;
-    return all.map(([x, y]) => {
-      const p = new DOMPoint(x, y).matrixTransform(matrix);
-      return [p.x, p.y];
-    });
-  }, points);
-  await page.mouse.move(client[0][0], client[0][1]);
-  await page.mouse.down();
-  for (const [x, y] of client.slice(1)) await page.mouse.move(x, y);
-  await page.mouse.up();
-}
+import { DATA, addPhoto, addText, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 test.beforeEach(() => rmSync(DATA, { recursive: true, force: true }));
 

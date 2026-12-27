@@ -1,7 +1,7 @@
 
 # COEDIT_DESIGN — 실시간 공동 포토북 편집
 
-상태: v2.0. Phase 0~3과 커서까지 로컬 구현 및 테스트 완료(Phase 2부터는 실제 Supabase 확인 전). 남은 것은 Phase 4의 드래그 미리보기와 Phase 5. 결과는 27장
+상태: v2.0. Phase 0~3과 커서까지 로컬 구현 및 테스트 완료(Phase 2부터는 실제 Supabase 확인 전). 드래그 미리보기(Phase 4)도 로컬 구현 및 테스트 완료. 남은 것은 Phase 4의 실기기 확인과 Phase 5. 결과는 27장
 기술 스택: Next.js App Router + Supabase + Supabase Realtime
 
 ## 1. 목표
@@ -866,7 +866,9 @@ OWNER가 참여자를 강퇴하면 다음 기능을 차단한다.
 - Supabase는 한 접속이 30초에 Presence를 5번 넘게 바꾸면 채널을 닫는다. 그래서 Presence는 들어올 때 한 번만 보내고 나머지는 Broadcast로 보낸다. 근거: https://supabase.com/kb/troubleshooting/realtime-client-presence-rate-limit-reached
 - 커서는 두 사람일 때 초당 약 7번 보낸다. 메시지는 받는 사람 수만큼 늘어나므로 사람이 많을수록 줄인다(5명 초당 2번, 10명 2초에 1번). 모두가 동시에 움직여도 계산상 초당 50개 아래로, 무료 한도 100개의 절반이다. 실제 서비스에서 재지 않은 계산값이다.
 
-아직 하지 않은 것: 드래그 중 미리보기(Phase 4), 새로고침해도 남는 미저장 변경(Phase 5), 5명·10명 동시 접속 실측, 실제 휴대폰과 카카오톡 확인. 끊긴 동안 쓴 글은 다시 연결되면 저장되는데, 그사이 잠금이 풀려 친구가 같은 글을 고치고 끝냈다면 나중에 도착한 내 글이 남는다. 접속자 표시는 편집 화면에만 있고 읽는 화면과 책장에는 없다.
+드래그 미리보기(2026-12-28, 로컬 확인): 옮기거나, 크기를 바꾸거나, 돌리거나, 자르는 동안의 모습이 친구 화면에 보인다. 커서와 같은 메시지에 요소 id와 자리·크기만 실어 보내며 저장하지 않는다. 손을 떼면 최종 자리만 DB에 저장된다. 근거와 한계는 DECISIONS.md ADR-021.
+
+아직 하지 않은 것: 새로고침해도 남는 미저장 변경(Phase 5), 5명·10명 동시 접속 실측, 실제 휴대폰과 카카오톡 확인. 끊긴 동안 쓴 글은 다시 연결되면 저장되는데, 그사이 잠금이 풀려 친구가 같은 글을 고치고 끝냈다면 나중에 도착한 내 글이 남는다. 접속자 표시는 편집 화면에만 있고 읽는 화면과 책장에는 없다.
 
 9.4장의 문서 중 저장소에 있는 것은 SECURITY_STORAGE.md와 DATABASE.md뿐이다. 나머지(LEGAL_COMPLIANCE, PRIVACY_POLICY, TERMS_OF_SERVICE, DATA_LIFECYCLE, CONTENT_RIGHTS, ACCESS_CONTROL, CONSENT_DESIGN)는 없으며, 보관 기간과 탈퇴·환불 같은 정책을 사용자와 정한 뒤 쓴다.
 

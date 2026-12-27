@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type BookDocument, evenedOut } from "./book";
-import { type PageElement, imageElementSchema, pageElementSchema, strokeElementSchema, textElementSchema } from "./page-schema";
+import { PART_DEFAULTS, type PageElement, imageElementSchema, pageElementSchema, strokeElementSchema, textElementSchema } from "./page-schema";
 
 /**
  * What one person changed, part by part, so that two people can work on a book
@@ -40,15 +40,20 @@ export function same(a: unknown, b: unknown): boolean {
 }
 
 type Part = Record<string, unknown>;
+const valueOf = (part: Part, name: string) => part[name] ?? PART_DEFAULTS[name];
+const sameValue = (a: object, b: object, name: string) => same(valueOf(a as Part, name), valueOf(b as Part, name));
+/** Whether two parts look the same, however much of it is left unsaid. */
+const samePart = (a?: PageElement, b?: PageElement) =>
+  a === b || (!!a && !!b && Object.keys({ ...a, ...b }).every((name) => sameValue(a, b, name)));
+const sameParts = (a: PageElement[], b?: PageElement[]) => !!b && a.length === b.length && a.every((part, i) => samePart(part, b[i]));
 /** Names of the properties that differ, with those that belong to them. */
 function changed(from: PageElement, to: PageElement): string[] {
-  const [a, b] = [from, to] as unknown as Part[];
-  const names = new Set(Object.keys({ ...a, ...b }).filter((key) => !same(a[key], b[key])));
+  const names = new Set(Object.keys({ ...from, ...to }).filter((name) => !sameValue(from, to, name)));
   for (const group of TOGETHER[to.type]) if (group.some((key) => names.has(key))) group.forEach((key) => names.add(key));
   return [...names];
 }
 const partsOf = (book: BookDocument) => new Map(book.spreads.flatMap((spread) => spread.elements.map((element) => [element.id, { element, spread: spread.id }] as const)));
-const pick = (from: object, names: string[]) => Object.fromEntries(names.map((name) => [name, (from as Part)[name]]));
+const pick = (from: object, names: string[]) => Object.fromEntries(names.map((name) => [name, valueOf(from as Part, name)]));
 
 /** The steps that lead from one version of a book to another. */
 export function stepsBetween(from: BookDocument, to: BookDocument): Step[] {
@@ -107,7 +112,7 @@ export function applySteps(book: BookDocument, steps: Step[], seen?: BookDocumen
       const swap = (next: PageElement) => { holder!.elements = holder!.elements.map((element) => (element.id === key ? next : element)); };
       if (step.do === "remove") {
         if (!holder) continue;
-        if (seen && !same(current, expected)) skipped++;
+        if (seen && !samePart(current, expected)) skipped++;
         else holder.elements = holder.elements.filter((element) => element.id !== key);
       } else if (step.do === "put") {
         const target = spreads.find((spread) => spread.id === step.spread);
@@ -117,7 +122,7 @@ export function applySteps(book: BookDocument, steps: Step[], seen?: BookDocumen
       } else if (!current || current.type !== step.type) skipped++;
       else {
         const names = Object.keys(step.set);
-        const touched = expected ? names.filter((name) => !same((current as unknown as Part)[name], (expected as unknown as Part)[name])) : [];
+        const touched = expected ? names.filter((name) => !sameValue(current, expected, name)) : [];
         for (const name of [...touched]) for (const group of TOGETHER[current.type]) if (group.includes(name)) touched.push(...group);
         const free = names.filter((name) => !touched.includes(name));
         if (free.length < names.length) skipped++;
@@ -134,7 +139,7 @@ export function applySteps(book: BookDocument, steps: Step[], seen?: BookDocumen
       if (at <= 0) continue;
       const { elements } = spreads[at];
       if (step.ifBlank && elements.length) skipped++;
-      else if (seen && !same(elements, seen.spreads.find((spread) => spread.id === step.id)?.elements)) skipped++;
+      else if (seen && !sameParts(elements, seen.spreads.find((spread) => spread.id === step.id)?.elements)) skipped++;
       else spreads.splice(at, 1);
     } else {
       if (at <= 0 || place(step.after) < 0 || step.after === step.id) continue;

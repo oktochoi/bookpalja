@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import type { BookRoom } from "@/lib/supabase/database.types";
+import { movingSchema } from "./moving";
 
 /** What one open editor tells the others. Ids and a position only: no names, no words, no photos. */
 const hereSchema = z.object({
@@ -11,6 +12,8 @@ const hereSchema = z.object({
   typing: z.boolean(),
   /** From the top left corner of the open sheet, 0 to 1, so that it fits every screen. */
   at: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).nullable(),
+  /** What this person is dragging, until it is stored. */
+  moving: movingSchema.optional(),
 });
 type Here = z.infer<typeof hereSchema>;
 export type Peer = Omit<Here, "spread"> & { user: string; name: string; color: string; /** Null until they said so. */ spread: string | null };
@@ -45,8 +48,8 @@ export function useRoom(bookId: string | null, session: string, here: Omit<Here,
   const peers = useMemo(() => Object.entries(present).flatMap(([key, user]): Peer[] => {
     const at = info?.people.findIndex((person) => person.id === user) ?? -1;
     if (key === session || at < 0 || user === info!.me) return [];
-    const { spread = null, part = null, typing = false, at: cursor = null } = said[key] ?? {};
-    return [{ session: key, user, name: info!.people[at].name, color: PEER_COLORS[at % PEER_COLORS.length], spread, part, typing, at: cursor }];
+    const { spread = null, part = null, typing = false, at: cursor = null, moving } = said[key] ?? {};
+    return [{ session: key, user, name: info!.people[at].name, color: PEER_COLORS[at % PEER_COLORS.length], spread, part, typing, at: cursor, moving }];
   }), [present, said, info, session]);
 
   const channel = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
@@ -72,7 +75,8 @@ export function useRoom(bookId: string | null, session: string, here: Omit<Here,
     if (at) timers.current.still = setTimeout(() => { cursor.current = null; setMoves((n) => n + 1); }, STILL_MS);
     if (!timers.current.next) setMoves((n) => n + 1);
   }, []);
-  useEffect(() => tell(), [here.spread, here.part, here.typing, moves, present]);
+  const moving = JSON.stringify(here.moving);
+  useEffect(() => tell(), [here.spread, here.part, here.typing, moving, moves, present]);
 
   const meet = useEffectEvent((sessions: Record<string, string>) => {
     setPresent(sessions);

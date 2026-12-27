@@ -22,6 +22,19 @@ const frame = {
   /** Degrees clockwise around the centre of the frame. */
   rotation: z.number().min(-360).max(360),
   zIndex: z.number().int(),
+  // Later additions; books made before have none of them. See PART_DEFAULTS.
+  /** Stays where and as it is until unlocked. */
+  locked: z.boolean().optional(),
+  /** Parts with the same one are selected and moved together. */
+  groupId: z.string().min(1).max(64).nullable().optional(),
+  opacity: z.number().min(0).max(1).optional(),
+};
+/**
+ * What a missing property means. A value that is taken back is sent as its default,
+ * since a property that is simply gone would not arrive in JSON.
+ */
+export const PART_DEFAULTS: Record<string, unknown> = {
+  locked: false, groupId: null, opacity: 1, borderMm: 0, borderColor: "#ffffff", radiusMm: 0, letterSpacing: 0,
 };
 
 const EPSILON = 1e-6;
@@ -42,6 +55,11 @@ export const imageElementSchema = z.strictObject({
   ...frame,
   assetId: z.uuid(),
   crop: cropSchema,
+  /** Drawn inside the frame, over the edge of the photo. */
+  borderMm: z.number().min(0).max(30).optional(),
+  borderColor: color.optional(),
+  /** Of the corners. */
+  radiusMm: z.number().min(0).max(200).optional(),
 });
 
 export const textElementSchema = z.strictObject({
@@ -56,6 +74,8 @@ export const textElementSchema = z.strictObject({
   lineHeight: z.number().min(0.8).max(4),
   color,
   align: z.enum(["left", "center", "right"]),
+  /** Extra room between letters, as a multiple of sizePt. */
+  letterSpacing: z.number().min(-0.2).max(2).optional(),
 });
 
 export const strokeElementSchema = z.strictObject({
@@ -98,6 +118,13 @@ export type TextElement = z.infer<typeof textElementSchema>;
 export type StrokeElement = z.infer<typeof strokeElementSchema>;
 export type PageElement = ImageElement | TextElement | StrokeElement;
 export type PageDocument = z.infer<typeof pageSchema>;
+
+/** The border and corners of a photo as they fit into its frame. */
+export function photoEdge({ w, h, borderMm = 0, radiusMm = 0, borderColor = "#ffffff" }: ImageElement) {
+  const most = Math.min(w, h) / 2;
+  const border = Math.min(borderMm, most);
+  return { border, radius: Math.min(radiusMm, most), color: borderColor };
+}
 
 /** Paint order: zIndex, then array order for ties. */
 export function paintOrder(elements: PageElement[]): PageElement[] {

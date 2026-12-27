@@ -9,6 +9,7 @@ import {
   type StrokeElement,
   type TextElement,
   paintOrder,
+  photoEdge,
 } from "./page-schema";
 import { strokeToPath } from "./stroke-path";
 import { type FontId, fontMetrics, layoutText } from "./text-layout";
@@ -47,7 +48,17 @@ async function drawImage(
     .toColourspace("srgb")
     .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: "4:4:4" })
     .toBuffer();
-  doc.image(jpeg, 0, 0, { width: mmToPt(element.w), height: mmToPt(element.h) });
+  const [w, h] = [mmToPt(element.w), mmToPt(element.h)];
+  const { border, radius, color } = photoEdge(element);
+  if (radius) doc.save().roundedRect(0, 0, w, h, mmToPt(radius)).clip();
+  doc.image(jpeg, 0, 0, { width: w, height: h });
+  if (radius) doc.restore();
+  if (border) {
+    const [line, inset] = [mmToPt(border), mmToPt(border / 2)];
+    const inner = Math.max(0, mmToPt(radius - border / 2));
+    const box = [inset, inset, w - line, h - line] as const;
+    (inner ? doc.roundedRect(...box, inner) : doc.rect(...box)).lineWidth(line).stroke(color);
+  }
   return imageWarnings(element, size);
 }
 
@@ -60,6 +71,7 @@ function drawText(doc: Doc, element: TextElement): PageWarning[] {
       lineBreak: false,
       baseline: "alphabetic",
       features: PLAIN_TEXT,
+      characterSpacing: (element.letterSpacing ?? 0) * element.sizePt,
     });
   }
   return textWarnings(element, layout);
@@ -116,6 +128,7 @@ export async function renderPagesPdf(
       doc.rotate(element.rotation, {
         origin: [mmToPt(element.w / 2), mmToPt(element.h / 2)],
       });
+      if (element.opacity !== undefined && element.opacity < 1) doc.opacity(element.opacity);
       if (element.type === "image") warnings.push(...(await drawImage(doc, element, loadAsset)));
       else if (element.type === "text") warnings.push(...drawText(doc, element));
       else drawStroke(doc, element);

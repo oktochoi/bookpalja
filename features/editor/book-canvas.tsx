@@ -1,37 +1,72 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import { SPREAD_WIDTH_MM, type Sides, pageOffset } from "@/lib/print/book";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { SPREAD_WIDTH_MM, type Sides, bounds, pageOffset } from "@/lib/print/book";
 import { safeArea } from "@/lib/print/booklet";
-import { type Corner, resizeFrame, roundMm } from "@/lib/print/frame";
+import { type Handle, angleTo, panPhoto, resizeFrame, roundMm, trimPhoto } from "@/lib/print/frame";
 import {
   PAGE_HEIGHT_MM,
   PAGE_WIDTH_MM,
+  type ImageElement,
   type PageElement,
   type StrokeElement,
   paintOrder,
 } from "@/lib/print/page-schema";
+import { type Box, type Lines, around, scaled, snap, snapLines, touches, withGroups } from "./arrange";
 import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame } from "./element-ops";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
-type Drag = { pointerId: number; key: string; start: Point; original: PageElement; corner?: Corner; pressed: { x: number; y: number } | null };
+/** What a press on something does while it lasts. "pan" and "trim" are for cutting a photo to size. */
+type Grip = { do: "move" } | { do: "turn" } | { do: "pan" } | { do: "size" | "scale"; handle: Handle } | { do: "trim"; handle: Handle };
+type Drag = {
+  pointerId: number;
+  key: string;
+  start: Point;
+  /** As they were when it began. */
+  originals: PageElement[];
+  grip: Grip;
+  lines: Lines;
+  /** Until it moves, it is a press: on a text that types, in a selection of several it picks one. */
+  pressed: { x: number; y: number } | null;
+  onPress: (now: number) => void;
+};
 
 const FOLD_SHADE_MM = 12;
 /** Same reach under the finger on every screen size. */
 const ERASER_PX = 6;
 const STILL_PX = 4;
-const CORNERS: Corner[] = [
-  { sx: -1, sy: -1 },
-  { sx: 1, sy: -1 },
-  { sx: 1, sy: 1 },
-  { sx: -1, sy: 1 },
-];
-const KEY_MOVES: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
+const SNAP_PX = 5;
+const TWICE_MS = 400;
+const TURN_AWAY_MM = 11;
+const CORNERS: Handle[] = [{ sx: -1, sy: -1 }, { sx: 1, sy: -1 }, { sx: 1, sy: 1 }, { sx: -1, sy: 1 }];
+const SIDES: Handle[] = [{ sx: 0, sy: -1 }, { sx: 1, sy: 0 }, { sx: 0, sy: 1 }, { sx: -1, sy: 0 }];
+const CURSORS = ["ns-resize", "nesw-resize", "ew-resize", "nwse-resize"];
+/** The arrows of a handle turn with what it belongs to. */
+const cursorOf = ({ sx, sy }: Handle, rotation: number) =>
+  CURSORS[(((Math.round((Math.atan2(sx, -sy) * 180) / Math.PI / 45) + Math.round(rotation / 45)) % 4) + 4) % 4];
+
+/** Same size under the finger, however large the paper is drawn. */
+const Hold = ({ x, y, name, cursor, scale, onPointerDown, children }: { x: number; y: number; name: string; cursor: string; scale: number; onPointerDown: (event: PointerEvent) => void; children: ReactNode }) => (
+  <g data-testid={name} transform={`translate(${x} ${y})`} style={{ touchAction: "none", cursor }} onPointerDown={onPointerDown}>
+    <circle r={6 * scale} fill="transparent" />
+    {children}
+  </g>
+);
+
+const Knob = ({ scale }: { scale: number }) => <circle r={2.2 * scale} fill="#fff" stroke="#3248be" strokeWidth={0.6} />;
+const Handles = ({ box, rotation, scale, handles, onGrab }: { box: Box; rotation: number; scale: number; handles: Handle[]; onGrab: (event: PointerEvent, handle: Handle) => void }) =>
+  handles.map((handle) => {
+    const { sx, sy } = handle;
+    return (
+      <Hold
+        key={`${sx}${sy}`} name={`handle-${sx}-${sy}`} scale={scale} cursor={cursorOf(handle, rotation)}
+        x={box.left + ((sx + 1) / 2) * (box.right - box.left)} y={box.top + ((sy + 1) / 2) * (box.bottom - box.top)}
+        onPointerDown={(event) => onGrab(event, handle)}
+      >
+        {sx && sy ? <Knob scale={scale} /> : <rect x={sx ? -0.9 : -3} y={sx ? -3 : -0.9} width={sx ? 1.8 : 6} height={sx ? 6 : 1.8} rx={0.9} fill="#fff" stroke="#3248be" strokeWidth={0.5} />}
+      </Hold>
+    );
+  });
 
 /** An open booklet you can edit; `onlyPage` zooms in on one side for phones. */
 export function BookCanvas({
@@ -39,11 +74,14 @@ export function BookCanvas({
   onlyPage,
   handleScale,
   elements,
+  shown,
   assets,
   photoUrl,
   tool,
   pen,
-  selectedId,
+  selectedIds,
+  several,
+  croppingId,
   hiddenId,
   scrolls,
   showGuides,
@@ -60,22 +98,28 @@ export function BookCanvas({
   /** Enlarges the resize handles where the paper is drawn small. */
   handleScale: number;
   elements: PageElement[];
+  /** The same, with what others are dragging where it is right now. */
+  shown: PageElement[];
   assets: Assets;
   photoUrl: PhotoUrl;
   tool: Tool;
   pen: Pen;
-  selectedId: string | null;
+  selectedIds: readonly string[];
+  /** Every press adds to the selection or takes from it, for hands without a Shift key. */
+  several: boolean;
+  /** The photo that is being cut to size. */
+  croppingId: string | null;
   /** Being typed on the paper itself, so not drawn here. */
   hiddenId: string | null;
   /** Drawn larger than its place, so a finger moves it both ways. */
   scrolls: boolean;
   showGuides: boolean;
   nextElement: () => { id: string; zIndex: number };
-  onSelect: (id: string | null) => void;
-  /** A text was pressed again, or Enter was used on it. */
+  onSelect: (ids: string[]) => void;
+  /** A text was pressed again, or a photo twice. */
   onEdit: (id: string) => void;
   onPage: (page: number) => void;
-  onReplace: (element: PageElement, key: string) => void;
+  onReplace: (elements: PageElement[], key: string) => void;
   onAdd: (element: PageElement) => void;
   onRemove: (id: string, key?: string) => void;
 }) {
@@ -84,12 +128,20 @@ export function BookCanvas({
   const inkRef = useRef<{ pointerId: number; points: StrokeElement["points"] } | null>(null);
   const eraseRef = useRef<{ pointerId: number; key: string; last: Point } | null>(null);
   const penSeenRef = useRef(false);
+  /** The first half of a double press. Any other press in between, such as on a handle, starts over. */
+  const lastPress = useRef({ id: "", at: 0 });
   const actionRef = useRef(0);
   const [draft, setDraft] = useState<StrokeElement | null>(null);
+  /** Lines that something being dragged holds on to right now. */
+  const [guides, setGuides] = useState<{ x: number | null; y: number | null } | null>(null);
+  const netRef = useRef<{ pointerId: number; start: Point; before: readonly string[] } | null>(null);
+  const [net, setNet] = useState<Box | null>(null);
 
   const viewX = onlyPage === null ? 0 : pageOffset(onlyPage);
   const viewWidth = onlyPage === null ? SPREAD_WIDTH_MM : PAGE_WIDTH_MM;
-  const selected = tool === "select" ? elements.find((el) => el.id === selectedId) : undefined;
+  const chosen = tool === "select" ? elements.filter((el) => selectedIds.includes(el.id)) : [];
+  const single = chosen.length === 1 ? chosen[0] : null;
+  const cropping = single?.type === "image" && single.id === croppingId ? single : null;
 
   const toMm = (event: { clientX: number; clientY: number }): Point => {
     const matrix = svgRef.current!.getScreenCTM()!.inverse();
@@ -98,16 +150,59 @@ export function BookCanvas({
   };
   const capture = (event: PointerEvent) => svgRef.current!.setPointerCapture(event.pointerId);
 
-  function startDrag(event: PointerEvent, element: PageElement, corner?: Corner) {
+  function grip(event: PointerEvent, originals: PageElement[], how: Grip, onPress: Drag["onPress"] = () => {}) {
+    capture(event);
+    const ids = originals.map((el) => el.id);
+    dragRef.current = {
+      pointerId: event.pointerId, key: `drag-${++actionRef.current}`, start: toMm(event), originals, grip: how, onPress,
+      lines: snapLines(elements.filter((el) => !ids.includes(el.id))), pressed: { x: event.clientX, y: event.clientY },
+    };
+  }
+
+  function pressElement(event: PointerEvent, element: PageElement) {
     if (tool !== "select" || event.button !== 0 || dragRef.current) return;
     event.stopPropagation();
-    capture(event);
-    const point = toMm(event);
-    // Handles count too: on a phone they cover most of a small text.
-    dragRef.current = { pointerId: event.pointerId, key: `drag-${++actionRef.current}`, start: point, original: element, corner, pressed: element.type === "text" && element.id === selectedId ? { x: event.clientX, y: event.clientY } : null };
-    onSelect(element.id);
-    pickPage(point);
+    // Typing elsewhere ends here; the focus itself stays off the paper, see onMouseDown.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    pickPage(toMm(event));
+    if (cropping?.id === element.id) return grip(event, [cropping], { do: "pan" });
+    const group = withGroups(elements, [element.id]);
+    if (several || event.shiftKey || event.metaKey || event.ctrlKey) {
+      return onSelect(selectedIds.includes(element.id) ? selectedIds.filter((id) => !group.includes(id)) : [...new Set([...selectedIds, ...group])]);
+    }
+    const again = selectedIds.includes(element.id);
+    const ids = again ? selectedIds : group;
+    if (!again) onSelect(group);
+    // What is locked stays, also when its neighbours in a selection move.
+    const free = elements.filter((el) => ids.includes(el.id) && !el.locked);
+    if (free.length) grip(event, free, { do: "move" }, (now) => pressAgain(element, again, group, now));
   }
+  function pressAgain(element: PageElement, again: boolean, group: string[], now: number) {
+    // Counted here: a captured pointer sends its double click to the paper, not to what was pressed.
+    const { id, at } = lastPress.current;
+    lastPress.current = { id: element.id, at: now };
+    const twice = id === element.id && now - at < TWICE_MS;
+    const opens = again && selectedIds.length <= group.length && single?.type === "text";
+    // A press that did something is not also the first half of the next pair.
+    if (twice || opens) lastPress.current = { id: "", at: 0 };
+    if (twice) pressTwice(element);
+    else if (opens) onEdit(element.id);
+    else if (again && selectedIds.length > group.length) onSelect(group);
+  }
+  function pressTwice(element: PageElement) {
+    if (element.locked) return;
+    // Out of a group, to the one thing itself.
+    if (selectedIds.length !== 1) onSelect([element.id]);
+    if (element.type === "image" || element.type === "text") onEdit(element.id);
+  }
+  const startHandle = (event: PointerEvent, how: Grip) => {
+    if (event.button !== 0 || dragRef.current) return;
+    event.stopPropagation();
+    lastPress.current = { id: "", at: 0 };
+    const [first] = chosen;
+    // On a phone handles cover most of a small text, so a press on one still types.
+    grip(event, chosen, how, () => single?.type === "text" && onEdit(first.id));
+  };
 
   function pickPage(point: Point) {
     const page = spread[point.x < PAGE_WIDTH_MM ? 0 : 1];
@@ -118,7 +213,18 @@ export function BookCanvas({
     if (event.button !== 0) return;
     if (event.pointerType === "pen") penSeenRef.current = true;
     pickPage(toMm(event));
-    if (tool === "select") return onSelect(null);
+    lastPress.current = { id: "", at: 0 };
+    if (tool === "select") {
+      if (cropping) return onSelect([cropping.id]);
+      const adds = event.shiftKey || several;
+      if (!adds) onSelect([]);
+      // A finger scrolls the page here; a mouse or pen draws a net around things.
+      if (event.pointerType !== "touch") {
+        capture(event);
+        netRef.current = { pointerId: event.pointerId, start: toMm(event), before: adds ? selectedIds : [] };
+      }
+      return;
+    }
     // Once a stylus is used, treat touches as a resting palm.
     if (inkRef.current || eraseRef.current || (penSeenRef.current && event.pointerType === "touch")) return;
     capture(event);
@@ -135,7 +241,7 @@ export function BookCanvas({
     const point = toMm(event);
     const radius = ERASER_PX / svgRef.current!.getScreenCTM()!.a;
     for (const element of elements) {
-      if (element.type === "stroke" && touchesStroke(element, eraser.last, point, radius)) {
+      if (element.type === "stroke" && !element.locked && touchesStroke(element, eraser.last, point, radius)) {
         onRemove(element.id, eraser.key);
       }
     }
@@ -159,26 +265,71 @@ export function BookCanvas({
   function onPointerMove(event: PointerEvent) {
     if (inkRef.current?.pointerId === event.pointerId) return addInk(event);
     if (eraseRef.current?.pointerId === event.pointerId) return erase(event);
+    if (netRef.current?.pointerId === event.pointerId) {
+      const { start, before } = netRef.current;
+      const to = toMm(event);
+      const box = { left: Math.min(start.x, to.x), right: Math.max(start.x, to.x), top: Math.min(start.y, to.y), bottom: Math.max(start.y, to.y) };
+      setNet(box);
+      const caught = elements.filter((el) => !el.locked && touches(box, bounds(el))).map((el) => el.id);
+      const next = withGroups(elements, [...before, ...caught]);
+      if (next.join() !== selectedIds.join()) onSelect(next);
+      return;
+    }
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
     // A finger never stays perfectly still; small wobbles are not a move.
     if (drag.pressed && Math.hypot(event.clientX - drag.pressed.x, event.clientY - drag.pressed.y) < STILL_PX) return;
     drag.pressed = null;
+    onReplace(pulled(event, drag), drag.key);
+  }
+
+  function pulled(event: PointerEvent, { start, originals, grip: how, lines }: Drag): PageElement[] {
     const point = toMm(event);
-    const dx = point.x - drag.start.x;
-    const dy = point.y - drag.start.y;
-    const { original, corner } = drag;
-    const frame = corner
-      ? resizeFrame(original, corner, dx, dy)
-      : { x: roundMm(original.x + dx), y: roundMm(original.y + dy) };
-    onReplace(withFrame(original, frame, assets), drag.key);
+    let dx = point.x - start.x;
+    let dy = point.y - start.y;
+    const [first] = originals;
+    if (how.do === "turn") return [{ ...first, rotation: angleTo(first, point, event.shiftKey) }];
+    if (how.do === "pan" || how.do === "trim") {
+      const photo = first as ImageElement;
+      return [how.do === "pan" ? panPhoto(photo, dx, dy) : trimPhoto(photo, how.handle, dx, dy)];
+    }
+    // Alt lets go of the lines.
+    const reach = event.altKey ? 0 : SNAP_PX / svgRef.current!.getScreenCTM()!.a;
+    const box = around(originals);
+    if (how.do === "move") {
+      const x = snap([box.left + dx, (box.left + box.right) / 2 + dx, box.right + dx], lines.x, reach);
+      const y = snap([box.top + dy, (box.top + box.bottom) / 2 + dy, box.bottom + dy], lines.y, reach);
+      setGuides({ x: x.line, y: y.line });
+      [dx, dy] = [dx + x.by, dy + y.by];
+      return originals.map((el) => ({ ...el, x: roundMm(el.x + dx), y: roundMm(el.y + dy) }));
+    }
+    const { sx, sy } = how.handle;
+    if (how.do === "scale") {
+      const [w, h] = [box.right - box.left, box.bottom - box.top];
+      const by = 1 + (sx * dx * w + sy * dy * h) / (w * w + h * h);
+      return scaled(originals, by, { x: sx > 0 ? box.left : box.right, y: sy > 0 ? box.top : box.bottom });
+    }
+    // Photos and ink keep their shape at the corners; a side, or Shift, changes it.
+    const keepShape = first.type !== "text" && !event.shiftKey;
+    if (first.rotation % 360 === 0 && !(keepShape && sx && sy)) {
+      const x = sx ? snap([(sx > 0 ? box.right : box.left) + dx], lines.x, reach) : { by: 0, line: null };
+      const y = sy ? snap([(sy > 0 ? box.bottom : box.top) + dy], lines.y, reach) : { by: 0, line: null };
+      setGuides({ x: x.line, y: y.line });
+      [dx, dy] = [dx + x.by, dy + y.by];
+    }
+    return [withFrame(first, resizeFrame(first, how.handle, dx, dy, keepShape), assets)];
   }
 
   function onPointerEnd(event: PointerEvent) {
     const drag = dragRef.current;
     if (drag?.pointerId === event.pointerId) {
       dragRef.current = null;
-      if (drag.pressed && event.type === "pointerup") onEdit(drag.original.id);
+      setGuides(null);
+      if (drag.pressed && event.type === "pointerup") drag.onPress(event.timeStamp);
+    }
+    if (netRef.current?.pointerId === event.pointerId) {
+      netRef.current = null;
+      setNet(null);
     }
     if (eraseRef.current?.pointerId === event.pointerId) eraseRef.current = null;
     const ink = inkRef.current;
@@ -189,25 +340,11 @@ export function BookCanvas({
     setDraft(null);
   }
 
-  function onElementKey(event: KeyboardEvent, element: PageElement) {
-    const move = KEY_MOVES[event.key];
-    if (move) {
-      event.preventDefault();
-      const step = event.shiftKey ? 5 : 1;
-      onReplace(
-        { ...element, x: roundMm(element.x + move[0] * step), y: roundMm(element.y + move[1] * step) },
-        `keys-${element.id}`,
-      );
-    } else if (event.key === "Enter" && element.type === "text") {
-      event.preventDefault();
-      onEdit(element.id);
-    } else if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      onRemove(element.id);
-    }
-  }
-
   const drawing = tool !== "select";
+  const frame = chosen.length > 1 ? around(chosen) : null;
+  const free = chosen.every((el) => !el.locked);
+  /** Sides are for things with a shape of their own to change, and with room for more handles. */
+  const sides = single && (cropping || single.type !== "stroke") ? SIDES.filter(({ sx }) => (sx ? single.h : single.w) > 24 * handleScale) : [];
   return (
     <svg
       ref={svgRef}
@@ -235,20 +372,21 @@ export function BookCanvas({
       </defs>
       <g clipPath="url(#book-paper)">
         <rect width={SPREAD_WIDTH_MM} height={PAGE_HEIGHT_MM} fill="#fff" />
-        {paintOrder(elements).map((element) => (
+        {paintOrder(shown).map((element) => (
           <g
             key={element.id}
             data-element-id={element.id}
             data-element-type={element.type}
             role="button"
-            tabIndex={0}
-            aria-label={`${KIND_LABEL[element.type]} ${element.type === "text" ? element.text.slice(0, 20) : ""}`.trim()}
-            aria-pressed={element.id === selectedId}
+            tabIndex={drawing ? -1 : 0}
+            aria-label={`${KIND_LABEL[element.type]} ${element.type === "text" ? element.text.slice(0, 20) : ""}`.trim() + (element.locked ? ", 잠김" : "")}
+            aria-pressed={selectedIds.includes(element.id)}
             transform={elementTransform(element)}
-            style={{ touchAction: "none", outline: "none", cursor: drawing ? "crosshair" : element.type === "text" && element.id === selectedId ? "text" : "move" }}
-            onPointerDown={(event) => startDrag(event, element)}
-            onFocus={() => !drawing && onSelect(element.id)}
-            onKeyDown={(event) => onElementKey(event, element)}
+            style={{ touchAction: "none", outline: "none", cursor: drawing ? "crosshair" : element.locked ? "default" : element.type === "text" && element.id === single?.id ? "text" : "move" }}
+            onPointerDown={(event) => pressElement(event, element)}
+            // Pressing does not focus it: the focus would select it alone. The editor takes the keys either way.
+            onMouseDown={(event) => !drawing && event.preventDefault()}
+            onFocus={() => !drawing && !selectedIds.includes(element.id) && onSelect(withGroups(elements, [element.id]))}
           >
             <rect width={element.w} height={element.h} fill="none" pointerEvents={element.type === "stroke" ? "none" : "all"} />
             {element.id !== hiddenId && <ElementView element={element} photoUrl={photoUrl} />}
@@ -271,25 +409,40 @@ export function BookCanvas({
           return <rect key={page} data-book-shade x={pageOffset(page) + x} y={y} width={w} height={h} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" pointerEvents="none" />;
         })}
       </g>
-      {selected && (
-        <g transform={elementTransform(selected)}>
-          <rect width={selected.w} height={selected.h} fill="none" stroke="#3248be" strokeWidth={0.6} pointerEvents="none" />
-          {CORNERS.map((corner) => (
-            <g
-              key={`${corner.sx}${corner.sy}`}
-              data-testid={`handle-${corner.sx}-${corner.sy}`}
-              transform={`translate(${corner.sx < 0 ? 0 : selected.w} ${corner.sy < 0 ? 0 : selected.h})`}
-              style={{ touchAction: "none", cursor: corner.sx === corner.sy ? "nwse-resize" : "nesw-resize" }}
-              onPointerDown={(event) => startDrag(event, selected, corner)}
-              // Keep keyboard focus on the element so arrow keys still move it.
-              onMouseDown={(event) => event.preventDefault()}
-            >
-              <circle r={6 * handleScale} fill="transparent" />
-              <circle r={2.2 * handleScale} fill="#fff" stroke="#3248be" strokeWidth={0.6} />
-            </g>
-          ))}
+      {cropping && (
+        // All of the photo, with what is cut away shining through.
+        <g transform={elementTransform(cropping)} data-testid="crop" onPointerDown={(event) => pressElement(event, cropping)} style={{ touchAction: "none", cursor: "move" }}>
+          <image href={photoUrl(cropping.assetId)} preserveAspectRatio="none" opacity={0.35}
+            x={(-cropping.crop.x * cropping.w) / cropping.crop.w} y={(-cropping.crop.y * cropping.h) / cropping.crop.h}
+            width={cropping.w / cropping.crop.w} height={cropping.h / cropping.crop.h} />
+          <ElementView element={cropping} photoUrl={photoUrl} />
+          <path d={[1 / 3, 2 / 3].map((part) => `M${part * cropping.w} 0V${cropping.h}M0 ${part * cropping.h}H${cropping.w}`).join("")} stroke="#fff" strokeWidth={0.3} />
         </g>
       )}
+      {single && (
+        <g transform={elementTransform(single)}>
+          <rect width={single.w} height={single.h} fill="none" stroke="#3248be" strokeWidth={cropping ? 1 : 0.6} strokeDasharray={single.locked ? "2 1.5" : undefined} pointerEvents="none" />
+          {!single.locked && <Handles box={{ left: 0, right: single.w, top: 0, bottom: single.h }} rotation={single.rotation} scale={handleScale} handles={[...sides, ...CORNERS]} onGrab={(event, handle) => startHandle(event, { do: cropping ? "trim" : "size", handle })} />}
+          {!single.locked && !cropping && (
+            <Hold name="handle-turn" scale={handleScale} cursor="grab" x={single.w / 2} y={-TURN_AWAY_MM * handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })}>
+              <path d={`M0 ${2 * handleScale}V${TURN_AWAY_MM * handleScale}`} stroke="#3248be" strokeWidth={0.4} />
+              <Knob scale={handleScale} />
+              <path transform={`scale(${handleScale})`} d="M1 -0.6A1.2 1.2 0 1 0 1.2 0.3M1.2 -1.3V-0.4H0.3" fill="none" stroke="#3248be" strokeWidth={0.35} />
+            </Hold>
+          )}
+        </g>
+      )}
+      {frame && (
+        <g>
+          {chosen.map((el) => <rect key={el.id} transform={elementTransform(el)} width={el.w} height={el.h} fill="none" stroke="#3248be" strokeWidth={0.35} pointerEvents="none" />)}
+          <rect x={frame.left} y={frame.top} width={frame.right - frame.left} height={frame.bottom - frame.top} fill="none" stroke="#3248be" strokeWidth={0.6} strokeDasharray="2.5 1.5" pointerEvents="none" />
+          {free && <Handles box={frame} rotation={0} scale={handleScale} handles={CORNERS} onGrab={(event, handle) => startHandle(event, { do: "scale", handle })} />}
+        </g>
+      )}
+      {guides && (
+        <path data-testid="guides" d={`${guides.x === null ? "" : `M${guides.x} 0V${PAGE_HEIGHT_MM}`}${guides.y === null ? "" : `M0 ${guides.y}H${SPREAD_WIDTH_MM}`}`} stroke="#d6336c" strokeWidth={0.4} pointerEvents="none" />
+      )}
+      {net && <rect x={net.left} y={net.top} width={net.right - net.left} height={net.bottom - net.top} fill="#3248be" fillOpacity={0.08} stroke="#3248be" strokeWidth={0.3} pointerEvents="none" />}
     </svg>
   );
 }

@@ -13,6 +13,7 @@ import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
 import { type PageLayout, photoFrames } from "@/lib/print/page-layouts";
 import { cn } from "@/lib/utils";
+import { align, copies, restack } from "./arrange";
 import { AlbumPicker, type AlbumWords } from "./album-picker";
 import { BookCanvas } from "./book-canvas";
 import { BookPreview } from "./book-preview";
@@ -28,6 +29,7 @@ import { PeerAvatars, PeerMarks } from "./peers";
 import { PrintCheck, bookWarnings } from "./print-check";
 import { SpreadStrip, pageName, spreadName } from "./spread-strip";
 import { useBookHistory } from "./use-book-history";
+import { movingOf, withMoving } from "./moving";
 import { useRoom } from "./use-room";
 import { useTextHold } from "./use-text-hold";
 import { useSharedBook } from "./use-shared-book";
@@ -45,6 +47,8 @@ const PDF_ERRORS: Record<string, string> = {
   "missing-asset": "사진 파일을 찾을 수 없어요. 사진을 지우고 다시 올려 주세요.",
 };
 const ROOMY = "(min-width: 1024px)";
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const MOVED_MS = 1500;
 const ZOOMS = [1, 1.25, 1.5, 2, 3];
 /** Enough room to type on the paper, and no on-screen keyboard covering it. */
 const TYPE_ON_PAPER = "(min-width: 768px) and (pointer: fine)";
@@ -79,7 +83,12 @@ export function BookEditor({
   const [title, setTitle] = useState(album?.title ?? "우리 책 만들기");
   const [assets, setAssets] = useState(initialAssets);
   const [page, setPage] = useState(3);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  /** Presses add to the selection. */
+  const [several, setSeveral] = useState(false);
+  const [croppingId, setCroppingId] = useState<string | null>(null);
+  /** What is being dragged here, or was and is not stored yet: others see it meanwhile. */
+  const [movingIds, setMovingIds] = useState<readonly string[]>([]);
   const [tool, setTool] = useState<Tool>("select");
   const [pen, setPen] = useState<{ color: string; widthMm: number }>({ color: PEN_COLORS[1][0], widthMm: 0.8 });
   const [showGuides, setShowGuides] = useState(false);
@@ -125,6 +134,7 @@ export function BookEditor({
   const wide = useMedia(WIDE);
   const typeOnPaper = useMedia(TYPE_ON_PAPER);
   const roomy = useMedia(ROOMY);
+  const fingers = useMedia("(pointer: coarse)");
   const scale = wide ? zoom : 1;
   const zoomBy = (by: 1 | -1) => setScale(ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.findIndex((step) => step >= zoom) + by))]);
   const onWheel = useEffectEvent((event: WheelEvent) => {
@@ -178,11 +188,23 @@ export function BookEditor({
   const { elements } = book.spreads[index];
   // Phones start with the whole sheet and can zoom in on one half to write.
   const onlyPage = zoomed && !wide ? current : null;
-  const selected = elements.find((el) => el.id === selectedId) ?? null;
+  const chosen = elements.filter((el) => selectedIds.includes(el.id));
+  const chosenIds = chosen.map((el) => el.id);
+  /** The one thing that is selected, when it is just one. */
+  const selected = chosen.length === 1 ? chosen[0] : null;
+  const cropping = tool === "select" && selected?.type === "image" && !selected.locked && selected.id === croppingId;
   const editing = tool === "select" && selected?.type === "text" && selected.id === editingId ? selected : null;
   const dirty = book !== stored;
   const typingIn = editing?.id ?? (panelId !== null && selected?.id === panelId ? panelId : null);
-  const room = useRoom(shared.gone ? null : (bookId ?? null), session, { spread: book.spreads[index].id, part: selected?.id ?? null, typing: !!typingIn });
+  const room = useRoom(shared.gone ? null : (bookId ?? null), session, { spread: book.spreads[index].id, part: chosenIds[0] ?? null, typing: !!typingIn, moving: movingIds.length ? movingOf(elements.filter((el) => movingIds.includes(el.id))) : undefined });
+  const peersHere = room.peers.filter((peer) => peer.spread === book.spreads[index].id);
+  const live = withMoving(elements, peersHere.flatMap((peer) => peer.moving ?? []).filter(({ id }) => !movingIds.includes(id)), assets);
+  // Others need a moment to fetch what was stored; without it things would jump back and forth.
+  useEffect(() => {
+    if (dirty || !movingIds.length) return;
+    const timer = setTimeout(() => setMovingIds([]), MOVED_MS);
+    return () => clearTimeout(timer);
+  }, [dirty, movingIds]);
   useTextHold({
     bookId: shared.gone ? null : (bookId ?? null), session, part: typingIn,
     onHeld: shared.hear,
@@ -212,27 +234,59 @@ export function BookEditor({
 
   const setElements = (update: (elements: PageElement[]) => PageElement[], key?: string) =>
     change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { ...s, elements: update(s.elements) } : s)) }), key);
-  const replace = (next: PageElement, key: string) =>
-    !isTaken(next.id) && setElements((all) => all.map((el) => (el.id === next.id ? next : el)), key);
-  const remove = (id: string, key?: string) => {
-    if (isTaken(id)) return;
-    setElements((all) => (all.some((el) => el.id === id) ? all.filter((el) => el.id !== id) : all), key);
-    if (id === selectedId) setSelectedId(null);
-    if (id === editingId) setEditingId(null);
+  /** Changes parts, unless somebody is typing in one of them. */
+  const replaceAll = (next: PageElement[], key?: string) => {
+    if (!next.length || next.some((el) => isTaken(el.id))) return;
+    const byId = new Map(next.map((el) => [el.id, el]));
+    setElements((all) => all.map((el) => byId.get(el.id) ?? el), key);
   };
+  const replace = (next: PageElement, key: string) => replaceAll([next], key);
+  const removeAll = (ids: readonly string[], key?: string) => {
+    const gone = elements.filter((el) => ids.includes(el.id) && !el.locked).map((el) => el.id);
+    if (!gone.length || gone.some(isTaken)) return;
+    setElements((all) => all.filter((el) => !gone.includes(el.id)), key);
+    setSelectedIds((now) => now.filter((id) => !gone.includes(id)));
+    if (editingId && gone.includes(editingId)) setEditingId(null);
+  };
+  const remove = (id: string, key?: string) => removeAll([id], key);
   /** An empty text would be invisible, so it does not stay behind. */
   const endEditing = () => {
     if (editing && !editing.text.trim()) remove(editing.id);
     setEditingId(null);
   };
-  const select = (id: string | null) => {
+  const selectAll = (ids: readonly string[]) => {
+    const id = ids.length === 1 ? ids[0] : null;
     if (id !== editingId) endEditing();
     if (id !== panelId) setPanelId(null);
-    setSelectedId(id);
+    if (id !== croppingId) setCroppingId(null);
+    if (!ids.length) setSeveral(false);
+    setSelectedIds(ids);
   };
+  const select = (id: string | null) => selectAll(id ? [id] : []);
   const startEditing = (id: string) => {
+    const element = elements.find((el) => el.id === id);
+    if (!element || element.locked) return;
     select(id);
-    if (!isTaken(id)) setEditingId(id);
+    if (element.type === "image") setCroppingId(id);
+    else if (element.type === "text" && !isTaken(id)) setEditingId(id);
+  };
+  const copy = () => {
+    if (!chosen.length) return;
+    endEditing();
+    const added = copies(chosen, elements, newId);
+    setElements((all) => [...all, ...added]);
+    setSelectedIds(added.map((el) => el.id));
+  };
+  const group = () => {
+    const [{ groupId }] = chosen;
+    const together = !!groupId && chosen.every((el) => el.groupId === groupId);
+    const name = newId();
+    replaceAll(chosen.map((el) => ({ ...el, groupId: together ? null : name })));
+  };
+  const lock = (locked: boolean) => {
+    endEditing();
+    setCroppingId(null);
+    replaceAll(chosen.map((el) => ({ ...el, locked })));
   };
   const nextElement = (after = 0) => ({ id: newId(), zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 + after });
   const addAndSelect = (added: PageElement) => {
@@ -242,7 +296,7 @@ export function BookEditor({
     const element = { ...added, x, y };
     endEditing();
     setElements((all) => [...all, element]);
-    setSelectedId(element.id);
+    setSelectedIds([element.id]);
     setTool("select");
     return element.id;
   };
@@ -343,7 +397,7 @@ export function BookEditor({
       type: "image", ...nextElement(i), ...frame, x: roundMm(frame.x + pageOffset(onto)), assetId: photos[i].id, crop: coverCrop(photos[i], frame),
     }));
     setElements((all) => [...all, ...added]);
-    setSelectedId(null);
+    setSelectedIds([]);
     setTool("select");
   }
   function shiftSpread(from: number, to: number) {
@@ -356,7 +410,7 @@ export function BookEditor({
     const names = new Map(elements.map((el) => [el.id, newId()]));
     const ids = { spread: newId(), blank: newId(), element: (id: string) => names.get(id)! };
     change((b) => copySpread(b, index, ids));
-    setSelectedId(null);
+    setSelectedIds([]);
     setPage((index + 1) * 2 + (current % 2));
   }
   function dropSpread() {
@@ -374,13 +428,35 @@ export function BookEditor({
   const onKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
     const target = event.target as HTMLElement;
     if (event.defaultPrevented || picking || previewing || target.closest("input, textarea, select, dialog")) return;
-    if ((event.key === "Delete" || event.key === "Backspace") && selected) {
+    const command = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    const arrow = ARROWS[event.key];
+    if (arrow && !command && chosen.length) {
       event.preventDefault();
-      remove(selected.id);
+      const step = event.shiftKey ? 5 : 1;
+      replaceAll(chosen.filter((el) => !el.locked).map((el) => ({ ...el, x: roundMm(el.x + arrow[0] * step), y: roundMm(el.y + arrow[1] * step) })), `keys-${chosenIds.join()}`);
+    } else if (event.key === "Enter" && selected && !target.closest("button, a, [role=menuitem]")) {
+      event.preventDefault();
+      if (cropping) setCroppingId(null);
+      else startEditing(selected.id);
+    } else if ((event.key === "Delete" || event.key === "Backspace") && chosen.length) {
+      event.preventDefault();
+      removeAll(chosenIds);
     } else if (event.key === "Escape") {
+      if (cropping) return setCroppingId(null);
       select(null);
       setTool("select");
-    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+    } else if (command && key === "d" && chosen.length) {
+      event.preventDefault();
+      copy();
+    } else if (command && key === "g" && chosen.length > 1) {
+      event.preventDefault();
+      group();
+    } else if (command && key === "a") {
+      event.preventDefault();
+      setTool("select");
+      selectAll(elements.filter((el) => !el.locked).map((el) => el.id));
+    } else if (command && key === "z") {
       event.preventDefault();
       if (event.shiftKey) redo();
       else undo();
@@ -494,34 +570,37 @@ export function BookEditor({
         </fieldset>
       )}
       {tool === "eraser" && <p>지울 손글씨 위를 문지르세요. 한 획씩 지워져요.</p>}
-      {selected && (
+      {chosen.length > 0 && (
         <ElementPanel
-          key={selected.id}
-          element={selected}
-          asset={selected.type === "image" ? assets[selected.assetId] : undefined}
-          onTyping={(typing) => setPanelId(typing && !isTaken(selected.id) ? selected.id : null)}
-          onChange={(next) => replace(next, `edit-${next.id}`)}
-          onFrame={(frame) => replace(withFrame(selected, frame, assets), `edit-${selected.id}`)}
-          onFill={fillOptions}
-          onRemove={() => remove(selected.id)}
-          onLayer={(direction) => {
-            const levels = elements.map((el) => el.zIndex);
-            replace({ ...selected, zIndex: direction > 0 ? Math.max(...levels) + 1 : Math.min(...levels) - 1 }, `layer-${selected.id}-${direction}`);
-          }}
+          key={chosenIds.join()}
+          elements={chosen}
+          asset={selected?.type === "image" ? assets[selected.assetId] : undefined}
+          fill={fillOptions}
+          onTyping={(typing) => setPanelId(typing && selected && !isTaken(selected.id) ? selected.id : null)}
+          onChange={(next) => replaceAll(next.filter((el) => !el.locked), `edit-${chosenIds.join()}`)}
+          onFrame={(frame) => selected && replace(withFrame(selected, frame, assets), `edit-${selected.id}`)}
+          onSwap={album && (() => setPicking("swap"))}
+          onCrop={() => setCroppingId(cropping || !selected ? null : selected.id)}
+          onAlign={(edge) => replaceAll(align(chosen.filter((el) => !el.locked), edge))}
+          onLayer={(to) => replaceAll(restack(elements, chosenIds, to))}
+          onCopy={copy}
+          onGroup={group}
+          onLock={lock}
+          onRemove={() => removeAll(chosenIds)}
         />
       )}
 
       <PrintCheck
         pageCount={book.pageCount}
         warnings={warnings}
-        only={selected ? [selected.id] : undefined}
+        only={chosen.length ? chosenIds : undefined}
         onOpen={(warning) => { if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); select(warning.elementId); }}
       />
 
-      {!selected && tool === "select" && (
+      {!chosen.length && tool === "select" && (
         <section aria-label="이 면" className="border-t pt-5">
           <h2 className="font-bold">{spreadName(spread)}</h2>
-          <p className="mt-1 break-keep text-muted-foreground">사진이나 글을 끌어서 옮겨 보세요. 글은 한 번 더 누르면 바로 고칠 수 있어요.</p>
+          <p className="mt-1 break-keep text-muted-foreground">사진이나 글을 끌어서 옮겨 보세요. 글은 한 번 더 누르면 고칠 수 있고, 사진은 두 번 누르면 자를 수 있어요.</p>
           {album && <Button className="mt-3 h-11 w-full" variant="outline" onClick={() => setPicking("layout")}>템플릿으로 채우기</Button>}
           <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2">
             <input type="checkbox" className="size-4 accent-primary" checked={showGuides} onChange={(e) => setShowGuides(e.target.checked)} />
@@ -530,7 +609,7 @@ export function BookEditor({
         </section>
       )}
 
-      {pdfUrl && !selected && <section aria-label="PDF" className="border-t pt-5">
+      {pdfUrl && !chosen.length && <section aria-label="PDF" className="border-t pt-5">
         <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
@@ -633,38 +712,48 @@ export function BookEditor({
                     onlyPage={onlyPage}
                     handleScale={wide || onlyPage ? 1 : 2}
                     elements={elements}
+                    shown={live}
                     assets={assets}
                     photoUrl={album ? albumPhoto : labPhoto}
                     tool={tool}
                     pen={pen}
-                    selectedId={selectedId}
+                    selectedIds={selectedIds}
+                    several={several}
+                    croppingId={cropping ? croppingId : null}
                     hiddenId={typeOnPaper && editing ? editing.id : null}
                     scrolls={scale > 1}
                     showGuides={showGuides}
                     nextElement={nextElement}
-                    onSelect={select}
+                    onSelect={selectAll}
                     onEdit={startEditing}
                     onPage={setPage}
-                    onReplace={replace}
+                    onReplace={(next, key) => { replaceAll(next, key); setMovingIds(next.map((el) => el.id)); }}
                     onAdd={(element) => setElements((all) => [...all, element])}
                     onRemove={remove}
                   />
-                  {bookId && <PeerMarks peers={room.peers.filter((peer) => peer.spread === book.spreads[index].id)} elements={elements} onlyPage={onlyPage} />}
+                  {bookId && <PeerMarks peers={peersHere} elements={live} onlyPage={onlyPage} />}
                   {elements.length === 0 && (
                     <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 break-keep text-center text-xs text-muted-foreground md:text-base">
                       <span className="rounded-full bg-white px-4 py-2">빈 종이예요. 사진이나 글을 넣어 보세요.</span>
                     </p>
                   )}
                   {typeOnPaper && editing && <PaperTextEditor key={editing.id} element={editing} onlyPage={onlyPage} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
-                  {tool === "select" && selected && (
+                  {tool === "select" && chosen.length > 0 && (
                     <SelectionBar
-                      element={selected}
+                      elements={chosen}
                       onlyPage={onlyPage}
                       editing={!!editing}
-                      onEdit={() => (editing ? endEditing() : startEditing(selected.id))}
-                      onStyle={(patch) => selected.type === "text" && replace(withText(selected, patch), `style-${selected.id}`)}
+                      cropping={cropping}
+                      several={several}
+                      onEdit={() => (editing ? endEditing() : selected && startEditing(selected.id))}
+                      onStyle={(patch) => selected?.type === "text" && replace(withText(selected, patch), `style-${selected.id}`)}
                       onSwap={album && (() => setPicking("swap"))}
-                      onRemove={() => remove(selected.id)}
+                      onCrop={() => setCroppingId(cropping || !selected ? null : selected.id)}
+                      onCopy={copy}
+                      onGroup={group}
+                      onSeveral={fingers ? () => setSeveral(!several) : undefined}
+                      onUnlock={() => lock(false)}
+                      onRemove={() => removeAll(chosenIds)}
                     />
                   )}
                 </OpenBook>
