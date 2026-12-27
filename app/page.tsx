@@ -108,7 +108,7 @@ export default function LandingPage() {
             </div>
             <div className="order-1 lg:order-2">
               <h2 className={heading}>첫 사진 한 장부터<br />모아 봐요.</h2>
-              <p className={cn(lead, "mt-5 max-w-[440px]")}>다 모이면 A5 종이책으로 주문할 수 있어요. 금액은 만들기 전에 먼저 알려 드려요.</p>
+              <p className={cn(lead, "mt-5 max-w-[440px]")}>다 모이면 A5 종이책으로 주문할 수 있어요.<br></br> 금액은 만들기 전에 먼저 알려 드려요.</p>
               <Start className="mt-8 w-full sm:w-auto" />
             </div>
           </div>
