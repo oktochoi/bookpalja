@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type Turn = { id: number; direction: 1 | -1 } | null;
 
 /** Edges of the pages lying underneath, one line per sheet. */
-function pageEdges(sheets: number, side: 1 | -1) {
+export function pageEdges(sheets: number, side: 1 | -1) {
   const layers = Array.from({ length: Math.min(sheets, 5) }, (_, i) => {
     const offset = (i + 1) * 2 * side;
     return `${offset}px ${(i + 1) * 0.5}px 0 -0.5px ${i % 2 ? "#fffefb" : "#cfcabd"}`;

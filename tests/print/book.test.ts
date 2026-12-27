@@ -1,6 +1,6 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
-import { type BookDocument, addSheet, bookSchema, bookToPages, createBook, bookSpreads, fillFrame, hasShortBleed, upgradeBook } from "@/lib/print/book";
+import { type BookDocument, addSheet, bookSchema, bookToPages, createBook, bookSpreads, fillFrame, hasShortBleed, isOneSheet, printSheets, textOnFold, upgradeBook } from "@/lib/print/book";
 import type { ImageElement } from "@/lib/print/page-schema";
 import { renderPagesPdf } from "@/lib/print/render-pdf";
 import { ptToMm } from "@/lib/print/units";
@@ -46,6 +46,28 @@ describe("book", () => {
     expect(bookSpreads(8)).toEqual([[8, 1], [2, 3], [4, 5], [6, 7]]);
     expect(idsByPage(withElements(0, [{ ...text, x: 160 }]))[0]).toEqual(["title"]);
     expect(idsByPage(withElements(0, [{ ...text, x: 12 }]))[7]).toEqual(["title"]);
+  });
+  it("knows which facing pages are one piece of paper", () => {
+    expect(printSheets(8)).toEqual([{ front: [8, 1], back: [2, 7] }, { front: [6, 3], back: [4, 5] }]);
+    for (const count of [4, 8, 12, 16]) {
+      const sides = printSheets(count).flatMap((s) => [s.front, s.back]);
+      expect(sides.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+      const joined = bookSpreads(count).filter((spread) => sides.some((side) => side.join() === spread.join()));
+      expect(bookSpreads(count).filter((spread) => isOneSheet(spread, count))).toEqual(joined);
+    }
+  });
+  it("warns only when letters touch the fold", () => {
+    if (text.type !== "text") throw new Error("expected text");
+    const at = (patch: object) => textOnFold({ ...text, rotation: 0, text: "가나다", align: "left", w: 120, ...patch });
+    expect(at({ x: 145 })).toBe(true);
+    expect(at({ x: 100 })).toBe(false); // only the empty part of the box crosses
+    expect(at({ x: 100, rotation: 10 })).toBe(true);
+    expect(at({ x: 160 })).toBe(false);
+  });
+  it("drops the layout choice saved for a short while", () => {
+    const book = createBook(4);
+    const saved = { ...book, spreads: book.spreads.map((s) => ({ ...s, layout: "one" })) };
+    expect(bookSchema.parse(upgradeBook(saved))).toEqual(book);
   });
   it("wraps one photo around both covers", () => {
     const pages = idsByPage(withElements(0, [{ ...photo, ...fillFrame("both") }]));

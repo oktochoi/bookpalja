@@ -1,8 +1,8 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import { type BookDocument, SPREAD_WIDTH_MM, type Sides, pageOffset } from "@/lib/print/book";
-import { SAFE_MARGIN_MM, safeArea } from "@/lib/print/booklet";
+import { SPREAD_WIDTH_MM, type Sides, pageOffset } from "@/lib/print/book";
+import { safeArea } from "@/lib/print/booklet";
 import { type Corner, resizeFrame, roundMm } from "@/lib/print/frame";
 import {
   PAGE_HEIGHT_MM,
@@ -16,7 +16,7 @@ import { ElementView, elementTransform } from "./element-view";
 
 type Drag = { pointerId: number; key: string; start: Point; original: PageElement; corner?: Corner };
 
-const FOLD_SHADE_MM = { one: 7, two: 16 };
+const FOLD_SHADE_MM = 12;
 /** Same reach under the finger on every screen size. */
 const ERASER_PX = 6;
 const CORNERS: Corner[] = [
@@ -35,7 +35,6 @@ const KEY_MOVES: Record<string, [number, number]> = {
 /** An open booklet you can edit; `onlyPage` zooms in on one side for phones. */
 export function BookCanvas({
   spread,
-  layout,
   onlyPage,
   handleScale,
   elements,
@@ -52,7 +51,6 @@ export function BookCanvas({
   onRemove,
 }: {
   spread: Sides;
-  layout: BookDocument["spreads"][number]["layout"];
   onlyPage: number | null;
   /** Enlarges the resize handles where the paper is drawn small. */
   handleScale: number;
@@ -79,7 +77,6 @@ export function BookCanvas({
 
   const viewX = onlyPage === null ? 0 : pageOffset(onlyPage);
   const viewWidth = onlyPage === null ? SPREAD_WIDTH_MM : PAGE_WIDTH_MM;
-  const shade = FOLD_SHADE_MM[layout];
   const selected = tool === "select" ? elements.find((el) => el.id === selectedId) : undefined;
 
   const toMm = (event: { clientX: number; clientY: number }): Point => {
@@ -239,14 +236,14 @@ export function BookCanvas({
             <ElementView element={draft} />
           </g>
         )}
-        <g data-book-shade pointerEvents="none" opacity={layout === "one" ? 0.6 : 1}>
-          <rect x={PAGE_WIDTH_MM - shade} width={shade} height={PAGE_HEIGHT_MM} fill="url(#fold-left)" />
-          <rect x={PAGE_WIDTH_MM} width={shade} height={PAGE_HEIGHT_MM} fill="url(#fold-right)" />
+        <g data-book-shade pointerEvents="none">
+          <rect x={PAGE_WIDTH_MM - FOLD_SHADE_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-left)" />
+          <rect x={PAGE_WIDTH_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-right)" />
+          {/* White under dark, so the line shows on photos as well as on paper. */}
+          <path d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#fff" strokeWidth={0.9} />
+          <path data-testid="fold-line" d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#3248be" strokeWidth={0.5} strokeDasharray="3 2" />
         </g>
-        {showGuides && layout === "one" && (
-          <rect data-book-shade x={SAFE_MARGIN_MM} y={SAFE_MARGIN_MM} width={SPREAD_WIDTH_MM - SAFE_MARGIN_MM * 2} height={PAGE_HEIGHT_MM - SAFE_MARGIN_MM * 2} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" pointerEvents="none" />
-        )}
-        {showGuides && layout === "two" && spread.map((page) => {
+        {showGuides && spread.map((page) => {
           const { x, y, w, h } = safeArea(page);
           return <rect key={page} data-book-shade x={pageOffset(page) + x} y={y} width={w} height={h} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" pointerEvents="none" />;
         })}

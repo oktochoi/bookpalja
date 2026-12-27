@@ -63,3 +63,10 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 79개, `npm run test:e2e` 17개 통과. 이전 구조로 저장된 로컬 책이 그대로 열림을 확인.
 - 실기기/실물 검사: 없음. 한 장을 가로지르는 글이 접는 선에서 잘 읽히는지는 인쇄 샘플로 확인 필요.
 - 관련 결정 문서: DECISIONS.md ADR-009.
+
+### 2026-12-27 | 책자 에디터: 접는 선과 완성 미리보기
+- 목표: 사용자 의견 반영. 의미 없는 한 장/두 쪽 선택을 없애고, 접는 선과 책으로 나왔을 때의 모습을 보여준다.
+- 실제 변경 파일: features/editor/book-preview.tsx(신규), features/editor/, lib/print/book.ts(종이 배치, 접는 선에 걸린 글 검사), lib/print/warnings.ts, tests/print/book.test.ts, e2e/book-editor.spec.ts, DECISIONS.md ADR-009.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 82개, `npm run test:e2e` 18개 통과.
+- 실기기/실물 검사: 없음. 다른 종이가 맞닿는 면에서 실제로 얼마나 어긋나는지는 인쇄 샘플로 확인 필요.
+- 관련 결정 문서: DECISIONS.md ADR-009.

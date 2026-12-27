@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidPageCount } from "./booklet";
+import { layoutText } from "./text-layout";
 import {
   BLEED_MM,
   FONT_VERSION,
@@ -25,11 +26,21 @@ export type Sides = [left: number, right: number];
 export const bookSpreads = (pageCount: number): Sides[] =>
   Array.from({ length: pageCount / 2 }, (_, i) => (i === 0 ? [pageCount, 1] : [i * 2, i * 2 + 1]));
 
-const spreadSchema = z.strictObject({
-  /** "one": the A4 is used as a single page; "two": as facing A5 pages. Never moves elements. */
-  layout: z.enum(["one", "two"]),
-  elements: elementsSchema,
-});
+/**
+ * How pages lie on the A4 sheets, outermost first. Only the cover and the
+ * middle spread are one piece of paper; other facing pages are two sheets.
+ */
+export const printSheets = (pageCount: number): { front: Sides; back: Sides }[] =>
+  Array.from({ length: pageCount / 4 }, (_, i) => ({
+    front: [pageCount - i * 2, i * 2 + 1],
+    back: [i * 2 + 2, pageCount - i * 2 - 1],
+  }));
+
+export const isOneSheet = ([left, right]: Sides, pageCount: number) =>
+  right === 1 || left === pageCount / 2;
+
+// Not strict: books saved for a short while also carried a `layout` choice, dropped here.
+const spreadSchema = z.object({ elements: elementsSchema });
 
 /**
  * Elements belong to a spread, in millimetres from the left page's top-left
@@ -55,7 +66,7 @@ export const bookSchema = z
 
 export type BookDocument = z.infer<typeof bookSchema>;
 
-const blankSpread = (): BookDocument["spreads"][number] => ({ layout: "one", elements: [] });
+const blankSpread = (): BookDocument["spreads"][number] => ({ elements: [] });
 
 const firstVersionSchema = z.object({
   schemaVersion: z.literal(1),
@@ -71,7 +82,7 @@ export function upgradeBook(input: unknown): unknown {
   return {
     ...(input as object),
     schemaVersion: 2,
-    spreads: [cover, ...spreads.slice(1, -1)].map(({ elements }) => ({ layout: "one", elements })),
+    spreads: [cover, ...spreads.slice(1, -1)].map(({ elements }) => ({ elements })),
   };
 }
 
@@ -148,4 +159,15 @@ export function hasShortBleed(element: PageElement): boolean {
     // The fold is not cut, so it needs no bleed.
     short(box.left) || short(SPREAD_WIDTH_MM - box.right)
   );
+}
+
+/** True when letters, not just the empty part of their box, sit on the fold. */
+export function textOnFold(element: PageElement): boolean {
+  if (element.type !== "text") return false;
+  if (element.rotation !== 0) {
+    const box = bounds(element);
+    return box.left < PAGE_WIDTH_MM && box.right > PAGE_WIDTH_MM;
+  }
+  const fold = PAGE_WIDTH_MM - element.x;
+  return layoutText(element).lines.some((line) => line.x < fold && line.x + line.width > fold);
 }
