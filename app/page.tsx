@@ -1,104 +1,105 @@
 import Link from "next/link";
-import { BookCover } from "@/components/book-cover";
+import clubCover from "@/assets/landing/club-cover.webp";
+import clubOpen from "@/assets/landing/club-open.webp";
+import friendsOpen from "@/assets/landing/friends-open.webp";
+import makingOpen from "@/assets/landing/making-open.webp";
+import travelCover from "@/assets/landing/travel-cover.webp";
+import travelOpen from "@/assets/landing/travel-open.webp";
+import twoCover from "@/assets/landing/two-cover.webp";
+import twoOpen from "@/assets/landing/two-open.webp";
+import { displayFont } from "@/components/display-font";
 import { Button } from "@/components/ui/button";
-import { LunchTable, NightField, Picnic, WinterDusk } from "@/features/landing/scenes";
+import { CoverSample, OpenSample } from "@/features/landing/sample-book";
+import { cn } from "@/lib/utils";
 
-const container = "mx-auto w-full max-w-[1280px] px-5 lg:px-10";
-const cta = "h-14 px-8 text-base font-bold";
-const FAQ = [
-  ["꼭 회원가입을 해야 하나요?", "앨범을 만들 때는 이메일로 가입해요. 초대받은 친구는 가입하지 않고 이름만 적어도 참여할 수 있어요."],
-  ["다른 사람이 우리 사진을 볼 수 있나요?", "앨범은 비공개예요. 앨범을 만든 사람이 승인한 사람만 볼 수 있어요."],
-  ["실물 책은 얼마이고 언제 받나요?", "아직 제작 방식과 가격을 정하고 있어요. 확정되면 주문 전에 알려 드릴게요."],
+const container = "mx-auto w-full max-w-[1200px] px-5 lg:px-10";
+const heading = `${displayFont.className} break-keep text-[30px] leading-[1.3] lg:text-[44px]`;
+const lead = "break-keep leading-relaxed text-muted-foreground lg:text-lg";
+const Start = ({ className }: { className?: string }) => <Button asChild className={cn("h-14 px-10 text-base font-bold", className)}><Link href="/albums/new">시작하기</Link></Button>;
+
+const BOOKS = [
+  { name: "여행", cover: travelCover, open: travelOpen, title: "바다까지 세 시간", inside: "차창 밖을 보는 사진과, 노을 앞에 나란히 선 친구들 사진" },
+  { name: "모임", cover: clubCover, open: clubOpen, title: "산악부 스물한 번째 가을", inside: "산 정상에 둘러앉아 노을을 보는 사람들 사진이 두 쪽에 가득 찬 모습" },
+  { name: "둘이서", cover: twoCover, open: twoOpen, title: "둘의 토요일", inside: "카페의 커피 사진과, 불꽃놀이를 든 손 사진" },
 ];
-
-/** An A4 sheet folded in the middle, like the book the editor makes. */
-function SampleBook() {
-  return (
-    <div className="relative flex shadow-[0_30px_60px_-24px_rgb(34_36_31/0.5)] [aspect-ratio:296/210] [container-type:inline-size]">
-      <div className="relative w-1/2 overflow-hidden rounded-l-[3px] bg-white"><NightField /></div>
-      <div className="relative w-1/2 rounded-r-[3px] bg-white">
-        <div className="absolute left-[14%] top-[9%] h-[40%] w-[66%] rotate-2 shadow-md"><WinterDusk /></div>
-        <p className="absolute left-[14%] right-[10%] top-[58%] break-keep text-[2.15cqw] leading-[1.7]">그날 운동장 불이 꺼지고도 우리는 한참을 서 있었다. 아무도 먼저 가자고 하지 않았다.</p>
-        <svg aria-hidden viewBox="0 0 120 40" className="absolute bottom-[8%] right-[10%] w-[34%]" fill="none" stroke="#3248BE" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 33C8 25 5 17 9 12C13 8 18 10 20 15C22 10 28 8 31 12C35 18 30 26 20 33ZM44 30C56 24 60 14 55 11C50 10 49 24 58 28C68 31 74 14 69 11C64 10 63 24 72 28C82 31 92 26 112 18" />
-        </svg>
-      </div>
-      <div aria-hidden className="absolute inset-y-0 left-[44%] w-[6%] bg-gradient-to-l from-black/30 to-transparent" />
-      <div aria-hidden className="absolute inset-y-0 left-1/2 w-[6%] bg-gradient-to-r from-black/20 to-transparent" />
-    </div>
-  );
-}
+/** Where friends are on the page being made, in percent of the opening. */
+const FRIENDS = [
+  { name: "민서", color: "#397451", box: "left-[58.6%] top-[10.4%] h-[36.4%] w-[32.6%] rotate-[2.5deg]" },
+  { name: "하린", color: "#b4541c", box: "left-[5.8%] top-[54.6%] h-[12.5%] w-[34%]" },
+];
 
 export default function LandingPage() {
   return (
     <>
-      <header className={`${container} flex h-16 items-center gap-6 lg:h-20`}>
-        <span className="mr-auto text-xl font-bold">책팔자.</span>
-        <a href="#how" className="hidden min-h-11 items-center md:inline-flex">어떻게 만들어요?</a>
-        <Link href="/library" className="inline-flex min-h-11 items-center font-bold">내 책장</Link>
+      <header className={cn(container, "flex h-16 items-center justify-between lg:h-20")}>
+        <span className="text-xl font-bold">책팔자.</span>
+        <Link href="/library" className="inline-flex min-h-11 items-center">내 책장</Link>
       </header>
 
       <main>
-        <section className={`${container} grid items-center gap-12 pb-20 pt-8 lg:grid-cols-12 lg:gap-10 lg:pb-32 lg:pt-14`}>
-          <div className="lg:col-span-5">
-            <h1 className="break-keep text-[38px] font-bold leading-[1.18] tracking-tight lg:text-[60px]">함께한 시간이 사라지지 않도록.</h1>
-            <p className="mt-6 max-w-md break-keep text-base leading-relaxed text-muted-foreground lg:text-lg">친구들과 사진 한 장, 짧은 이야기를 모아 우리만의 포토북을 만들어요.</p>
-            <Button asChild className={`${cta} mt-8 w-full sm:w-auto`}><Link href="/albums/new">우리의 추억 모으기</Link></Button>
+        <section className={cn(container, "pt-8 lg:pt-12")}>
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <h1 className={cn(displayFont.className, "break-keep text-[42px] leading-[1.22] tracking-[-0.02em] lg:text-[76px]")}>함께한 순간을,<br />한 권으로.</h1>
+            <div className="lg:w-[300px] lg:pb-3">
+              <p className={lead}>친구들과 사진을 모으고 함께 꾸며서 만드는 포토북.</p>
+              <Start className="mt-6 w-full" />
+            </div>
           </div>
-          <figure className="lg:col-span-7">
-            <SampleBook />
-            <figcaption className="mt-5 text-sm text-muted-foreground">책 모양을 보여 주는 예시 그림이에요.</figcaption>
+          <figure className="mt-12 lg:mt-16">
+            <OpenSample first src={friendsOpen} sizes="(min-width: 1200px) 1120px, 100vw" alt="펼친 포토북. 왼쪽에는 파도 옆을 걷는 두 친구, 오른쪽에는 함께 먹은 아침 사진과 손글씨가 있다" />
+            <figcaption className="mt-6 text-right text-sm text-muted-foreground">예시 책</figcaption>
           </figure>
         </section>
 
-        <section id="how" className="scroll-mt-6 bg-card py-16 lg:py-28">
-          <ol className={`${container} grid gap-14 md:grid-cols-3 md:gap-8 lg:gap-14`}>
-            <li>
-              <div className="grid h-60 grid-cols-2 gap-1.5 lg:h-72">
-                <div className="row-span-2 overflow-hidden"><Picnic /></div>
-                <div className="overflow-hidden"><LunchTable /></div>
-                <div className="overflow-hidden"><WinterDusk /></div>
+        <section aria-label="예시 책" className={cn(container, "space-y-24 py-24 lg:space-y-40 lg:py-40")}>
+          {BOOKS.map(({ name, cover, open, title, inside }, i) => (
+            <article key={name} className={cn("grid grid-cols-[2fr_3fr] items-end gap-x-6 gap-y-7 lg:items-center lg:gap-x-16", i % 2 ? "lg:grid-cols-[2.6fr_1fr]" : "lg:grid-cols-[1fr_2.6fr]")}>
+              <div className={cn("contents lg:block", i % 2 === 1 && "lg:order-2")}>
+                <CoverSample src={cover} sizes="(min-width: 1024px) 290px, 40vw" alt={`‘${title}’ 표지`} />
+                <h2 className={cn(heading, "lg:mt-8 lg:text-[32px]")}>{name}</h2>
               </div>
-              <h2 className="mt-6 text-2xl font-bold">사진을 모으고</h2>
-              <p className="mt-2 break-keep leading-relaxed text-muted-foreground">각자 휴대폰에 흩어진 사진을 한 앨범에 담아요.</p>
-            </li>
-            <li>
-              <div className="flex h-60 flex-col justify-center bg-background px-7 lg:h-72 lg:px-9">
-                <p className="break-keep text-lg leading-relaxed lg:text-xl">시험 끝나고 먹은 떡볶이. 별거 아닌데 제일 자주 생각난다.</p>
-                <p className="mt-4 text-sm text-muted-foreground">12월 18일 · 민서</p>
-              </div>
-              <h2 className="mt-6 text-2xl font-bold">이야기를 더하고</h2>
-              <p className="mt-2 break-keep leading-relaxed text-muted-foreground">그때의 마음을 한두 줄만 적어도 충분해요.</p>
-            </li>
-            <li>
-              <div className="flex h-60 items-center justify-center bg-secondary lg:h-72">
-                <BookCover title="우리의 슬기로운 순간들" color="cobalt" className="w-32 -rotate-6 lg:w-36" />
-                <BookCover title="여름, 바다" color="butter" className="-ml-10 mt-10 w-32 rotate-6 lg:w-36" />
-              </div>
-              <h2 className="mt-6 text-2xl font-bold">한 권으로 남겨요.</h2>
-              <p className="mt-2 break-keep leading-relaxed text-muted-foreground">손에 쥐고 넘겨 보는 A5 포토북이 돼요.</p>
-            </li>
-          </ol>
+              <OpenSample src={open} sizes="(min-width: 1200px) 770px, 100vw" alt={`‘${title}’을 펼친 모습. ${inside}`} className="col-span-2 lg:col-span-1" />
+            </article>
+          ))}
         </section>
 
-        <section className={`${container} grid gap-8 py-16 lg:grid-cols-12 lg:gap-10 lg:py-28`}>
-          <h2 className="text-2xl font-bold lg:col-span-4 lg:text-[32px]">자주 묻는 질문</h2>
-          <div className="divide-y border-y lg:col-span-8">
-            {FAQ.map(([question, answer]) => (
-              <details key={question} className="py-2">
-                <summary className="flex min-h-12 cursor-pointer items-center font-bold">{question}</summary>
-                <p className="break-keep pb-5 leading-relaxed text-muted-foreground">{answer}</p>
-              </details>
-            ))}
+        <section className="bg-card py-24 lg:py-36">
+          <div className={container}>
+            <div className="gap-16 lg:flex lg:items-end lg:justify-between">
+              <h2 className={heading}>같은 페이지를<br />같이 꾸며요.</h2>
+              <p className={cn(lead, "mt-5 max-w-md")}>초대받은 친구는 가입하지 않아도 돼요. 앨범은 내가 승인한 사람만 볼 수 있어요.</p>
+            </div>
+            <OpenSample src={makingOpen} sizes="(min-width: 1200px) 1120px, 100vw" alt="두 친구가 같은 페이지에서 각자 사진과 글을 고치는 모습" className="mt-12 lg:mt-16">
+              {FRIENDS.map(({ name, color, box }) => (
+                <span key={name} aria-hidden className={cn("absolute border-2", box)} style={{ borderColor: color }}>
+                  <span className="absolute -left-0.5 bottom-full rounded-t-[3px] px-1.5 py-0.5 text-[11px] font-bold text-white lg:px-2 lg:text-sm" style={{ backgroundColor: color }}>{name}</span>
+                </span>
+              ))}
+            </OpenSample>
           </div>
         </section>
 
-        <section className="bg-primary py-20 text-center text-primary-foreground lg:py-28">
-          <h2 className="break-keep px-5 text-[28px] font-bold leading-tight lg:text-[40px]">첫 사진 한 장이면 충분해요.</h2>
-          <Button asChild variant="outline" className={`${cta} mt-8 border-0 text-foreground`}><Link href="/albums/new">앨범 만들기</Link></Button>
+        <section className={cn(container, "grid items-center gap-14 py-24 lg:grid-cols-2 lg:gap-20 lg:py-40")}>
+          <div className="lg:order-2">
+            <h2 className={heading}>손에 쥐는 A5,<br />넘겨 보는 종이책.</h2>
+            <p className={cn(lead, "mt-5 max-w-md")}>완성한 책은 인쇄를 신청할 수 있어요. 금액은 제작 전에 먼저 알려 드려요.</p>
+          </div>
+          <div aria-hidden className="relative mx-auto aspect-[5/4] w-full max-w-[520px]">
+            <CoverSample src={twoCover} alt="" sizes="220px" className="absolute left-[2%] top-[14%] w-[42%] -rotate-6" />
+            <CoverSample src={clubCover} alt="" sizes="220px" className="absolute left-[54%] top-[4%] w-[42%] rotate-[5deg]" />
+            <CoverSample src={travelCover} alt="" sizes="220px" className="absolute left-[28%] top-[22%] w-[44%] -rotate-1" />
+          </div>
+        </section>
+
+        <section className={cn(container, "border-t py-24 text-center lg:py-36")}>
+          <h2 className={heading}>첫 사진 한 장이면 충분해요.</h2>
+          <Start className="mt-9" />
         </section>
       </main>
-      <footer className={`${container} py-10 text-sm text-muted-foreground`}>책팔자. 이용약관과 개인정보 처리방침은 준비하고 있어요.</footer>
+      <footer className={cn(container, "flex flex-wrap justify-between gap-x-8 gap-y-2 border-t py-8 text-sm text-muted-foreground")}>
+        <span>책팔자.</span>
+        <span className="break-keep">이용약관과 개인정보 처리방침은 준비하고 있어요. 예시 사진은 Wikimedia Commons(CC0).</span>
+      </footer>
     </>
   );
 }

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { bookToPages } from "../lib/print/book";
 import type { PageElement } from "../lib/print/page-schema";
 import { measureShift, rasterizePdf } from "./compare";
-import { DATA, addPhoto, addText, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
+import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 test.beforeEach(() => rmSync(DATA, { recursive: true, force: true }));
 
@@ -22,7 +22,7 @@ test("photos and ink crossing the fold match the PDF pages", async ({ browser })
   await page.reload();
   await expect(items(page)).toHaveCount(3);
   await expect(page.getByRole("status")).toHaveText("저장됨");
-  await page.evaluate(() => document.fonts.ready);
+  await allDrawn(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" }); // the drawn fold shadow is not printed
   const screen = await canvas(page).screenshot();
 
@@ -172,7 +172,7 @@ test("typed words sit where they are printed", async ({ page }) => {
   await open(page);
   await tool(page, "텍스트");
   await page.getByLabel("글 내용").fill("띄어쓰기가 있는 긴 문장은 종이 위에서 고칠 때와 다 쓴 뒤에 줄이 같은 자리에서 바뀌어야 해요. 그래야 믿고 쓸 수 있으니까요. The same goes for English words.");
-  await page.evaluate(() => document.fonts.ready);
+  await allDrawn(page);
   const typed = await page.getByLabel("글 내용").evaluate((field) => ({ box: field.getBoundingClientRect().toJSON(), text: field.scrollHeight }));
   await page.keyboard.press("Escape");
   const drawn = await items(page).locator("text").evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().toJSON()));
@@ -241,18 +241,14 @@ test("keyboard still moves an element after resizing", async ({ page }) => {
   expect(Math.abs(h - 50)).toBeLessThanOrEqual(0.3);
 });
 
-test("explains refused photos and print problems", async ({ page }) => {
+test("explains refused photos, and leaves print problems for later", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await page.getByLabel("사진", { exact: true }).setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") });
   await expect(page.getByRole("alert").filter({ hasText: "JPEG, PNG, WebP" })).toBeVisible();
   await addPhoto(page, await photo(400, 300));
-  await expect(page.getByText(/흐릴 수 있어요 \(92ppi\)/)).toBeVisible();
-  await page.getByRole("button", { name: "양쪽 가득" }).click();
-  await expect(page.getByText(/흰 선이 남을/)).toHaveCount(0);
-  await items(page).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByText(/흰 선이 남을/)).toBeVisible();
+  await expect(items(page)).toHaveCount(1);
+  await expect(page.getByText(/인쇄 확인|흐릴 수 있어요/)).toHaveCount(0);
 });
 
 test("does not overwrite a book saved in another window", async ({ page, context }) => {

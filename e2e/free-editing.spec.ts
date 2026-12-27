@@ -3,7 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { bookToPages } from "../lib/print/book";
 import type { ImageElement } from "../lib/print/page-schema";
 import { measureShift, rasterizePdf } from "./compare";
-import { DATA, addPhoto, addText, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
+import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 const parts = () => saved().document.spreads[1].elements;
 const panel = (page: Page) => page.getByRole("region", { name: "선택한 항목" });
@@ -158,6 +158,7 @@ test("borders, round corners, see-through photos and spaced letters are printed 
   await drag(page, [[40, 200], [40, 200]]); // press empty paper
   await save(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" });
+  await allDrawn(page);
   const screen = await canvas(page).screenshot();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "디지털 PDF" }).click()]);
   const paper = await rasterizePdf(readFileSync(await download.path()), 3);

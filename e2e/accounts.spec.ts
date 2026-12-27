@@ -3,7 +3,7 @@ import { FAKE, PASSWORD, createAlbum, mailLink, newEmail, signUp, someoneElse } 
 
 test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "우리의 추억 모으기" }).click();
+  await page.getByRole("link", { name: "시작하기" }).first().click();
   await expect(page).toHaveURL(/\/login\?next=%2Falbums%2Fnew$/);
   await signUp(page, "옥토", page.url());
   await expect(page).toHaveURL(/\/albums\/new$/); // back to where they were going

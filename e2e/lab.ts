@@ -52,3 +52,15 @@ export async function drag(page: Page, points: [number, number][], keys: string[
   await page.mouse.up();
   for (const key of keys) await page.keyboard.up(key);
 }
+/** Until photos and words are really there to be photographed. `document.fonts.ready` alone may answer before a font is asked for. */
+export const allDrawn = (page: Page) =>
+  expect.poll(() => page.evaluate(async () => {
+    const photos = [...document.querySelectorAll<SVGImageElement>("svg image")].map((el) => {
+      const photo = new Image();
+      photo.src = el.href.baseVal;
+      return photo.decode();
+    });
+    if ((await Promise.allSettled([document.fonts.ready, ...photos])).some(({ status }) => status === "rejected")) return false;
+    return [...document.querySelectorAll<HTMLElement>("svg text, textarea[aria-label='글 내용']")].every((el) =>
+      document.fonts.check(`16px ${getComputedStyle(el).fontFamily}`, (el as HTMLTextAreaElement).value ?? el.textContent));
+  }), { timeout: 15_000 }).toBe(true);

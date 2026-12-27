@@ -240,3 +240,13 @@
 - 실기기/실물 검사: 없음. 고운바탕·나눔명조의 가는 획은 작은 크기로 시험 인쇄해 봐야 한다.
 - 다음: 5단계 펜과 실기기.
 - 관련 결정 문서: DECISIONS.md ADR-023.
+
+### 2026-12-28 | UI 다듬기 1단계: 감사, 랜딩, 인쇄 확인
+- 목표: 사용자의 UI/UX REFINEMENT 지침. 감사와 계획은 UI_REFINEMENT.md.
+- 실제 변경 파일: app/(page, layout), features/landing/(sample-book 신규, scenes 삭제), components/display-font.ts(신규), assets/landing/(신규), scripts/landing-books.ts(신규), features/editor/(print-check, book-preview, book-editor, fonts), lib/print/fonts.ts, e2e/, docs/.
+- 동작: 랜딩을 앱의 렌더러로 만든 예시 책 중심으로 바꿨다. 인쇄 확인은 편집 중에 뜨지 않고 미리보기에서 주문할 때만 뜬다. 글꼴 이름 '프리텐다드'를 원래 이름 'Pretendard'로 바꿨다.
+- 고친 결함: 글꼴 추가(8a0c19f) 뒤 책장·앨범·주문·공유 화면이 쓰지 않는 Pretendard TTF 약 5MB를 미리 받게 되어 있었다. Next가 글꼴 CSS를 한 파일로 합치기 때문이며, 책 글꼴의 미리 받기를 모두 껐다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개 통과. e2e 15개 파일을 나눠 실행해 모두 통과. 390·768·1440px에서 가로 넘침 없음.
+- 실기기/실물 검사: 없음. 랜딩의 책은 실물 사진이 아니라 렌더러 출력이며 '예시 책'으로 표시했다.
+- 다음: UI_REFINEMENT.md 2단계(편집기 도움말, 상시 설명문 제거).
+- 관련 결정 문서: DECISIONS.md ADR-024.

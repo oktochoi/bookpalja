@@ -6,7 +6,7 @@ import type { TextElement } from "../lib/print/page-schema";
 import { createAlbum, signUp } from "./accounts";
 import { makeBook, saved as stored } from "./book-steps";
 import { measureShift, rasterizePdf } from "./compare";
-import { DATA, addText, canvas, drag, items, open, save, saved } from "./lab";
+import { DATA, addText, allDrawn, canvas, drag, items, open, save, saved } from "./lab";
 
 const texts = () => saved().document.spreads[1].elements as TextElement[];
 const panel = (page: Page) => page.getByRole("region", { name: "선택한 항목" }).filter({ visible: true });
@@ -28,7 +28,7 @@ test("a font is chosen by its look, keeps its weight, and only that one is loade
     await addText(page, "봄·여름 우리들");
     if (width < 768) await page.getByRole("button", { name: "설정", exact: true }).click();
     await panel(page).getByRole("button", { name: "굵게" }).click();
-    await panel(page).getByRole("button", { name: "글꼴 프리텐다드" }).click();
+    await panel(page).getByRole("button", { name: "글꼴 Pretendard" }).click();
     await page.screenshot({ path: `test-results/fonts-${width}.png` });
     const box = (await panel(page).getByRole("group", { name: "글꼴 고르기" }).boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -64,7 +64,7 @@ test("words in every font are printed where they are shown, and wrap alike while
   expect(response.ok(), await response.text()).toBe(true);
   await page.reload();
   await expect(items(page)).toHaveCount(FONT_IDS.length);
-  await page.evaluate(() => document.fonts.ready);
+  await allDrawn(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" });
   const screen = await canvas(page).screenshot({ path: "test-results/fonts-all.png" });
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "디지털 PDF" }).click()]);
@@ -106,7 +106,7 @@ test("a cover keeps its font on the shelf", async ({ page }) => {
   await makeBook(page, album, "우리의 겨울");
   await page.getByRole("button", { name: "뒤표지–앞표지" }).click();
   await items(page).first().click();
-  await panel(page).getByRole("button", { name: "글꼴 프리텐다드" }).click();
+  await panel(page).getByRole("button", { name: "글꼴 Pretendard" }).click();
   await choose(page, "개구");
   await stored(page);
   await page.goto(`${album}?tab=books`);

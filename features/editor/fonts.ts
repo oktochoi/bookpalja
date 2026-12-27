@@ -1,23 +1,28 @@
 import localFont from "next/font/local";
 
-// The very files the PDF embeds, so glyph widths match.
+// The very files the PDF embeds, so glyph widths match. None may be preloaded: the
+// styles of all of them end up in one file, and any page with that file, such as the
+// shelf, would then fetch megabytes ahead for nothing.
 const regular = localFont({
   src: "../../assets/fonts/pretendard-1.3.9/Pretendard-Regular.ttf",
   variable: "--font-pretendard-regular",
   display: "block",
   adjustFontFallback: false,
+  preload: false,
 });
 const bold = localFont({
   src: "../../assets/fonts/pretendard-1.3.9/Pretendard-Bold.ttf",
   variable: "--font-pretendard-bold",
   display: "block",
   adjustFontFallback: false,
+  preload: false,
 });
 const ui = localFont({
   src: [
     { path: "../../assets/fonts/pretendard-1.3.9/Pretendard-Regular.ttf", weight: "400" },
     { path: "../../assets/fonts/pretendard-1.3.9/Pretendard-Bold.ttf", weight: "700" },
   ],
+  preload: false,
 });
 
 

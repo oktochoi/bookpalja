@@ -8,7 +8,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "fonts:metrics": "node scripts/generate-font-metrics.mjs"
+    "fonts:metrics": "node scripts/generate-font-metrics.mjs",
+    "landing:books": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/landing-books.ts', { resolve: { alias: { '@': process.cwd() } } }))\""
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",

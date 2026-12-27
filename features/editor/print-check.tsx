@@ -30,25 +30,22 @@ export const bookWarnings = (book: BookDocument, assets: Assets, consent: boolea
     }),
   );
 
-const said = (warning: BookWarning) => `${WARNING_TEXT[warning.code]}${warning.detail && ` (${warning.detail})`}`;
-
-/** The whole book, or only the parts that are selected. */
-export function PrintCheck({ pageCount, warnings, only, onOpen }: { pageCount: number; warnings: BookWarning[]; only?: readonly string[]; onOpen: (warning: BookWarning) => void }) {
-  const shown = only ? warnings.filter(({ elementId }) => only.includes(elementId)) : warnings;
-  if (only && !shown.length) return null;
+/** What to look at once more, shown only when the book is about to be ordered. */
+export function PrintCheck({ pageCount, warnings, onOpen }: { pageCount: number; warnings: BookWarning[]; onOpen: (warning: BookWarning) => void }) {
   const spreads = bookSpreads(pageCount);
   return (
-    <section aria-label="인쇄 확인">
-      <h2 className="font-bold">인쇄 확인</h2>
-      {!shown.length && <p className="mt-1 text-muted-foreground">확인할 문제가 없어요.</p>}
-      <ul>
-        {shown.map((warning) => (
+    <section aria-label="인쇄 확인" className="mx-auto h-full max-w-xl overflow-y-auto px-5 py-8 md:py-14">
+      <h2 className="break-keep text-2xl font-bold">주문하기 전에 확인해 주세요</h2>
+      <ul className="mt-6 divide-y border-y">
+        {warnings.map((warning) => (
           <li key={`${warning.elementId}-${warning.code}`}>
-            {only ? <p className="break-keep py-1">{said(warning)}</p> : (
-              <button type="button" className="min-h-11 cursor-pointer break-keep py-2 text-left underline underline-offset-4" onClick={() => onOpen(warning)}>
-                {spreadName(spreads[warning.spread])} {KIND_LABEL[warning.type]}: {said(warning)}
-              </button>
-            )}
+            <button type="button" className="flex min-h-14 w-full cursor-pointer items-center gap-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => onOpen(warning)}>
+              <span className="min-w-0 flex-1 break-keep">
+                <span className="block text-sm text-muted-foreground">{spreadName(spreads[warning.spread])} · {KIND_LABEL[warning.type]}</span>
+                {WARNING_TEXT[warning.code]}{warning.code === "missing-glyph" && ` (${warning.detail})`}
+              </span>
+              <span className="shrink-0 text-sm font-bold text-primary">고치기</span>
+            </button>
           </li>
         ))}
       </ul>

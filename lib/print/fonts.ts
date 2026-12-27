@@ -25,7 +25,7 @@ export const FONT_IDS = Object.keys(FONT_FILES) as [FontId, ...FontId[]];
 
 export type FontFamily = { name: string; kind: "고딕" | "명조" | "손글씨" | "제목"; regular: FontId; bold?: FontId };
 export const FAMILIES: FontFamily[] = [
-  { name: "프리텐다드", kind: "고딕", regular: "pretendard-regular", bold: "pretendard-bold" },
+  { name: "Pretendard", kind: "고딕", regular: "pretendard-regular", bold: "pretendard-bold" },
   { name: "고운돋움", kind: "고딕", regular: "gowun-dodum" },
   { name: "고운바탕", kind: "명조", regular: "gowun-batang", bold: "gowun-batang-bold" },
   { name: "나눔명조", kind: "명조", regular: "nanum-myeongjo", bold: "nanum-myeongjo-bold" },

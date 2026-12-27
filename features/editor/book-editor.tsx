@@ -113,6 +113,8 @@ export function BookEditor({
   const deskRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const [previewing, setPreviewing] = useState(false);
+  /** Looking at what may print badly, on the way to an order. */
+  const [checking, setChecking] = useState(false);
   const [turn, setTurn] = useState<Turn>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
@@ -328,7 +330,6 @@ export function BookEditor({
     if (next !== "select") select(null);
   };
 
-  const warnings = bookWarnings(book, assets, !!album?.maker);
 
   async function run(label: string, task: () => Promise<Message | null>) {
     setBusy(label);
@@ -587,6 +588,14 @@ export function BookEditor({
     />
   );
 
+  const closePreview = () => { setPreviewing(false); setChecking(false); };
+  const warnings = previewing && album?.maker ? bookWarnings(book, assets, true) : [];
+  const toOrder = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (checking || !warnings.length) return leave(event, album!.maker!.orderHref);
+    event.preventDefault();
+    setChecking(true);
+  };
+
   const settings = (
     <div className="space-y-6 text-sm">
       {tool === "pen" && (
@@ -623,13 +632,6 @@ export function BookEditor({
           onRemove={() => removeAll(chosenIds)}
         />
       )}
-
-      <PrintCheck
-        pageCount={book.pageCount}
-        warnings={warnings}
-        only={chosen.length ? chosenIds : undefined}
-        onOpen={(warning) => { if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); select(warning.elementId); }}
-      />
 
       {!chosen.length && tool === "select" && (
         <section aria-label="이 면" className="border-t pt-5">
@@ -693,11 +695,18 @@ export function BookEditor({
           onClose={() => setPicking(null)}
         />
       )}
-      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)}
+      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={closePreview}
+        instead={checking && warnings.length > 0 && (
+          <PrintCheck
+            pageCount={book.pageCount}
+            warnings={warnings}
+            onOpen={(warning) => { closePreview(); if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); select(warning.elementId); }}
+          />
+        )}
         action={album?.maker && (
           <div className="flex gap-2">
-            <Button asChild variant="outline" className="h-11 px-5"><Link href={album.maker.orderHref} onClick={(event) => leave(event, album.maker!.orderHref)}>인쇄 주문하기</Link></Button>
-            <Button asChild className="h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>
+            <Button asChild variant="outline" className="h-11 px-5"><Link href={album.maker.orderHref} onClick={toOrder}>{checking && warnings.length > 0 ? "이대로 주문하기" : "인쇄 주문하기"}</Link></Button>
+            {!(checking && warnings.length > 0) && <Button asChild className="h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
           </div>
         )}
       />}

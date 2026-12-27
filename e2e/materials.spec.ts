@@ -5,7 +5,7 @@ import type { ImageElement, PageElement, ShapeElement } from "../lib/print/page-
 import { FAKE, befriend, createAlbum, signUp } from "./accounts";
 import { makeBook, saved as stored } from "./book-steps";
 import { measureShift, rasterizePdf } from "./compare";
-import { DATA, addPhoto, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
+import { DATA, addPhoto, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
 
 const parts = () => saved().document.spreads[1].elements;
 const panel = (page: Page) => page.getByRole("region", { name: "선택한 항목" });
@@ -136,8 +136,7 @@ test("decorations and instant photos are printed as shown", async ({ browser }) 
   expect(response.ok(), await response.text()).toBe(true);
   await page.reload();
   await expect(items(page)).toHaveCount(every.length + 1);
-  await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => page.locator("image").first().evaluate((el) => new Promise((done) => { const img = new Image(); img.onload = () => done(true); img.src = (el as SVGImageElement).href.baseVal; }))).toBe(true);
+  await allDrawn(page);
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" });
   const screen = await canvas(page).screenshot();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "디지털 PDF" }).click()]);

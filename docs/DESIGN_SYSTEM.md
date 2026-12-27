@@ -25,7 +25,7 @@
 - 보조색은 책 디자인/작은 장식 위주. 밝은 색 배경에 흰색 본문 금지. 상태는 텍스트·아이콘 함께. focus ring과 대비(WCAG AA 목표) 실측.
 
 ## 글꼴
-UI는 Pretendard. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. 새 글꼴은 라이선스 원문, PDF 포함 허용, 글자 수를 확인한 뒤 더한다.
+UI는 Pretendard. 랜딩의 큰 제목만 고운바탕 굵게(`components/display-font.ts`)를 쓴다. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. 새 글꼴은 라이선스 원문, PDF 포함 허용, 글자 수를 확인한 뒤 더한다.
 | 역할 | 데스크톱 / 모바일 |
 |---|---|
 | Hero | 56–72px / 32–40px |
@@ -42,7 +42,7 @@ UI는 Pretendard. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. �
 - 주 CTA 화면당 하나를 기본으로. 흰 배경에 명확한 secondary, destructive는 오류색과 확인 단계. 로딩 skeleton, 빈 상태, 오류 retry, 비활성 reason, 저장중/저장됨/실패 표시.
 - 아이콘 Lucide 후보 20~24px, 의미 있는 라벨. 호버 외에도 터치/키보드 가능. 일반 모션 150~250ms, 책 넘김·기록 추가만 특별한 모션, prefers-reduced-motion.
 - 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시.
-- 랜딩: 사진/실물 포토북 hero, 짧은 한 줄, CTA '우리의 추억 모으기'. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
+- 랜딩: 펼친 포토북 hero, 짧은 한 줄, CTA '시작하기'. 기능을 아이콘 카드로 나열하지 않는다. 예시 책은 `npm run landing:books`로 앱의 렌더러가 만든다. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
 
