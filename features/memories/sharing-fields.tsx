@@ -39,7 +39,7 @@ export function SharingFields<T extends Partial<Sharing>>({ value, onChange, ask
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" disabled={!digital_consent} checked={print_consent} onChange={(event) => onChange({ ...value, print_consent: event.target.checked })} />
             <span className="break-keep">종이책으로 인쇄해도 좋아요.</span>
           </label>
-          <p className="break-keep text-xs leading-relaxed text-muted-foreground">완성한 책은 앨범 친구들과 책을 선물 받은 사람도 볼 수 있어요. 동의는 언제든 거둘 수 있고, 그러면 화면으로 보는 책에서 바로 빠져요. 이미 받은 PDF나 인쇄한 책에서는 뺄 수 없어요.</p>
+          <p className="break-keep text-xs leading-relaxed text-muted-foreground">책은 앨범 친구들과 책을 선물 받은 사람도 볼 수 있어요. 동의는 언제든 거둘 수 있고, 그러면 화면으로 보는 책에서 바로 빠져요. 이미 받은 PDF나 인쇄한 책에서는 뺄 수 없어요.</p>
         </div>
       )}
     </fieldset>

@@ -68,7 +68,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(page.getByTestId("book-canvas").getByText("하린의 사진")).toBeVisible();
   await saved(page);
   await pdf(page, "디지털 PDF");
-  await page.getByRole("button", { name: "인쇄 후보 PDF" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "인쇄용 PDF" }).filter({ visible: true }).click();
   await expect(page.getByText("친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요.", { exact: false })).toBeVisible();
 
   await friend.goto(album);

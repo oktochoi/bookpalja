@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { GUEST_NAME } from "@/lib/finished";
+import { GUEST_NAME } from "@/lib/sharing";
 import { createClient } from "@/lib/supabase/client";
 import { openGift } from "./actions";
 

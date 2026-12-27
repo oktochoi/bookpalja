@@ -50,7 +50,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await page.goto(book);
   await page.getByRole("button", { name: "이 책 지우기" }).filter({ visible: true }).click();
   await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
-  await expect(page).toHaveURL(album);
+  await expect(page).toHaveURL(`${album}?tab=books`);
   const link = admin.getByRole("link", { name: "인쇄용 PDF 받기" });
   const [download] = await Promise.all([admin.waitForEvent("download"), link.click()]);
   const pdf = readFileSync((await download.path())!).toString("latin1");

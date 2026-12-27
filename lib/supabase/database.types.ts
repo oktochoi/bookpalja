@@ -33,18 +33,18 @@ type MemoryFeedRow = {
   print_ok: boolean;
 };
 
-/** What read_finished_book gives; `mine` only to its maker. */
-export type FinishedBook = {
-  id: string;
-  title: string;
-  creator_name: string;
-  created_at: string;
-  document: BookDocument;
-  /** Photos and words left out because they were deleted or taken back. */
-  lost: number;
-  mine: { album_id: string; book_id: string | null; shared: boolean; friends: number; readers: number; gift_until: string | null; has_gift: boolean } | null;
+export type SharedBook = { title: string; creator_name: string; updated_at: string; document: BookDocument; /** The book itself, for its maker only. */ my_book: string | null };
+export type SharedCover = { id: string; title: string; creator_name: string; cover: PageElement[] };
+export type BookSharing = {
+  shared_id: string | null;
+  with_friends: boolean;
+  friends: number;
+  has_gift: boolean;
+  gift_until: string | null;
+  readers: number;
+  /** Changed since it was last sent. */
+  outdated: boolean;
 };
-export type FinishedCover = { id: string; title: string; created_at: string; creator_name: string; mine: boolean; page_count: number; cover: PageElement[] };
 export type GiftInfo = { title: string; from_name: string; message: string; opened: string | null };
 
 export type OrderStatus = "requested" | "confirmed" | "printing" | "shipped" | "delivered" | "canceled";
@@ -133,12 +133,6 @@ export type Database = {
         Update: Partial<Pick<PrintOrderRow, "status" | "price_won" | "tracking" | "message">>;
         Relationships: [];
       };
-      finished_books: {
-        Row: { id: string; creator_id: string; shared: boolean };
-        Insert: never;
-        Update: { shared: boolean };
-        Relationships: [];
-      };
       album_invites: {
         Row: { album_id: string; expires_at: string };
         Insert: never;
@@ -175,11 +169,13 @@ export type Database = {
         Returns: undefined;
       };
       cancel_order: { Args: { target_order: string }; Returns: boolean };
-      finish_book: { Args: { target_book: string; seen_revision: number }; Returns: string };
-      read_finished_book: { Args: { target: string }; Returns: FinishedBook | null };
-      finished_shelf: { Args: { only_album?: string }; Returns: FinishedCover[] };
-      create_gift: { Args: { target: string; message: string }; Returns: string };
-      take_back_gift: { Args: { target: string }; Returns: undefined };
+      publish_book: { Args: { target_book: string }; Returns: string };
+      share_with_friends: { Args: { target_book: string; wanted: boolean }; Returns: undefined };
+      book_sharing: { Args: { target_book: string }; Returns: BookSharing | null };
+      read_shared_book: { Args: { target: string }; Returns: SharedBook | null };
+      shared_shelf: { Args: { only_album?: string }; Returns: SharedCover[] };
+      create_gift: { Args: { target_book: string; message: string }; Returns: string };
+      take_back_gift: { Args: { target_book: string }; Returns: undefined };
       gift_info: { Args: { token: string }; Returns: GiftInfo | null };
       open_gift: { Args: { token: string }; Returns: string };
       can_see_photo: { Args: { target_asset: string }; Returns: boolean };

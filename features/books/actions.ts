@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
-import { type NewBook, bookTitleSchema, newBookSchema } from "@/lib/books";
+import { type NewBook, bookMemories, bookTitleSchema, newBookSchema } from "@/lib/books";
 import { newBook } from "@/lib/print/new-book";
 
 type Result = { error?: string };
@@ -13,9 +13,12 @@ const FAILED = "책을 만들지 못했어요. 잠시 후 다시 시도해 주�
 export async function createBook(input: NewBook): Promise<Result> {
   const parsed = newBookSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { id, albumId, title } = parsed.data;
+  const { id, albumId, title, coverId } = parsed.data;
   const { supabase } = await requireUser(`/albums/${albumId}/books/new`);
-  const { error } = await supabase.from("books").insert({ id, album_id: albumId, title, document: newBook(title) });
+  const photos = coverId ? (await bookMemories(supabase, albumId))?.flatMap((memory) => memory.photos) : [];
+  const cover = photos?.find((photo) => photo.id === coverId);
+  if (coverId && !cover) return { error: "표지 사진을 쓸 수 없어요. 다른 사진을 골라 주세요." };
+  const { error } = await supabase.from("books").insert({ id, album_id: albumId, title, document: newBook(title, cover) });
   // The form picks the id, so a repeat after a lost answer finds its own book.
   if (error && error.code !== "23505") {
     console.error("createBook", error.code, error.message);
@@ -52,6 +55,6 @@ export async function deleteBook(albumId: string, id: string, leave: boolean): P
   if (error || !data.length) return { error: "책을 지우지 못했어요. 잠시 후 다시 시도해 주세요." };
   revalidatePath(`/albums/${albumId}`);
   revalidatePath("/library");
-  if (leave) redirect(`/albums/${albumId}`);
+  if (leave) redirect(`/albums/${albumId}?tab=books`);
   return {};
 }

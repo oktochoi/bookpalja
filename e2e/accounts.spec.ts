@@ -24,11 +24,11 @@ test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.getByRole("button", { name: "앨범 만들기" }).click();
 
   await expect(page).toHaveURL(/\/albums\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("동아리·모임 · 아직 나만 있어요 · 2099년 1월 31일 (토)까지 기록")).toBeVisible();
+  await expect(page.getByText("아직 나만 있어요 · 동아리·모임 · 2099년 1월 31일 (토)까지 기록")).toBeVisible();
   await page.getByRole("link", { name: "← 내 책장" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toContainText("내가 만든 앨범");
-  await expect(page.getByRole("listitem").locator("div").first()).toHaveCSS("background-color", "rgb(244, 200, 107)"); // butter, as chosen
+  await expect(page.getByRole("listitem")).toContainText("아직 나만 있어요 · 동아리·모임");
+  await expect(page.getByRole("listitem").locator("a > span").first()).toHaveCSS("background-color", "rgb(244, 200, 107)"); // butter, as chosen
 });
 
 test("other people cannot see an album or tell that it exists", async ({ page, browser }) => {

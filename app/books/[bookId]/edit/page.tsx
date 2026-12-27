@@ -41,7 +41,7 @@ async function Editor({ params }: { params: Params }) {
       initialNotice={removed ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${removed}개가 빠졌어요.` : undefined}
       saveUrl={`/api/books/${bookId}`}
       pdfUrl={`/api/books/${bookId}/pdf`}
-      album={{ href: `/albums/${book.album_id}`, title: book.title, photos, words, orderHref: `/books/${bookId}/order`, finishHref: `/books/${bookId}/finish` }}
+      album={{ href: `/albums/${book.album_id}?tab=books`, title: book.title, photos, words, orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` }}
       extra={<BookTools book={{ id: bookId, albumId: book.album_id, title: book.title }} />}
     />
   );

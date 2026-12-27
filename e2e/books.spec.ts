@@ -48,7 +48,7 @@ test("an album becomes a book that saves itself and turns into a PDF", async ({ 
   await expect(items(page)).toHaveCount(3);
   // Leaving at once still keeps the photo.
   await page.getByRole("link", { name: "앨범으로" }).click();
-  await expect(page).toHaveURL(album);
+  await expect(page).toHaveURL(`${album}?tab=books`);
   await page.getByRole("link", { name: /우리의 겨울/ }).filter({ visible: true }).click();
   await expect(items(page).filter({ visible: true })).toHaveCount(3);
   await page.reload();
@@ -58,7 +58,7 @@ test("an album becomes a book that saves itself and turns into a PDF", async ({ 
   const digital = await pdf(page, "디지털 PDF");
   expect(digital.subarray(0, 5).toString()).toBe("%PDF-");
   expect(digital.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(8);
-  expect((await pdf(page, "인쇄 후보 PDF")).toString("latin1")).toContain("TrimBox");
+  expect((await pdf(page, "인쇄용 PDF")).toString("latin1")).toContain("TrimBox");
 
   await page.goto("/library");
   await expect(page.getByRole("link", { name: /우리의 겨울/ })).toBeVisible();
@@ -84,7 +84,7 @@ test("an album becomes a book that saves itself and turns into a PDF", async ({ 
   await saved(page);
   await page.getByRole("button", { name: "이 책 지우기" }).filter({ visible: true }).click();
   await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
-  await expect(page).toHaveURL(album);
+  await expect(page).toHaveURL(`${album}?tab=books`);
   await expect(visible(page, "모은 사진과 글을 A5 책으로 묶어 보세요.")).toBeVisible();
 });
 
@@ -93,7 +93,7 @@ test("books can be renamed and deleted from the shelf", async ({ page }) => {
   const album = await createAlbum(page, "정리할 앨범");
   await makeBook(page, album, "첫째 책");
   await makeBook(page, album, "둘째 책");
-  for (const [place, title] of [["/library", "첫째 책"], [album, "둘째 책"]]) {
+  for (const [place, title] of [["/library", "첫째 책"], [`${album}?tab=books`, "둘째 책"]]) {
     await page.goto(place);
     await page.getByRole("button", { name: `${title} 관리` }).click();
     await page.getByRole("menuitem", { name: "제목 바꾸기" }).click();
@@ -107,7 +107,7 @@ test("books can be renamed and deleted from the shelf", async ({ page }) => {
     await expect(page.getByRole("heading", { name: `‘${title} 고침’ 책을 지울까요?` })).toBeVisible();
     await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`${place}$`));
+    await expect(page).toHaveURL(new RegExp(`${place.replace("?", "\\?")}$`));
   }
 });
 
@@ -145,6 +145,23 @@ test("spreads move and leave, and ready-made layouts place chosen photos", async
   await expect(items(page)).toHaveCount(5);
 });
 
+test("a photo picked for the cover fills it and stays an ordinary photo", async ({ page }) => {
+  await signUp(page, "표지");
+  const album = await createAlbum(page, "표지 앨범");
+  await write(page, album, ["#c0392b", "#3248be"], "둘", "2026-12-18");
+  await page.goto(`${album}/books/new`);
+  await page.getByRole("button", { name: "사진 1 고르기" }).click();
+  await page.getByRole("button", { name: "사진 2 고르기" }).click(); // instead of the first
+  await expect(page.getByRole("button", { name: "사진 1 고르기" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "책 만들기" }).click();
+  await page.getByRole("button", { name: "뒤표지–앞표지", exact: true }).click();
+  await expect(items(page)).toHaveCount(2);
+  await expect(page.getByText("흰 선이 남을 수", { exact: false })).toHaveCount(0);
+  await page.locator('[data-element-type="image"]').focus();
+  await page.keyboard.press("Delete");
+  await expect(items(page)).toHaveCount(1);
+});
+
 test("two windows do not overwrite each other's book", async ({ page, context }) => {
   await signUp(page, "두 창");
   const album = await createAlbum(page, "충돌");
@@ -174,7 +191,7 @@ test("book and friend pages fit phone, tablet and PC", async ({ page }) => {
   const link = await page.getByLabel("초대 링크").inputValue();
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of [album, `${album}/friends`, `${album}/books/new`, "/library", book, link]) {
+    for (const path of [album, `${album}?tab=books`, `${album}/friends`, `${album}/books/new`, "/library", book, link]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}`).toBeLessThanOrEqual(width);

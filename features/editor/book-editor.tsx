@@ -84,7 +84,7 @@ export function BookEditor({
   saveUrl: string;
   pdfUrl: string;
   /** A real book: photos come from its album, and changes save by themselves. */
-  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; orderHref: string; finishHref: string };
+  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; orderHref: string; shareHref: string };
   /** Shown at the end of the settings. */
   extra?: ReactNode;
 }) {
@@ -472,16 +472,9 @@ export function BookEditor({
         <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
-          <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄 후보 PDF</Button>
+          <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄용 PDF</Button>
         </div>
       </section>
-      {album && (
-        <section aria-label="책 완성" className="border-t pt-5">
-          <h2 className="font-bold">다 만들었나요?</h2>
-          <p className="mt-1 break-keep text-muted-foreground">완성하면 친구에게 보여주거나 선물할 수 있어요.</p>
-          <Button asChild className="mt-2 h-11 font-bold"><Link href={album.finishHref} onClick={(event) => leave(event, album.finishHref)}>책 완성하기</Link></Button>
-        </section>
-      )}
       {album && (
         <section aria-label="인쇄 주문" className="border-t pt-5">
           <h2 className="font-bold">종이책으로 받기</h2>
@@ -503,7 +496,10 @@ export function BookEditor({
         <Button variant="ghost" size="icon" className="size-11" aria-label="실행 취소" disabled={!canUndo} onClick={undo}><Undo2 /></Button>
         <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
         <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
-        <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict}>저장</Button>
+        {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
+        {album && !conflict && unsaved !== book
+          ? <Button asChild className="ml-1 h-11 px-5 font-bold"><Link href={album.shareHref} onClick={(event) => leave(event, album.shareHref)}>공유</Link></Button>
+          : <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict}>저장</Button>}
       </header>
       {picking === "layout" && album && (
         <LayoutPicker
@@ -526,7 +522,7 @@ export function BookEditor({
         />
       )}
       {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)}
-        action={album && <Button asChild className="h-11 px-5 font-bold"><Link href={album.finishHref} onClick={(event) => leave(event, album.finishHref)}>책 완성하기</Link></Button>}
+        action={album && <Button asChild className="h-11 px-5 font-bold"><Link href={album.shareHref} onClick={(event) => leave(event, album.shareHref)}>공유하기</Link></Button>}
       />}
       {message && (
         <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", message.tone === "error" && "font-bold text-destructive")}>{message.text}</p>

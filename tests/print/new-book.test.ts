@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { withText } from "@/features/editor/element-ops";
-import { bookSchema, canRemoveSheet, removeSheet, textOnFold } from "@/lib/print/book";
+import { bookSchema, canRemoveSheet, hasShortBleed, removeSheet, textOnFold } from "@/lib/print/book";
 import { newBook, withoutLost } from "@/lib/print/new-book";
 import type { PageElement } from "@/lib/print/page-schema";
 import { textWarnings } from "@/lib/print/warnings";
@@ -18,6 +18,16 @@ describe("newBook", () => {
     expect(title.x).toBeGreaterThan(148);
     expect(textWarnings(title)).toEqual([]);
     expect(textOnFold(title)).toBe(false);
+  });
+
+  it("puts a picked photo over the top of the cover, past the cut edges", () => {
+    const book = newBook("가".repeat(40), { id: id(1), width: 3000, height: 2000 });
+    expect(bookSchema.safeParse(book).success).toBe(true);
+    const [picture, title] = book.spreads[0].elements;
+    expect(picture).toMatchObject({ type: "image", assetId: id(1), x: 148, y: -3, w: 151 });
+    expect(hasShortBleed(picture)).toBe(false);
+    expect(title.y).toBeGreaterThan(picture.y + picture.h);
+    expect(title.y + title.h).toBeLessThanOrEqual(202);
   });
 
   it("gives up its last sheet only while that is blank", () => {

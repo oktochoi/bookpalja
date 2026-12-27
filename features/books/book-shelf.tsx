@@ -2,8 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ElementView, albumThumb, elementTransform } from "@/features/editor/element-view";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
-import { finishedDay } from "@/lib/finished";
-import type { Database, FinishedCover } from "@/lib/supabase/database.types";
+import type { Database, SharedCover } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 import { BookMenu } from "./book-tools";
 
@@ -36,7 +35,7 @@ export function BookCard({ book }: { book: ShelfBook }) {
       <div className="mt-3 flex items-start justify-between gap-1">
         <Link href={address} className="min-w-0 flex-1 rounded-md pt-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
           <span className="block truncate font-bold">{book.title}</span>
-          <span className="text-sm text-muted-foreground">{book.page_count}쪽 · 이어서 만들기</span>
+          <span className="text-sm text-muted-foreground">{book.page_count}쪽</span>
         </Link>
         <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} />
       </div>
@@ -44,12 +43,12 @@ export function BookCard({ book }: { book: ShelfBook }) {
   );
 }
 
-export function FinishedCard({ book }: { book: FinishedCover }) {
+export function SharedCard({ book }: { book: SharedCover }) {
   return (
-    <Link href={`/finished/${book.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
+    <Link href={`/read/${book.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
       <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
       <span className="mt-4 block truncate font-bold">{book.title}</span>
-      <span className="block break-keep text-sm text-muted-foreground">{book.mine ? `${finishedDay(book.created_at)} 완성` : `${book.creator_name}님이 만든 책`}</span>
+      <span className="block break-keep text-sm text-muted-foreground">{book.creator_name}님이 만든 책</span>
     </Link>
   );
 }

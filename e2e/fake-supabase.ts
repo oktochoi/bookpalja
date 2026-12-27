@@ -204,7 +204,7 @@ createServer(async (request: IncomingMessage, response: ServerResponse) => {
   let reply: Reply = fail(404, "not_found");
   if (url.pathname === "/health") reply = { body: "ok" };
   if (url.pathname === "/test/mail") reply = { body: { link: mailbox.get(url.searchParams.get("email")!) ?? null } };
-  if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down")) } };
+  if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down") || null) } };
   if (url.pathname === "/test/uploads") reply = { body: (failingUploads = { email: url.searchParams.get("email")!, left: 1 }) };
   if (url.pathname === "/test/admin") {
     await db.query("insert into private.admins (user_id) values ($1)", [accounts.get(url.searchParams.get("email")!)!.id]);

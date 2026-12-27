@@ -4,26 +4,18 @@ import { useState, useTransition } from "react";
 import { ShareLink } from "@/components/share-link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/features/friends/action-button";
-import { GIFT_MESSAGE_MAX } from "@/lib/finished";
-import { createGift, deleteFinished, shareFinished, takeBackGift } from "./actions";
+import { GIFT_MESSAGE_MAX } from "@/lib/sharing";
+import { createGift, sendAgain, shareWithFriends, takeBackGift } from "./actions";
 
-export const ShareWithFriends = ({ id, shared }: { id: string; shared: boolean }) => (
-  <ActionButton label={shared ? "나만 보기로 바꾸기" : "앨범 친구들에게 보여주기"} variant={shared ? "outline" : "default"} className={shared ? "h-12 px-6" : "h-12 px-6 font-bold"} run={() => shareFinished(id, !shared)} />
+export const ShareWithFriends = ({ bookId, on }: { bookId: string; on: boolean }) => (
+  <ActionButton label={on ? "그만 보여주기" : "친구들에게 보여주기"} className="h-12 px-6" run={() => shareWithFriends(bookId, !on)} />
 );
 
-export const DeleteFinished = ({ id, title }: { id: string; title: string }) => (
-  <ActionButton
-    label="완성한 책 지우기"
-    variant="ghost"
-    className="-ml-4 h-11 px-4 text-destructive hover:text-destructive"
-    run={() => deleteFinished(id)}
-    confirm={{ title: `완성한 ‘${title}’ 책을 지울까요?`, text: "친구와 선물 받은 사람의 책장에서도 사라지고 되돌릴 수 없어요. 앨범과 만들던 책은 그대로 남아요.", label: "지우기" }}
-  />
-);
+export const SendAgain = ({ bookId }: { bookId: string }) => <ActionButton label="바뀐 내용 보내기" variant="default" className="h-11 px-5 font-bold" run={() => sendAgain(bookId)} />;
 
-type GiftProps = { id: string; title: string; /** Null when no link works now. */ until: string | null; readers: number; given: boolean };
+type GiftProps = { bookId: string; title: string; /** Null when no link works now. */ until: string | null; readers: number; given: boolean };
 
-export function GiftLink({ id, title, until, readers, given }: GiftProps) {
+export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
   const [link, setLink] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string>();
@@ -32,13 +24,13 @@ export function GiftLink({ id, title, until, readers, given }: GiftProps) {
   const make = () =>
     start(async () => {
       setError(undefined);
-      const result = await createGift(id, message).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요.", token: undefined }));
+      const result = await createGift(bookId, message).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요.", token: undefined }));
       if (!result.token) return setError(result.error);
       setLink(`${window.location.origin}/gift/${result.token}`);
     });
   return (
     <section aria-labelledby="gift" className="rounded-[20px] bg-card p-5 md:p-7">
-      <h2 id="gift" className="text-lg font-bold">선물하기</h2>
+      <h2 id="gift" className="text-lg font-bold">링크로 선물하기</h2>
       {shown ? (
         <>
           <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">이 링크는 지금만 보여요. {until}까지 열 수 있고, 링크를 가진 사람은 누구나 책을 볼 수 있어요. 앨범은 보이지 않아요.</p>
@@ -62,7 +54,7 @@ export function GiftLink({ id, title, until, readers, given }: GiftProps) {
           <p className="text-sm">{readers ? `지금까지 ${readers}명이 열었어요.` : "아직 아무도 열지 않았어요."}</p>
           <ActionButton
             label="선물 거두기"
-            run={() => takeBackGift(id)}
+            run={() => takeBackGift(bookId)}
             confirm={{ title: "선물을 거둘까요?", text: "링크가 멈추고, 이미 연 사람도 더 이상 책을 볼 수 없어요.", label: "거두기" }}
           />
         </div>

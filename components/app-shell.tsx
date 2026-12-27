@@ -17,9 +17,10 @@ async function Account({ path }: { path: string }) {
     );
   }
   return (
-    <form action={logout} className="flex min-w-0 items-center gap-3 text-sm">
+    <form action={logout} className="flex min-w-0 items-center gap-4 text-sm">
       {admin && <Link href="/admin" className="inline-flex min-h-11 shrink-0 items-center font-bold text-primary underline underline-offset-4">주문 관리</Link>}
-      {data && <span className="truncate">{data.display_name}</span>}
+      <Link href="/orders" className="inline-flex min-h-11 shrink-0 items-center">내 주문</Link>
+      {data && <span className="hidden truncate text-muted-foreground sm:block">{data.display_name}</span>}
       <button className="min-h-11 shrink-0 cursor-pointer text-muted-foreground underline underline-offset-4 hover:text-foreground">로그아웃</button>
     </form>
   );

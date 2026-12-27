@@ -1,32 +1,34 @@
+import { BookOpen, ImagePlus, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden, ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
-import { BookCover } from "@/components/book-cover";
+import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
-import { BookCard, FinishedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
+import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { MemoryCard } from "@/features/memories/memory-card";
 import { PURPOSES } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
 import { MEMORY_COLUMNS, formatDay } from "@/lib/memories";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "앨범" };
 
 const PAGE = 30;
-type Props = { params: Promise<{ albumId: string }>; searchParams: Promise<{ sort?: string; show?: string }> };
+type Props = { params: Promise<{ albumId: string }>; searchParams: Promise<{ sort?: string; show?: string; tab?: string }> };
 
 async function Album({ params, searchParams }: Props) {
-  const [{ albumId }, { sort, show }] = await Promise.all([params, searchParams]);
+  const [{ albumId }, { sort, show, tab }] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(albumId).success) return <AlbumHidden />;
   const oldestFirst = sort === "old";
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books, finished] = await Promise.all([
-    supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
-    supabase.from("album_members").select("status").eq("album_id", albumId).in("status", ["pending", "approved"]),
+  const [album, members, feed, books, shared] = await Promise.all([
+    supabase.from("albums").select("title,purpose,closes_on,owner_id").eq("id", albumId).maybeSingle(),
+    supabase.from("album_members").select("user_id,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase
       .from("memory_feed")
       .select(MEMORY_COLUMNS)
@@ -35,7 +37,7 @@ async function Album({ params, searchParams }: Props) {
       .order("created_at", { ascending: oldestFirst })
       .limit(count + 1), // one extra tells whether there is more
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
-    supabase.rpc("finished_shelf", { only_album: albumId }),
+    supabase.rpc("shared_shelf", { only_album: albumId }),
   ]);
   const error = album.error ?? members.error ?? feed.error;
   if (error || !feed.data) {
@@ -43,14 +45,17 @@ async function Album({ params, searchParams }: Props) {
     return <Notice title="앨범을 불러오지 못했어요." action={<ToLibrary />}>기록은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   if (!album.data) return <AlbumHidden />;
-  if (finished.error) console.error("finished books", finished.error.code, finished.error.message);
+  if (shared.error) console.error("shared books", shared.error.code, shared.error.message);
   if (books.error) console.error("books", books.error.code, books.error.message);
 
-  const { title, purpose, cover_color, closes_on, owner_id } = album.data;
+  const { title, purpose, closes_on, owner_id } = album.data;
   const isOwner = owner_id === userId;
-  const people = members.data?.filter((member) => member.status === "approved").length ?? 1;
+  const approved = members.data?.filter((member) => member.status === "approved").map((member) => member.user_id) ?? [];
+  const profiles = await supabase.from("profiles").select("id,display_name").in("id", approved);
+  const nameOf = new Map(profiles.data?.map((profile) => [profile.id, profile.display_name]));
+  const alone = approved.length <= 1;
   // Friends see only their own row while it is pending, so this counts for the owner.
-  const requests = isOwner ? (members.data?.length ?? 0) - people : 0;
+  const requests = isOwner ? (members.data?.length ?? 0) - approved.length : 0;
   const memories = feed.data.slice(0, count);
   const address = (sorted: boolean, shown: number) => {
     const query = new URLSearchParams({ ...(sorted && { sort: "old" }), ...(shown > PAGE && { show: String(shown) }) }).toString();
@@ -58,73 +63,68 @@ async function Album({ params, searchParams }: Props) {
   };
   const addHref = `/albums/${albumId}/memories/new`;
   const bookHref = `/albums/${albumId}/books/new`;
-  const actions = (
-    <>
-      {memories.length > 0 && <Button asChild className="hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}>사진 추가</Link></Button>}
-      <Button asChild variant="outline" className="h-12 flex-1 px-6 text-base md:flex-none"><Link href={`/albums/${albumId}/friends`}>{isOwner ? "친구 초대" : "함께하는 친구"}</Link></Button>
-    </>
-  );
+  const friendsHref = `/albums/${albumId}/friends`;
+  const showBooks = tab === "books";
+  const bookCount = (books.data?.length ?? 0) + (shared.data?.length ?? 0);
+  const tabs = [["추억", `/albums/${albumId}`, !showBooks], [bookCount ? `책 ${bookCount}` : "책", `/albums/${albumId}?tab=books`, showBooks]] as const;
   return (
     <>
-      <div className="flex items-end gap-6 md:gap-10">
-        <BookCover title={title} color={cover_color} className="w-28 shrink-0 md:w-48" />
-        <div className="min-w-0 pb-1">
-          <h1 className="break-keep text-2xl font-bold leading-tight [overflow-wrap:anywhere] md:text-4xl">{title}</h1>
-          <p className="mt-3 break-keep text-sm text-muted-foreground md:text-base">
-            {[purpose && PURPOSES[purpose], people > 1 ? `함께한 사람 ${people}명` : "아직 나만 있어요", closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}
-          </p>
-          <div className="mt-6 hidden gap-3 md:flex">{actions}</div>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div className="min-w-0">
+          <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
+          <Link href={friendsHref} className="mt-3 inline-flex min-h-11 items-center gap-3 text-sm">
+            <Avatars names={approved.map((id) => nameOf.get(id) ?? "?")} />
+            <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purpose && PURPOSES[purpose], closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
+          </Link>
+        </div>
+        <div className="flex w-full gap-2 md:w-auto">
+          {memories.length > 0 && <Button asChild className="hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
+          <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={friendsHref}><UserPlus />{isOwner ? "친구 초대" : "함께하는 친구"}</Link></Button>
+          {isOwner && <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>}
         </div>
       </div>
-      <div className="mt-6 flex gap-2 md:hidden">{actions}</div>
       {requests > 0 && (
-        <Link href={`/albums/${albumId}/friends`} className="mt-8 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
+        <Link href={friendsHref} className="mt-6 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
       )}
 
-      {!!finished.data?.length && (
-        <section aria-labelledby="finished" className="mt-10 border-t pt-6">
-          <h2 id="finished" className="text-xl font-bold">완성한 책</h2>
-          <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5">{finished.data.map((book) => <li key={book.id}><FinishedCard book={book} /></li>)}</ul>
-        </section>
-      )}
+      <nav aria-label="앨범 보기" className="mt-6 flex items-center gap-6 border-b">
+        {tabs.map(([label, href, on]) => (
+          <Link key={href} href={href} replace scroll={false} aria-current={on ? "page" : undefined} className={cn("-mb-px inline-flex min-h-12 items-center border-b-2 text-lg", on ? "border-foreground font-bold" : "border-transparent text-muted-foreground")}>{label}</Link>
+        ))}
+        {!showBooks && memories.length > 1 && <Link href={address(!oldestFirst, count)} replace scroll={false} className="ml-auto inline-flex min-h-11 items-center text-sm">{oldestFirst ? "오래된순" : "최신순"} ↕</Link>}
+      </nav>
 
-      {isOwner && (memories.length > 0 || !!books.data?.length) && (
-        <section aria-labelledby="books" className="mt-10 border-t pt-6">
-          <div className="flex items-center justify-between gap-4">
-            <h2 id="books" className="text-xl font-bold">이 앨범으로 만드는 책</h2>
-            {!!books.data?.length && <Link href={bookHref} className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">+ 새 책</Link>}
-          </div>
-          {books.error ? <p className="mt-3 text-muted-foreground">책을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p> : books.data?.length ? (
-            <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5">{books.data.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul>
-          ) : (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-card p-6">
-              <p className="break-keep leading-relaxed">모은 사진과 글을 A5 책으로 묶어 보세요.<br /><span className="text-sm text-muted-foreground">빈 책에 원하는 사진과 글, 손글씨를 자유롭게 놓을 수 있어요.</span></p>
-              <Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>책 만들기</Link></Button>
-            </div>
-          )}
-        </section>
-      )}
-
-      {memories.length ? (
-        <section aria-labelledby="memories" className="mt-10 border-t pb-20 pt-4 md:pb-0">
-          <div className="flex items-center justify-between text-sm">
-            <h2 id="memories" className="text-xl font-bold">추억</h2>
-            <Link href={address(!oldestFirst, count)} replace scroll={false} className="inline-flex min-h-11 items-center">{oldestFirst ? "오래된순" : "최신순"} ↕</Link>
-          </div>
-          <div className="mt-2 grid items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
+      {showBooks ? (
+        books.error ? <p className="mt-6 text-muted-foreground">책을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p> : bookCount ? (
+          <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5">
+            {shared.data?.map((book) => <li key={book.id}><SharedCard book={book} /></li>)}
+            {books.data?.map((book) => <li key={book.id}><BookCard book={book} /></li>)}
+          </ul>
+        ) : isOwner ? (
+          <Notice title="아직 만든 책이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
+        ) : (
+          <Notice title="아직 함께 볼 책이 없어요.">앨범을 만든 사람이 책을 공유하면 여기에 보여요.</Notice>
+        )
+      ) : memories.length ? (
+        <section aria-label="추억" className="pb-20 pt-6 md:pb-0">
+          <div className="grid items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
             {memories.map((memory, i) => <MemoryCard key={memory.id} memory={memory} eager={i < 3} />)}
           </div>
           {feed.data.length > count && (
             <div className="mt-12 text-center"><Button asChild variant="outline" className="h-12 px-8"><Link href={address(oldestFirst, count + PAGE)} replace scroll={false}>더 보기</Link></Button></div>
           )}
+          {isOwner && alone && !requests && (
+            <div className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-[20px] bg-secondary p-6 md:p-8">
+              <p className="break-keep text-lg font-bold leading-relaxed">친구 휴대폰에도 그날의 사진이 있을 거예요.</p>
+              <Button asChild className="h-12 px-6 text-base font-bold"><Link href={friendsHref}>친구에게 링크 보내기</Link></Button>
+            </div>
+          )}
           <div className="fixed inset-x-0 bottom-0 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
-            <Button asChild className="h-12 w-full text-base font-bold"><Link href={addHref}>사진 추가</Link></Button>
+            <Button asChild className="h-12 w-full text-base font-bold"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
           </div>
         </section>
       ) : (
-        <div className="mt-10 border-t">
-          <Notice title="아직 첫 장면이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={addHref}>첫 사진 추가하기</Link></Button>}>사진 한 장과 짧은 글부터 남겨 보세요.</Notice>
-        </div>
+        <Notice title="아직 첫 장면이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={addHref}>첫 사진 추가하기</Link></Button>}>사진 한 장과 짧은 글부터 남겨 보세요.</Notice>
       )}
     </>
   );

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { GuestJoin } from "@/features/friends/guest-join";
 import { AskToJoin } from "@/features/friends/member-actions";
 import { isGuest } from "@/lib/auth/user";
-import { GUEST_NAME } from "@/lib/finished";
+import { GUEST_NAME } from "@/lib/sharing";
 import { isInviteToken } from "@/lib/friends";
 import { createClient } from "@/lib/supabase/server";
 

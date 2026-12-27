@@ -52,7 +52,7 @@ function DeleteDialog({ book, dialogRef, leave }: DialogProps & { leave: boolean
   return (
     <dialog ref={dialogRef} aria-label="책 지우기" className={dialogClass}>
       <h2 className="break-keep text-xl font-bold [overflow-wrap:anywhere]">‘{book.title}’ 책을 지울까요?</h2>
-      <p className="mt-2 break-keep leading-relaxed text-muted-foreground">꾸민 내용이 사라지고 되돌릴 수 없어요. 앨범의 사진과 글, 이미 완성한 책과 신청한 인쇄 주문은 그대로 남아요.</p>
+      <p className="mt-2 break-keep leading-relaxed text-muted-foreground">꾸민 내용이 사라지고 되돌릴 수 없어요. 앨범의 사진과 글, 이미 신청한 인쇄 주문은 그대로 남아요. 이 책을 공유했다면 받은 사람도 더 이상 볼 수 없어요.</p>
       {error && <p role="alert" className="mt-3 break-keep font-bold text-destructive">{error}</p>}
       <div className="mt-6 flex justify-end gap-3">
         <Button type="button" variant="outline" className="h-12 px-6" disabled={pending} onClick={() => dialogRef.current?.close()}>돌아가기</Button>
@@ -74,7 +74,7 @@ export function BookMenu({ book }: { book: Book }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44 text-foreground">
           <DropdownMenuItem className="min-h-11 cursor-pointer text-base" onSelect={() => renameRef.current?.showModal()}>제목 바꾸기</DropdownMenuItem>
-          <DropdownMenuItem asChild className="min-h-11 cursor-pointer text-base"><Link href={`/books/${book.id}/finish`}>책 완성하기</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild className="min-h-11 cursor-pointer text-base"><Link href={`/books/${book.id}/share`}>공유하기</Link></DropdownMenuItem>
           <DropdownMenuItem asChild className="min-h-11 cursor-pointer text-base"><Link href={`/books/${book.id}/order`}>인쇄 주문하기</Link></DropdownMenuItem>
           <DropdownMenuItem className="min-h-11 cursor-pointer text-base text-destructive focus:text-destructive" onSelect={() => deleteRef.current?.showModal()}>책 지우기</DropdownMenuItem>
         </DropdownMenuContent>

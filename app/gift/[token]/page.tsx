@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { OpenGift } from "@/features/finished/open-gift";
-import { isGiftToken } from "@/lib/finished";
+import { OpenGift } from "@/features/sharing/open-gift";
+import { isGiftToken } from "@/lib/sharing";
 import { createClient } from "@/lib/supabase/server";
 
 // The address is the secret, so it must not travel in referrers or search results.
@@ -40,7 +40,7 @@ async function Gift({ params }: { params: Params }) {
       <h1 className="mt-2 break-keep text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{gift.from_name}님이 ‘{gift.title}’ 책을 선물했어요.</h1>
       {gift.message && <p className="mt-6 whitespace-pre-line break-keep rounded-[20px] bg-card p-5 text-left leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
       <div className="mt-8 space-y-3">
-        {gift.opened ? <Button asChild className="h-12 w-full text-base font-bold"><Link href={`/finished/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}
+        {gift.opened ? <Button asChild className="h-12 w-full text-base font-bold"><Link href={`/read/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}
         {!session?.claims && (
           <>
             <p className="break-keep text-sm text-muted-foreground">가입하지 않아도 열 수 있어요. 계정으로 열면 다른 기기의 책장에서도 볼 수 있어요.</p>

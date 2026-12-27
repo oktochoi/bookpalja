@@ -6,7 +6,7 @@ import { LunchTable, NightField, Picnic, WinterDusk } from "@/features/landing/s
 const container = "mx-auto w-full max-w-[1280px] px-5 lg:px-10";
 const cta = "h-14 px-8 text-base font-bold";
 const FAQ = [
-  ["꼭 회원가입을 해야 하나요?", "앨범을 만들 때는 이메일로 가입해요. 초대받은 친구는 가입 없이 참여할 수 있도록 준비하고 있어요."],
+  ["꼭 회원가입을 해야 하나요?", "앨범을 만들 때는 이메일로 가입해요. 초대받은 친구는 가입하지 않고 이름만 적어도 참여할 수 있어요."],
   ["다른 사람이 우리 사진을 볼 수 있나요?", "앨범은 비공개예요. 앨범을 만든 사람이 승인한 사람만 볼 수 있어요."],
   ["실물 책은 얼마이고 언제 받나요?", "아직 제작 방식과 가격을 정하고 있어요. 확정되면 주문 전에 알려 드릴게요."],
 ];

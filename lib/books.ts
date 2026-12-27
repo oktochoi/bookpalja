@@ -13,7 +13,7 @@ export const bookTitleSchema = z
   .transform((value) => value.replace(/\s+/g, " ").trim())
   .refine((value) => value.length > 0, "책 제목을 적어 주세요.")
   .refine((value) => [...value].length <= BOOK_TITLE_MAX, `책 제목은 ${BOOK_TITLE_MAX}자까지 쓸 수 있어요.`);
-export const newBookSchema = z.object({ id: z.uuid(), albumId: z.uuid(), title: bookTitleSchema });
+export const newBookSchema = z.object({ id: z.uuid(), albumId: z.uuid(), title: bookTitleSchema, coverId: z.uuid().nullable() });
 export type NewBook = z.input<typeof newBookSchema>;
 
 export type BookMemory = Pick<Memory, "id" | "author_id" | "author_name" | "caption" | "occurred_on" | "photos" | "print_ok">;

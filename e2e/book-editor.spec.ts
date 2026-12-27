@@ -74,7 +74,7 @@ test("photos and ink crossing the fold match the PDF pages", async ({ browser })
   await page.addStyleTag({ content: "[data-book-shade]{display:none}" }); // the drawn fold shadow is not printed
   const screen = await canvas(page).screenshot();
 
-  for (const [button, bleed] of [["디지털 PDF", 0], ["인쇄 후보 PDF", 3]] as const) {
+  for (const [button, bleed] of [["디지털 PDF", 0], ["인쇄용 PDF", 3]] as const) {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: button }).click();
     const pdf = readFileSync(await (await download).path());
