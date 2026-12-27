@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/brand";
 import { Suspense } from "react";
+import { AppHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { OpenGift } from "@/features/sharing/open-gift";
 import { isGiftToken } from "@/lib/sharing";
@@ -39,12 +39,12 @@ async function Gift({ params }: { params: Params }) {
       <Wrapped />
       <p className="break-keep text-muted-foreground">당신에게, 우리의 이야기를.</p>
       <h1 className="mt-2 break-keep text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{gift.from_name}님이 ‘{gift.title}’ 책을 선물했어요.</h1>
-      {gift.message && <p className="mt-6 whitespace-pre-line break-keep rounded-2xl bg-card p-5 text-left leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
+      {gift.message && <p className="mt-6 whitespace-pre-line break-keep border-y py-5 text-lg leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
       <div className="mt-8 space-y-3">
         {gift.opened ? <Button asChild size="lg" className="w-full"><Link href={`/read/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}
         {!session?.claims && (
           <>
-            <p className="break-keep text-sm text-muted-foreground">가입하지 않아도 열 수 있어요. 계정으로 열면 다른 기기의 책장에서도 볼 수 있어요.</p>
+            <p className="text-balance break-keep text-sm text-muted-foreground">가입하지 않아도 열 수 있어요. 계정으로 열면 다른 기기에서도 보여요.</p>
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>로그인하고 열기</Link>
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 열기</Link>
@@ -58,9 +58,9 @@ async function Gift({ params }: { params: Params }) {
 
 export default function GiftPage({ params }: { params: Params }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-[1120px] px-5">
-      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-primary"><Logo className="h-7" /></Link></header>
-      <main className="mx-auto max-w-sm pb-20 pt-8 text-center">
+    <div className="min-h-dvh">
+      <AppHeader home="/" />
+      <main className="mx-auto max-w-sm px-5 pb-20 pt-8 text-center">
         <Suspense fallback={<p role="status" className="py-24 text-muted-foreground">선물을 가져오는 중이에요…</p>}><Gift params={params} /></Suspense>
       </main>
     </div>

@@ -28,7 +28,7 @@ async function Orders({ search }: { search: Search }) {
   if (!data.length) return <Notice title="아직 주문한 책이 없어요." action={<ToLibrary />}>책을 열어 ‘미리보기’를 누르면 종이책을 신청할 수 있어요.</Notice>;
   return (
     <>
-      {data.some(({ id }) => id === added) && <p role="status" className="mt-6 break-keep rounded-[10px] bg-secondary px-5 py-4 font-bold text-primary">주문을 신청했어요. 확인하면 여기에 금액과 입금 방법이 보여요.</p>}
+      {data.some(({ id }) => id === added) && <p role="status" className="mt-3 break-keep leading-relaxed">주문을 신청했어요. 금액과 입금 방법은 여기에서 알려 드릴게요.</p>}
       <ul className="mt-6 divide-y border-y">
         {data.map((order) => (
           <li key={order.id} className="grid gap-4 py-6 md:grid-cols-[1fr_1.2fr_auto] md:gap-8">

@@ -13,7 +13,7 @@ import { formatShortDay } from "@/lib/friends";
 
 export const metadata: Metadata = { title: "책 공유", robots: { index: false } };
 type Params = Promise<{ bookId: string }>;
-const card = "rounded-2xl bg-card p-5 md:p-7";
+const part = "flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6";
 
 async function Share({ params }: { params: Params }) {
   const { bookId } = await params;
@@ -42,22 +42,24 @@ async function Share({ params }: { params: Params }) {
         </div>
         <div>
           <h1 className={`${displayFont.className} mb-6 break-keep text-[28px] leading-snug`}>누구에게 보여줄까요?</h1>
-          <div className="space-y-5">
+          <div className="divide-y border-t">
             {sharing.outdated && (
-              <section aria-label="바뀐 내용" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-5">
+              <section aria-label="바뀐 내용" className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <p className="break-keep font-bold">선물한 뒤에 고친 내용이 있어요.</p>
                 <SendAgain bookId={bookId} />
               </section>
             )}
             <GiftLink bookId={bookId} title={book.title} until={sharing.gift_until && formatShortDay(sharing.gift_until)} readers={sharing.readers} given={sharing.has_gift} />
-            <section aria-labelledby="friends" className={card}>
-              <h2 id="friends" className="text-lg font-bold">앨범 친구들</h2>
-              <p className="mb-4 mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
-                {sharing.friends ? `함께하는 친구 ${sharing.friends}명은 책장에서 이 책을 바로 볼 수 있어요. 고친 내용도 그대로 보여요. ‘나만 보기’로 둔 기록만 빠져요.` : "앨범에 친구를 초대하면 이 책을 바로 함께 볼 수 있어요."}
-              </p>
+            <section aria-labelledby="friends" className={part}>
+              <div className="min-w-0 flex-1 basis-60">
+                <h2 id="friends" className="text-lg font-bold">앨범 친구들</h2>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
+                  {sharing.friends ? `친구 ${sharing.friends}명은 책장에서 바로 볼 수 있어요. ‘나만 보기’ 기록은 빠져요.` : "앨범에 초대하면 이 책을 바로 함께 볼 수 있어요."}
+                </p>
+              </div>
               <Button asChild variant="outline" size="lg"><Link href={`/albums/${book.album_id}/friends`}>{sharing.friends ? "친구 보기" : "친구 초대하기"}</Link></Button>
             </section>
-            <section aria-labelledby="print" className={`${card} flex flex-wrap items-center justify-between gap-4`}>
+            <section aria-labelledby="print" className={part}>
               <div>
                 <h2 id="print" className="text-lg font-bold">종이책으로 받기</h2>
                 <p className="mt-1 break-keep text-sm text-muted-foreground">A5 · {book.page_count}쪽</p>

@@ -41,7 +41,7 @@ function Form({ albumId, albumTitle, photos }: Props) {
           <div className="max-h-[420px] overflow-y-auto p-1"><PhotoGrid photos={photos} used={NONE} chosen={coverId ? [coverId] : []} onPhoto={({ id }) => setCoverId(id === coverId ? null : id)} /></div>
         </fieldset>
       )}
-      <p className="break-keep leading-relaxed text-muted-foreground">안쪽은 비어 있어요. 앨범의 사진과 글을 원하는 것만 골라 넣어 보세요.</p>
+      <p className="break-keep leading-relaxed text-muted-foreground">사진과 글은 다음 화면에서 골라 넣어요.</p>
       {error && <p role="alert" className="break-keep font-bold text-destructive">{error}</p>}
       <Button size="lg" className="w-full px-10 md:w-auto" disabled={pending}>{pending ? "만드는 중…" : "책 만들기"}</Button>
     </form>

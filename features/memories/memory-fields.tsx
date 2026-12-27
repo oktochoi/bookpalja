@@ -11,7 +11,7 @@ export function MemoryFields({ caption, onCaption, day, onDay, disabled }: { cap
         <label htmlFor={id} className="text-sm font-bold">그때 어떤 일이 있었나요?</label>
         <textarea
           id={id}
-          rows={6}
+          rows={4}
           value={caption}
           disabled={disabled}
           onChange={(event) => onCaption(event.target.value)}

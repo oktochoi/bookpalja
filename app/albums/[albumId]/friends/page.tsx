@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
+import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
 import { InviteLink } from "@/features/friends/invite-link";
 import { AllowInBooks, AnswerRequest, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
@@ -45,11 +46,11 @@ async function Friends({ params }: { params: Params }) {
     <>
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
       <h1 className={`${displayFont.className} mb-8 mt-2 text-[28px] leading-snug lg:text-4xl`}>함께하는 친구</h1>
-      <div className="max-w-2xl space-y-10">
+      <div className="max-w-2xl space-y-9">
         {requests.length > 0 && (
           <section aria-labelledby="requests">
             <h2 id="requests" className="text-lg font-bold">참여 요청 {requests.length}</h2>
-            <p className="mt-1 break-keep text-sm text-muted-foreground">이름은 본인이 적은 거예요. 아는 친구인지 확인하고 승인해 주세요.</p>
+            <p className="mt-1 break-keep text-sm text-muted-foreground">이름은 본인이 적은 거예요. 아는 친구만 승인해 주세요.</p>
             <ul className="mt-2 divide-y">
               {requests.map((person) => (
                 <li key={person.userId} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="font-bold [overflow-wrap:anywhere]">{person.name}</span><AnswerRequest {...person} /></li>
@@ -58,13 +59,14 @@ async function Friends({ params }: { params: Params }) {
           </section>
         )}
         {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} until={until} />}
-        <section aria-labelledby="members">
+        <section aria-labelledby="members" className="border-t pt-6">
           <h2 id="members" className="text-lg font-bold">앨범을 보는 사람 {approved.length}</h2>
-          <p className="mt-1 break-keep text-sm text-muted-foreground">모두 서로의 사진과 책을 볼 수 있어요. 초대와 내보내기는 방장{isOwner && "인 나"}만 할 수 있어요.</p>
+          <p className="mt-1 break-keep text-sm text-muted-foreground">서로의 사진과 책을 볼 수 있어요.{!isOwner && " 초대와 내보내기는 방장만 할 수 있어요."}</p>
           <ul className="mt-2 divide-y">
-            {approved.map((person) => (
-              <li key={person.userId} className="flex min-h-14 items-center justify-between gap-3 py-1.5">
-                <span className="[overflow-wrap:anywhere]">
+            {approved.map((person, i) => (
+              <li key={person.userId} className="flex min-h-14 items-center gap-3 py-1.5">
+                <Avatars names={[person.name]} first={i} />
+                <span className="mr-auto min-w-0 [overflow-wrap:anywhere]">
                   <b>{person.name}</b>
                   <span className="text-sm text-muted-foreground">{person.userId === userId && " · 나"}{person.role === "owner" && " · 방장"}</span>
                 </span>
@@ -76,14 +78,14 @@ async function Friends({ params }: { params: Params }) {
         {!!mine.data?.length && (
           <section aria-labelledby="mine" className="border-t pt-6">
             <h2 id="mine" className="text-lg font-bold">나만 보기로 둔 내 기록이 있어요</h2>
-            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">친구들에게 보여 주려면 함께 보기로 바꿔 주세요. 기록마다 따로 바꿀 수도 있어요.</p>
+            <p className="mb-2 mt-1 break-keep text-sm text-muted-foreground">기록마다 따로 바꿀 수도 있어요.</p>
             <ShareAllMine albumId={albumId} />
           </section>
         )}
         {approved.length > 1 && !!unasked.data?.length && (
           <section aria-labelledby="in-books" className="border-t pt-6">
             <h2 id="in-books" className="text-lg font-bold">친구가 만드는 책에 내 기록 담기</h2>
-            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">아직 허락하지 않은 내 기록이 {unasked.data.length}개 있어요. 허락하면 친구가 책에 담을 수 있고, 그 책은 선물 링크를 받은 사람도 볼 수 있어요. 인쇄는 기록마다 따로 허락해요.</p>
+            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">아직 허락하지 않은 기록이 {unasked.data.length}개 있어요. 허락하면 그 책을 선물 받은 사람도 볼 수 있어요. 인쇄는 기록마다 따로 허락해요.</p>
             <AllowInBooks albumId={albumId} />
           </section>
         )}

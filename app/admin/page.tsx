@@ -43,12 +43,12 @@ async function Orders({ search }: { search: Search }) {
         <ul className="mt-4 divide-y border-y">
           {shown.map((order) => (
             <li key={order.id}>
-              <Link href={`/admin/orders/${order.id}`} className="grid gap-x-6 gap-y-1 px-2 py-4 hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[6rem_minmax(0,1.4fr)_minmax(0,1fr)_7rem_6rem] md:items-center">
-                <span className={cn("font-bold", order.status === "requested" && "text-primary")}>{ORDER_STATUS[order.status].label}</span>
-                <span className="min-w-0"><span className="block truncate font-bold">{order.book_title}</span><span className="text-sm text-muted-foreground">{order.page_count}쪽 · {order.quantity}권</span></span>
-                <span className="truncate">{order.orderer_name}{order.recipient !== order.orderer_name && ` → ${order.recipient}`}</span>
-                <span className="tabular-nums md:text-right">{order.price_won === null ? "금액 미정" : won(order.price_won)}</span>
-                <span className="text-sm text-muted-foreground md:text-right">{formatShortDay(order.created_at)}</span>
+              <Link href={`/admin/orders/${order.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 px-2 py-4 hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[6rem_minmax(0,1.4fr)_minmax(0,1fr)_7rem_6rem] md:items-center">
+                <span className={cn("font-bold max-md:text-sm", order.status === "requested" && "text-primary")}>{ORDER_STATUS[order.status].label}</span>
+                <span className="min-w-0 max-md:col-span-2 max-md:row-start-2"><span className="block truncate font-bold">{order.book_title}</span><span className="text-sm text-muted-foreground">{order.page_count}쪽 · {order.quantity}권</span></span>
+                <span className="truncate max-md:row-start-3 max-md:text-sm">{order.orderer_name}{order.recipient !== order.orderer_name && ` → ${order.recipient}`}</span>
+                <span className="text-right tabular-nums max-md:row-start-3 max-md:text-sm">{order.price_won === null ? "금액 미정" : won(order.price_won)}</span>
+                <span className="text-right text-sm text-muted-foreground max-md:col-start-2 max-md:row-start-1">{formatShortDay(order.created_at)}</span>
               </Link>
             </li>
           ))}

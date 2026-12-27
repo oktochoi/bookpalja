@@ -120,19 +120,21 @@ function Form({ albumId, today }: Props) {
       <fieldset disabled={locked} className="min-w-0">
         <legend className="sr-only">사진</legend>
         {items.length > 0 && (
-          <ol className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <ol className={cn("mb-3 grid gap-3", items.length > 1 && "grid-cols-2", items.length > 2 && "lg:grid-cols-3")}>
             {items.map((item, i) => (
               <li key={item.key}>
-                <div className={cn("relative aspect-square overflow-hidden rounded-[2px] bg-muted", item.error && "ring-2 ring-destructive")}>
+                <div className={cn("relative overflow-hidden rounded-[2px] bg-muted", items.length > 1 && "aspect-square", item.error && "ring-2 ring-destructive")}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-                  <img src={item.url} alt={`고른 사진 ${i + 1}`} className="h-full w-full object-cover" />
+                  <img src={item.url} alt={`고른 사진 ${i + 1}`} className={items.length > 1 ? "h-full w-full object-cover" : "max-h-[480px] w-full object-contain"} />
                   <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => remove(item)} className="absolute right-1 top-1 grid size-11 cursor-pointer place-items-center"><span className="grid size-8 place-items-center rounded-full bg-black/65 text-white"><X className="size-4" /></span></button>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <button type="button" aria-label={`사진 ${i + 1} 앞으로`} disabled={i === 0} onClick={() => move(i, -1)} className="size-11 cursor-pointer disabled:opacity-25">←</button>
-                  <span className={cn("break-keep text-center", item.error && "font-bold text-destructive")}>{item.error ?? (i === 0 ? "대표 사진" : i + 1)}</span>
-                  <button type="button" aria-label={`사진 ${i + 1} 뒤로`} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="size-11 cursor-pointer disabled:opacity-25">→</button>
-                </div>
+                {(items.length > 1 || item.error) && (
+                  <div className="flex items-center justify-between text-sm">
+                    <button type="button" aria-label={`사진 ${i + 1} 앞으로`} disabled={i === 0} onClick={() => move(i, -1)} className="size-11 cursor-pointer disabled:opacity-25">←</button>
+                    <span className={cn("break-keep text-center", item.error && "font-bold text-destructive")}>{item.error ?? (i === 0 ? "대표 사진" : i + 1)}</span>
+                    <button type="button" aria-label={`사진 ${i + 1} 뒤로`} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="size-11 cursor-pointer disabled:opacity-25">→</button>
+                  </div>
+                )}
               </li>
             ))}
           </ol>

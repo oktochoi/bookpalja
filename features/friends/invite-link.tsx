@@ -22,17 +22,17 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
     });
 
   return (
-    <section aria-labelledby="invite" className="rounded-2xl bg-card p-5 md:p-7">
+    <section aria-labelledby="invite" className="border-t pt-6">
       <h2 id="invite" className="text-lg font-bold">친구 초대</h2>
       {shown ? (
         <>
-          <p className="mt-1 break-keep text-sm text-muted-foreground">이 링크는 지금만 보여요. {until}까지 쓸 수 있고, 들어온 친구는 내가 승인해야 앨범을 봐요.</p>
+          <p className="mt-1 break-keep text-sm text-muted-foreground">이 링크는 지금만 보여요. {until}까지 쓸 수 있어요.</p>
           <ShareLink link={shown} label="초대 링크" title={albumTitle} text={`'${albumTitle}' 앨범에 초대할게요.`} />
         </>
       ) : (
         <>
           <p className="mt-1 break-keep text-sm text-muted-foreground">
-            {until ? `보낸 링크를 ${until}까지 쓸 수 있어요. 링크를 잃어버렸다면 새로 만들어 주세요. 그러면 이전 링크는 멈춰요.` : "링크를 만들어 카카오톡이나 문자로 보내세요. 친구는 가입하지 않고 이름만 적어도 돼요. 들어온 친구는 내가 승인해야 앨범을 봐요."}
+            {until ? `보낸 링크를 ${until}까지 쓸 수 있어요. 새로 만들면 이전 링크는 멈춰요.` : "친구는 가입하지 않고 이름만 적어도 돼요. 내가 승인해야 앨범을 볼 수 있어요."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" size="lg" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 링크 만들기" : "초대 링크 만들기"}</Button>

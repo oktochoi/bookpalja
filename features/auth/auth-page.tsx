@@ -1,8 +1,10 @@
+import travelCover from "@/assets/landing/travel-cover.webp";
+import travelOpen from "@/assets/landing/travel-open.webp";
 import { displayFont } from "@/components/display-font";
 import { type ReactNode, Suspense } from "react";
 import { AppHeader } from "@/components/app-shell";
-import { BookCover } from "@/components/book-cover";
 import { SiteFooter } from "@/components/site-footer";
+import { CoverSample, OpenSample } from "@/features/landing/sample-book";
 import { safeNext } from "@/lib/auth/paths";
 import { AuthForm } from "./auth-form";
 
@@ -25,8 +27,14 @@ export function AuthPage({ title, lead, children }: { title: string; lead: strin
   return (
     <div className="flex min-h-dvh flex-col">
       <AppHeader home="/" />
-      <main className="mx-auto grid w-full max-w-[1120px] flex-1 items-start gap-16 px-5 py-10 md:grid-cols-2 md:items-center md:py-16">
-        <div aria-hidden className="hidden justify-center md:flex"><BookCover title="우리의 슬기로운 순간들" color="cobalt" className="w-64 -rotate-3" /></div>
+      <main className="mx-auto grid w-full max-w-[1120px] flex-1 items-start gap-10 px-5 py-10 md:grid-cols-2 md:items-center md:py-16 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-20">
+        <figure className="hidden md:block">
+          <div aria-hidden className="relative pb-[16%]">
+            <OpenSample src={travelOpen} alt="" sizes="(min-width: 1120px) 600px, 50vw" />
+            <CoverSample src={travelCover} alt="" sizes="180px" className="absolute bottom-0 right-[6%] w-[28%] rotate-3" />
+          </div>
+          <figcaption className="mt-6 text-sm text-muted-foreground">모아로 만든 예시 책이에요.</figcaption>
+        </figure>
         <div className="w-full max-w-[400px]">
           <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug lg:text-4xl`}>{title}</h1>
           <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">{lead}</p>
