@@ -65,9 +65,14 @@ export async function shareAllMine(albumId: string): Promise<Result> {
   return {};
 }
 
-export async function askToJoin(token: string): Promise<Result> {
+/** `name`: for guests, who may have come in through a gift without giving one. */
+export async function askToJoin(token: string, name?: string): Promise<Result> {
   if (!isInviteToken(token)) return { error: "초대 링크를 다시 확인해 주세요." };
-  const { supabase } = await requireUser(`/invite/${token}`);
+  const { supabase, userId, isGuest } = await requireUser(`/invite/${token}`);
+  if (name && isGuest) {
+    const { error } = await supabase.from("profiles").update({ display_name: name.trim().slice(0, 20) }).eq("id", userId);
+    if (error) return { error: FAILED };
+  }
   const { error } = await supabase.rpc("join_album", { token });
   if (error?.code === "22023") return { error: "그사이 링크가 꺼졌거나 기간이 지났어요. 새 링크를 부탁해 주세요." };
   if (error?.code === "54000") return { error: "이 앨범에는 더 들어갈 자리가 없어요." };

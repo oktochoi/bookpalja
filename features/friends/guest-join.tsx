@@ -25,13 +25,13 @@ export function GuestJoin({ token }: { token: string }) {
     start(async () => {
       try {
         const { auth } = createClient();
-        // Signed in by an earlier press whose request did not get through.
+        // Signed in already by an earlier press, or to open a gift.
         const { data } = await auth.getSession();
         if (!data.session) {
           const { error: refused } = await auth.signInAnonymously({ options: { data: { display_name: name } } });
           if (refused) return setError(PROBLEMS[refused.code ?? ""] ?? "참여하지 못했어요. 잠시 후 다시 시도해 주세요.");
         }
-        setError((await askToJoin(token)).error);
+        setError((await askToJoin(token, name)).error);
       } catch {
         setError("연결이 끊겼어요. 다시 시도해 주세요.");
       }

@@ -5,8 +5,21 @@ import { PGlite, type Results } from "@electric-sql/pglite";
 const MIGRATIONS = "supabase/migrations";
 export type Claims = { sub: string; is_anonymous?: boolean };
 
+const options = { parsers: { 1082: (date: string) => date } }; // dates as text, like PostgREST
+let template: Promise<File | Blob> | undefined;
+
+/** A fresh database each time; setting one up is slow, so later ones are copies of the first. */
 export async function openLocalDb() {
-  const db = await PGlite.create({ parsers: { 1082: (date: string) => date } }); // dates as text, like PostgREST
+  template ??= migrate().then(async (db) => {
+    const copy = await db.dumpDataDir("none");
+    await db.close();
+    return copy;
+  });
+  return PGlite.create({ ...options, loadDataDir: await template });
+}
+
+async function migrate() {
+  const db = await PGlite.create(options);
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;

@@ -6,7 +6,7 @@ import { AlbumHidden, ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
-import { BookCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
+import { BookCard, FinishedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { MemoryCard } from "@/features/memories/memory-card";
 import { PURPOSES } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
@@ -24,7 +24,7 @@ async function Album({ params, searchParams }: Props) {
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books] = await Promise.all([
+  const [album, members, feed, books, finished] = await Promise.all([
     supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
     supabase.from("album_members").select("status").eq("album_id", albumId).in("status", ["pending", "approved"]),
     supabase
@@ -35,6 +35,7 @@ async function Album({ params, searchParams }: Props) {
       .order("created_at", { ascending: oldestFirst })
       .limit(count + 1), // one extra tells whether there is more
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
+    supabase.rpc("finished_shelf", { only_album: albumId }),
   ]);
   const error = album.error ?? members.error ?? feed.error;
   if (error || !feed.data) {
@@ -42,6 +43,7 @@ async function Album({ params, searchParams }: Props) {
     return <Notice title="앨범을 불러오지 못했어요." action={<ToLibrary />}>기록은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   if (!album.data) return <AlbumHidden />;
+  if (finished.error) console.error("finished books", finished.error.code, finished.error.message);
   if (books.error) console.error("books", books.error.code, books.error.message);
 
   const { title, purpose, cover_color, closes_on, owner_id } = album.data;
@@ -79,10 +81,17 @@ async function Album({ params, searchParams }: Props) {
         <Link href={`/albums/${albumId}/friends`} className="mt-8 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
       )}
 
+      {!!finished.data?.length && (
+        <section aria-labelledby="finished" className="mt-10 border-t pt-6">
+          <h2 id="finished" className="text-xl font-bold">완성한 책</h2>
+          <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5">{finished.data.map((book) => <li key={book.id}><FinishedCard book={book} /></li>)}</ul>
+        </section>
+      )}
+
       {isOwner && (memories.length > 0 || !!books.data?.length) && (
         <section aria-labelledby="books" className="mt-10 border-t pt-6">
           <div className="flex items-center justify-between gap-4">
-            <h2 id="books" className="text-xl font-bold">이 앨범으로 만든 책</h2>
+            <h2 id="books" className="text-xl font-bold">이 앨범으로 만드는 책</h2>
             {!!books.data?.length && <Link href={bookHref} className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">+ 새 책</Link>}
           </div>
           {books.error ? <p className="mt-3 text-muted-foreground">책을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p> : books.data?.length ? (

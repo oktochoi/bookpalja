@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { ShareLink } from "@/components/share-link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "./action-button";
 import { closeInvite, createInvite } from "./actions";
@@ -8,35 +9,17 @@ import { closeInvite, createInvite } from "./actions";
 /** `until` is when the current link stops working; null when there is none. */
 export function InviteLink({ albumId, albumTitle, until }: { albumId: string; albumTitle: string; until: string | null }) {
   const [link, setLink] = useState<string | null>(null);
-  const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const fieldRef = useRef<HTMLInputElement>(null);
   const shown = until ? link : null; // closed elsewhere: do not offer a dead link
 
   const make = () =>
     start(async () => {
-      setNote(null);
+      setError(undefined);
       const result = await createInvite(albumId).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요.", token: undefined }));
-      if (!result.token) return setNote({ text: result.error ?? "", error: true });
+      if (!result.token) return setError(result.error);
       setLink(`${window.location.origin}/invite/${result.token}`);
     });
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link!);
-      setNote({ text: "링크를 복사했어요. 친구에게 보내 주세요." });
-    } catch {
-      // Not available on plain-http addresses and in some in-app browsers.
-      fieldRef.current?.select();
-      setNote({ text: "자동으로 복사하지 못했어요. 선택된 링크를 길게 눌러 복사해 주세요." });
-    }
-  }
-  async function share() {
-    try {
-      await navigator.share({ title: albumTitle, text: `'${albumTitle}' 앨범에 초대할게요.`, url: link! });
-    } catch {
-      // Closing the share sheet also lands here; there is nothing to report.
-    }
-  }
 
   return (
     <section aria-labelledby="invite" className="rounded-[20px] bg-card p-5 md:p-7">
@@ -44,11 +27,7 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
       {shown ? (
         <>
           <p className="mt-1 break-keep text-sm text-muted-foreground">이 링크는 지금만 보여요. {until}까지 쓸 수 있고, 들어온 친구는 내가 승인해야 앨범을 봐요.</p>
-          <input ref={fieldRef} readOnly value={shown} aria-label="초대 링크" onFocus={(event) => event.target.select()} className="mt-4 h-12 w-full rounded-md border bg-background px-3 text-sm" />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" className="h-12 px-6 font-bold" onClick={copy}>링크 복사</Button>
-            {typeof navigator !== "undefined" && "share" in navigator && <Button type="button" variant="outline" className="h-12 px-6" onClick={share}>공유하기</Button>}
-          </div>
+          <ShareLink link={shown} label="초대 링크" title={albumTitle} text={`'${albumTitle}' 앨범에 초대할게요.`} />
         </>
       ) : (
         <>
@@ -61,7 +40,7 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
           </div>
         </>
       )}
-      {note?.text && <p role={note.error ? "alert" : "status"} className={note.error ? "mt-3 break-keep font-bold text-destructive" : "mt-3 break-keep text-sm"}>{note.text}</p>}
+      {error && <p role="alert" className="mt-3 break-keep font-bold text-destructive">{error}</p>}
     </section>
   );
 }

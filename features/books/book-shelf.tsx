@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ElementView, albumThumb, elementTransform } from "@/features/editor/element-view";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
-import type { Database } from "@/lib/supabase/database.types";
+import { finishedDay } from "@/lib/finished";
+import type { Database, FinishedCover } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 import { BookMenu } from "./book-tools";
 
@@ -40,5 +41,15 @@ export function BookCard({ book }: { book: ShelfBook }) {
         <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} />
       </div>
     </div>
+  );
+}
+
+export function FinishedCard({ book }: { book: FinishedCover }) {
+  return (
+    <Link href={`/finished/${book.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
+      <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
+      <span className="mt-4 block truncate font-bold">{book.title}</span>
+      <span className="block break-keep text-sm text-muted-foreground">{book.mine ? `${finishedDay(book.created_at)} 완성` : `${book.creator_name}님이 만든 책`}</span>
+    </Link>
   );
 }

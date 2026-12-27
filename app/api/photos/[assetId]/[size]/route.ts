@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<Record
   // Browsers may keep a copy but must ask each time, so losing access takes effect at once.
   const headers = { "Cache-Control": "private, no-cache", ETag: `"${assetId}-${size}"`, "X-Content-Type-Options": "nosniff" };
   if (request.headers.get("if-none-match") === headers.ETag) {
-    const { data } = await supabase.from("assets").select("id").eq("id", assetId).maybeSingle();
+    const { data } = await supabase.rpc("can_see_photo", { target_asset: assetId });
     return new Response(null, data ? { status: 304, headers } : { status: 404 });
   }
   const { data, error } = await supabase.storage.from(BUCKET).download(`${assetId}/${PHOTO_FILES[size]}`);

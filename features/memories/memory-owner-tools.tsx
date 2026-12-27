@@ -63,7 +63,7 @@ export function OwnMemoryText({ memory, askConsent }: { memory: Memory; askConse
       {problem}
       <dialog ref={dialogRef} aria-labelledby="delete-title" className="w-[min(400px,calc(100vw-40px))] rounded-[20px] bg-card p-6 text-foreground backdrop:bg-black/45">
         <h2 id="delete-title" className="text-xl font-bold">이 기록을 지울까요?</h2>
-        <p className="mt-2 break-keep leading-relaxed text-muted-foreground">{memory.photos.length ? "사진과 글이 함께 지워지고 되돌릴 수 없어요." : "글이 지워지고 되돌릴 수 없어요."}</p>
+        <p className="mt-2 break-keep leading-relaxed text-muted-foreground">{memory.photos.length ? "사진과 글이 함께 지워지고 되돌릴 수 없어요." : "글이 지워지고 되돌릴 수 없어요."} 이 기록을 담은 책에서도 빠져요. 이미 받은 PDF와 신청한 인쇄 주문에서는 빠지지 않아요.</p>
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" className="h-12 px-6" disabled={pending} onClick={() => dialogRef.current?.close()}>돌아가기</Button>
           <Button type="button" variant="destructive" className="h-12 px-6 font-bold" disabled={pending} onClick={remove}>{pending ? "지우는 중…" : "지우기"}</Button>

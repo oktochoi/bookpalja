@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type BookDocument, pageOffset, printSheets, spreadOfPage } from "@/lib/print/book";
 import { type Spread, bookletSpreads } from "@/lib/print/booklet";
@@ -11,10 +11,10 @@ import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 import { pageEdges } from "./open-book";
 import { pageName } from "./spread-thumbnails";
 
-type Shown = { book: BookDocument; photoUrl: PhotoUrl };
+export type Shown = { book: BookDocument; photoUrl: PhotoUrl };
 
 /** One finished A5 page, cut from its spread. */
-function PageView({ book, page, photoUrl }: Shown & { page: number }) {
+export function PageView({ book, page, photoUrl }: Shown & { page: number }) {
   return (
     <svg
       role="img"
@@ -42,7 +42,7 @@ function Side({ book, photoUrl, page, shade }: Shown & { page: number | null; sh
 }
 
 /** The bound book as a reader holds it: closed cover, open pages, closed back. */
-function BoundBook({ book, photoUrl }: Shown) {
+export function BoundBook({ book, photoUrl }: Shown) {
   const { pageCount } = book;
   const views = bookletSpreads(pageCount);
   const [{ at, from }, setView] = useState<{ at: number; from: number | null }>({ at: 0, from: null });
@@ -51,6 +51,15 @@ function BoundBook({ book, photoUrl }: Shown) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     setView({ at: next, from: still ? null : at });
   };
+
+  // Fetch the next photos early, so a turning page is not blank.
+  useEffect(() => {
+    for (const page of views[at + 1] ?? []) {
+      if (page === null) continue;
+      for (const el of book.spreads[spreadOfPage(page, pageCount)].elements) if (el.type === "image") new Image().src = photoUrl(el.assetId);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page turns
+  }, [at]);
 
   const forward = from !== null && at > from;
   // While a leaf turns, one side already shows the new page and the other still the old one.
@@ -140,7 +149,7 @@ function PrintedSheets({ book, photoUrl }: Shown) {
 
 const TABS = [["book", "완성된 책"], ["sheets", "인쇄된 종이"]] as const;
 
-export function BookPreview({ book, photoUrl, onClose }: Shown & { onClose: () => void }) {
+export function BookPreview({ book, photoUrl, onClose, action }: Shown & { onClose: () => void; /** What to do when it looks right. */ action?: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("book");
   useEffect(() => {
@@ -161,6 +170,7 @@ export function BookPreview({ book, photoUrl, onClose }: Shown & { onClose: () =
           <Button variant="ghost" className="h-11" onClick={onClose}><X />닫기</Button>
         </header>
         <div className="min-h-0 flex-1">{tab === "book" ? <BoundBook book={book} photoUrl={photoUrl} /> : <PrintedSheets book={book} photoUrl={photoUrl} />}</div>
+        {action && <footer className="flex shrink-0 justify-center border-t bg-background p-2 [padding-bottom:max(8px,env(safe-area-inset-bottom))]">{action}</footer>}
       </div>
     </dialog>
   );

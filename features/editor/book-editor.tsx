@@ -3,7 +3,7 @@
 import { ArrowLeft, BookOpen, LayoutGrid, Eraser, Eye, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canMoveSpread, canRemoveSheet, fillFrame, hasShortBleed, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread, textOnFold } from "@/lib/print/book";
 import { roundMm } from "@/lib/print/frame";
@@ -24,6 +24,7 @@ import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
 import type { AlbumPhoto } from "./photo-grid";
 import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
+import { WIDE, useMedia } from "./use-media";
 
 type Message = { tone: "info" | "error"; text: string };
 const PEN_COLORS = [["#22241f", "먹색"], ["#3248be", "파랑"], ["#b42318", "빨강"], ["#ffffff", "흰색"]] as const;
@@ -49,20 +50,8 @@ const WARNING_TEXT: Record<PageWarning["code"], string> = {
   "short-bleed": "가장자리에 흰 선이 남을 수 있어요. 종이 밖까지 넓혀 주세요",
 };
 
-const WIDE = "(min-width: 768px)";
 /** Enough room to type on the paper, and no on-screen keyboard covering it. */
 const TYPE_ON_PAPER = "(min-width: 768px) and (pointer: fine)";
-function useMedia(media: string) {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = matchMedia(media);
-      query.addEventListener("change", notify);
-      return () => query.removeEventListener("change", notify);
-    },
-    () => matchMedia(media).matches,
-    () => true,
-  );
-}
 
 function ToolButton({ active, icon, label, onClick }: { active?: boolean; icon: ReactNode; label: string; onClick: () => void }) {
   return (
@@ -95,13 +84,14 @@ export function BookEditor({
   saveUrl: string;
   pdfUrl: string;
   /** A real book: photos come from its album, and changes save by themselves. */
-  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; orderHref: string };
+  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; orderHref: string; finishHref: string };
   /** Shown at the end of the settings. */
   extra?: ReactNode;
 }) {
   const router = useRouter();
   const { book, change, undo, redo, canUndo, canRedo } = useBookHistory(initialBook);
-  const [saved, setSaved] = useState({ revision: initialRevision, document: initialBook });
+  // With parts taken out on opening, the stored book still has them; saving soon makes both agree.
+  const [saved, setSaved] = useState<{ revision: number; document: BookDocument | null }>({ revision: initialRevision, document: initialNotice ? null : initialBook });
   const [assets, setAssets] = useState(initialAssets);
   const [page, setPage] = useState(3);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -486,9 +476,16 @@ export function BookEditor({
         </div>
       </section>
       {album && (
+        <section aria-label="책 완성" className="border-t pt-5">
+          <h2 className="font-bold">다 만들었나요?</h2>
+          <p className="mt-1 break-keep text-muted-foreground">완성하면 친구에게 보여주거나 선물할 수 있어요.</p>
+          <Button asChild className="mt-2 h-11 font-bold"><Link href={album.finishHref} onClick={(event) => leave(event, album.finishHref)}>책 완성하기</Link></Button>
+        </section>
+      )}
+      {album && (
         <section aria-label="인쇄 주문" className="border-t pt-5">
           <h2 className="font-bold">종이책으로 받기</h2>
-          <Button asChild className="mt-2 h-11"><Link href={album.orderHref} onClick={(event) => leave(event, album.orderHref)}>인쇄 주문하기</Link></Button>
+          <Button asChild variant="outline" className="mt-2 h-11"><Link href={album.orderHref} onClick={(event) => leave(event, album.orderHref)}>인쇄 주문하기</Link></Button>
         </section>
       )}
       {extra}
@@ -528,7 +525,9 @@ export function BookEditor({
           onClose={() => setPicking(null)}
         />
       )}
-      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)} />}
+      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)}
+        action={album && <Button asChild className="h-11 px-5 font-bold"><Link href={album.finishHref} onClick={(event) => leave(event, album.finishHref)}>책 완성하기</Link></Button>}
+      />}
       {message && (
         <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", message.tone === "error" && "font-bold text-destructive")}>{message.text}</p>
       )}

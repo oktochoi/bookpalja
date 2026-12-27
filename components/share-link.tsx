@@ -1,0 +1,37 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+
+/** A link to send: copy it, or hand it to the phone's share sheet. */
+export function ShareLink({ link, label, title, text }: { link: string; label: string; title: string; text: string }) {
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const [note, setNote] = useState<string>();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setNote("링크를 복사했어요. 친구에게 보내 주세요.");
+    } catch {
+      // Not available on plain-http addresses and in some in-app browsers.
+      fieldRef.current?.select();
+      setNote("자동으로 복사하지 못했어요. 선택된 링크를 길게 눌러 복사해 주세요.");
+    }
+  }
+  async function share() {
+    try {
+      await navigator.share({ title, text, url: link });
+    } catch {
+      // Closing the share sheet also lands here; there is nothing to report.
+    }
+  }
+  return (
+    <>
+      <input ref={fieldRef} readOnly value={link} aria-label={label} onFocus={(event) => event.target.select()} className="mt-4 h-12 w-full rounded-md border bg-background px-3 text-sm" />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" className="h-12 px-6 font-bold" onClick={copy}>링크 복사</Button>
+        {typeof navigator !== "undefined" && "share" in navigator && <Button type="button" variant="outline" className="h-12 px-6" onClick={share}>공유하기</Button>}
+      </div>
+      {note && <p role="status" className="mt-3 break-keep text-sm">{note}</p>}
+    </>
+  );
+}

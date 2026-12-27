@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { GuestJoin } from "@/features/friends/guest-join";
 import { AskToJoin } from "@/features/friends/member-actions";
 import { isGuest } from "@/lib/auth/user";
+import { GUEST_NAME } from "@/lib/finished";
 import { isInviteToken } from "@/lib/friends";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,6 +33,9 @@ async function Invite({ params }: { params: Params }) {
   if (!invite) return <Card title="쓸 수 없는 초대 링크예요."><p>기간이 지났거나 꺼진 링크예요. 보내 준 친구에게 새 링크를 부탁해 주세요.</p></Card>;
 
   const { data: session } = await supabase.auth.getClaims();
+  // Opening a gift asks for no name, but joining an album does.
+  const nameless = !!session?.claims && isGuest(session.claims)
+    && (await supabase.from("profiles").select("display_name").eq("id", session.claims.sub).maybeSingle()).data?.display_name === GUEST_NAME;
   const next = new URLSearchParams({ next: `/invite/${token}` });
   const cover = <BookCover title={invite.title} color={invite.cover_color} className="mx-auto mb-10 w-40" />;
   if (invite.my_status === "approved") return <>{cover}<Card title="이미 함께하고 있는 앨범이에요."><Button asChild className={wide}><Link href={`/albums/${invite.album_id}`}>앨범 열기</Link></Button></Card></>;
@@ -44,7 +48,7 @@ async function Invite({ params }: { params: Params }) {
       {cover}
       <Card title={`${invite.owner_name}님이 앨범에 초대했어요.`}>
         <p>사진과 이야기를 함께 모으는 비공개 앨범이에요. {invite.owner_name}님이 승인하면 볼 수 있어요.</p>
-        {session?.claims ? <AskToJoin token={token} /> : (
+        {nameless ? <GuestJoin token={token} /> : session?.claims ? <AskToJoin token={token} /> : (
           <div className="space-y-3">
             <GuestJoin token={token} />
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
