@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary font-bold text-primary-foreground hover:bg-[#263a9f] active:bg-[#1f3085]",
+        default: "bg-primary font-bold text-primary-foreground hover:bg-primary-strong active:bg-primary-strong",
         destructive: "bg-destructive font-bold text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
         outline: "border border-input bg-background hover:border-foreground/30 hover:bg-muted active:bg-border",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
@@ -23,6 +23,8 @@ const buttonVariants = cva(
         icon: "size-11 shrink-0 [&_svg]:size-5",
       },
     },
+    // The one thing to do on a page is a pill; everything else stays square-shouldered.
+    compoundVariants: [{ variant: "default", size: ["lg", "xl"], className: "rounded-full" }],
     defaultVariants: { variant: "default", size: "default" },
   },
 );

@@ -7,15 +7,17 @@
 ## 색상 (CSS semantic tokens)
 | 변수 | 값 | 역할 |
 |---|---|---|
-| --background | #F7F5EF | Paper, 기본 배경 |
-| --foreground | #22241F | Ink, 본문 |
+| --background | #FAF7F0 | 크림, 기본 배경 |
+| --foreground | #27252D | 본문 |
 | --surface | #FFFFFF | 입력/모달/작업 영역 |
-| --primary | #3248BE | Cobalt, 주 CTA |
-| --primary-hover | #263A9F | hover/pressed |
-| --primary-light | #E5E9FA | selected background |
+| --primary | #3B51CE | 브랜드 블루, 주 CTA |
+| --primary-strong | #2E41AD | hover/pressed |
+| --secondary | #E7EAFA | selected background |
+| --peach | #F6D8BA | 브랜드 Secondary, 따뜻한 구역 |
+| --desk | #EBE4D8 | 종이가 놓이는 바닥 |
 | --primary-foreground | #FFFFFF | CTA 글자 |
-| --muted-foreground | #686A63 | 보조 글자 |
-| --border | #E4E1D9 | 구분선 |
+| --muted-foreground | #6D6870 | 보조 글자 |
+| --border | #E5DED1 | 구분선 |
 | --coral | #EBA89C | 감성적 포인트 |
 | --butter | #F4C86B | 따뜻한 포인트 |
 | --sage | #9CAB91 | 차분한 포인트 |
@@ -25,7 +27,7 @@
 - 보조색은 책 디자인/작은 장식 위주. 밝은 색 배경에 흰색 본문 금지. 상태는 텍스트·아이콘 함께. focus ring과 대비(WCAG AA 목표) 실측.
 
 ## 글꼴
-UI는 Pretendard. 랜딩의 큰 제목만 고운바탕 굵게(`components/display-font.ts`)를 쓴다. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. 새 글꼴은 라이선스 원문, PDF 포함 허용, 글자 수를 확인한 뒤 더한다.
+UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/display-font.ts`)를 쓴다. 이름, 로고, 색의 기준은 BRAND.md. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. 새 글꼴은 라이선스 원문, PDF 포함 허용, 글자 수를 확인한 뒤 더한다.
 | 역할 | 데스크톱 / 모바일 |
 |---|---|
 | Hero | 56–72px / 32–40px |
@@ -37,7 +39,7 @@ UI는 Pretendard. 랜딩의 큰 제목만 고운바탕 굵게(`components/displa
 본문 line-height 1.5~1.7, 제목 1.15~1.3부터 검토. 방대한 문구 대신 실제 내용을 보여준다.
 
 ## 레이아웃 및 상태
-- 4px 그리드, 여백 8/12/16/24/32/48/64px. 단추 높이 44(기본)·48(`lg`)·56(`xl`)px, 입력 48px, 터치 타깃 최소 44px. 조작부 radius 10, 카드 12, 창 16, 종이 2~4px.
+- 4px 그리드, 여백 8/12/16/24/32/48/64px. 단추 높이 44(기본)·48(`lg`)·56(`xl`)px, 입력 48px, 터치 타깃 최소 44px. 화면의 주요 CTA는 pill, 다른 조작부 radius 10, 카드 12, 창 16, 종이 2~4px.
 - 모바일 좌우 20px, PC max-width 1280px, 1/2/3열은 화면 크기와 사진 비율 기준. 390px 모바일, 768px 태블릿, 1440px PC로 리뷰.
 - 주 CTA 화면당 하나를 기본으로. 흰 배경에 명확한 secondary, destructive는 오류색과 확인 단계. 로딩 skeleton, 빈 상태, 오류 retry, 비활성 reason, 저장중/저장됨/실패 표시.
 - 아이콘 Lucide 후보 20~24px, 의미 있는 라벨. 호버 외에도 터치/키보드 가능. 일반 모션 150~250ms, 책 넘김·기록 추가만 특별한 모션, prefers-reduced-motion.

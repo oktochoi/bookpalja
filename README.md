@@ -1,4 +1,4 @@
-# 책팔자. | Chaekpalja
+# 모아 | MOA
 함께한 시간이 사라지지 않도록. 사진과 이야기를 함께 기록하고 한 권의 포토북으로 간직하는 서비스.
 
 ## 이 패키지는?
@@ -17,6 +17,7 @@
 - [CLAUDE.md](CLAUDE.md) — Claude Code 시작 지침
 - [AGENTS.md](AGENTS.md) — 도구 공통 개발 규칙
 - [제품](docs/PRODUCT.md)
+- [브랜드](docs/BRAND.md)
 - [디자인 시스템](docs/DESIGN_SYSTEM.md)
 - [UX 흐름](docs/UX_FLOW.md)
 - [기술 설계](docs/ARCHITECTURE.md)

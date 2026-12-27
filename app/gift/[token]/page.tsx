@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/brand";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { OpenGift } from "@/features/sharing/open-gift";
@@ -38,7 +39,7 @@ async function Gift({ params }: { params: Params }) {
       <Wrapped />
       <p className="break-keep text-muted-foreground">당신에게, 우리의 이야기를.</p>
       <h1 className="mt-2 break-keep text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{gift.from_name}님이 ‘{gift.title}’ 책을 선물했어요.</h1>
-      {gift.message && <p className="mt-6 whitespace-pre-line break-keep rounded-[20px] bg-card p-5 text-left leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
+      {gift.message && <p className="mt-6 whitespace-pre-line break-keep rounded-2xl bg-card p-5 text-left leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
       <div className="mt-8 space-y-3">
         {gift.opened ? <Button asChild size="lg" className="w-full"><Link href={`/read/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}
         {!session?.claims && (
@@ -58,7 +59,7 @@ async function Gift({ params }: { params: Params }) {
 export default function GiftPage({ params }: { params: Params }) {
   return (
     <div className="mx-auto min-h-dvh max-w-[1120px] px-5">
-      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-xl font-bold">책팔자.</Link></header>
+      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-primary"><Logo className="h-7" /></Link></header>
       <main className="mx-auto max-w-sm pb-20 pt-8 text-center">
         <Suspense fallback={<p role="status" className="py-24 text-muted-foreground">선물을 가져오는 중이에요…</p>}><Gift params={params} /></Suspense>
       </main>

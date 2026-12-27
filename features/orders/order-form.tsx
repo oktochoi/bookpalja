@@ -38,7 +38,7 @@ function Form({ bookId }: { bookId: string }) {
         <textarea id="request_note" name="request_note" rows={3} maxLength={300} className="mt-2 w-full rounded-[10px] border bg-card p-3 text-base" />
       </div>
       <div className="rounded-[10px] bg-card p-4 text-sm leading-relaxed">
-        <p className="break-keep text-muted-foreground">받는 사람, 연락처, 주소와 지금 모습의 인쇄용 책 파일이 책팔자 관리자에게 전달돼요. 주문 확인, 제작, 배송에만 쓰고, 제작과 배송에 필요한 만큼 인쇄소와 택배사에 전해요.</p>
+        <p className="break-keep text-muted-foreground">받는 사람, 연락처, 주소와 지금 모습의 인쇄용 책 파일이 모아 관리자에게 전달돼요. 주문 확인, 제작, 배송에만 쓰고, 제작과 배송에 필요한 만큼 인쇄소와 택배사에 전해요.</p>
         <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 font-bold">
           <input type="checkbox" name="agree" className="size-5 accent-primary" aria-invalid={!!fields.agree} />위 내용에 동의해요.
         </label>

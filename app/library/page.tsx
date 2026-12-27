@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -78,7 +79,7 @@ export default function LibraryPage() {
   return (
     <AppShell path="/library">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[28px] font-bold lg:text-4xl">내 책장</h1>
+        <h1 className={`${displayFont.className} text-[28px] lg:text-4xl`}>내 책장</h1>
         <Button asChild size="lg" className="px-5"><Link href="/albums/new"><Plus />새 앨범</Link></Button>
       </div>
       <Suspense fallback={<ShelfSkeleton />}><Shelf /></Suspense>

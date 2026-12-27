@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ToLibrary } from "@/components/album-hidden";
@@ -13,7 +14,7 @@ async function Account() {
   if (!isGuest) return <Notice title="이미 계정이 있어요." action={<ToLibrary />}>어느 기기에서든 로그인하면 이어서 볼 수 있어요.</Notice>;
   return (
     <div className="mx-auto max-w-[400px]">
-      <h1 className="break-keep text-[28px] font-bold leading-tight">계정을 만들어 둘까요?</h1>
+      <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug`}>계정을 만들어 둘까요?</h1>
       <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">참여한 앨범과 남긴 기록이 그대로 이어져요. 다른 기기에서도 볼 수 있고, 내 앨범도 만들 수 있어요.</p>
       <AuthForm kind="keep" />
       <div className="mt-12 border-t pt-6">

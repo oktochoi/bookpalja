@@ -48,7 +48,7 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
       { ...shape("tape-plain", "#9db8e8", { x: R + 42, y: 13, w: 34, h: 9 }), rotation: -5, opacity: 0.85 },
       words("발자국은 금방 지워졌는데\n그날 아침은 아직도 생생하다.", R + 20, 134, 110, { fontId: "nanum-pen", sizePt: 21, lineHeight: 1.35 }),
       await picture("watermelon", { x: R + 84, y: 160, w: 46, h: 34 }, { rotation: 3 }),
-      ink(heart(R + 30, 175, 6), "#3248be", 0.8),
+      ink(heart(R + 30, 175, 6), "#3b51ce", 0.8),
     ],
   },
   // Still being made: friends hold two of its parts on the front page.
@@ -76,7 +76,7 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
   },
   club: {
     cover: async () => [
-      paper("#3248be", "right"),
+      paper("#3b51ce", "right"),
       await picture("hiker", { x: R + 24, y: 30, w: 100, h: 100 }, {}, { x: 0.25, y: 0.6 }),
       words("산악부\n스물한 번째 가을", R + 24, 146, 110, { fontId: "do-hyeon", sizePt: 25, lineHeight: 1.3, color: "#ffffff" }),
     ],

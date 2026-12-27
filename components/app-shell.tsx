@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand";
 import { type ReactNode, Suspense } from "react";
 import { logout } from "@/features/auth/actions";
 import { requireUser } from "@/lib/auth/user";
@@ -30,7 +31,7 @@ export function AppShell({ path, children }: { path: string; children: ReactNode
   return (
     <div className="mx-auto min-h-dvh max-w-[1120px] px-5">
       <header className="flex h-16 items-center justify-between gap-6 lg:h-20">
-        <Link href="/library" className="inline-flex min-h-11 shrink-0 items-center text-xl font-bold">책팔자.</Link>
+        <Link href="/library" className="inline-flex min-h-11 shrink-0 items-center text-primary"><Logo className="h-7" /></Link>
         <Suspense><Account path={path} /></Suspense>
       </header>
       <main className="pb-20 pt-4 lg:pt-8">{children}</main>

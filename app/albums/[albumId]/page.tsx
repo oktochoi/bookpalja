@@ -121,7 +121,7 @@ async function Album({ params, searchParams }: Props) {
             <div className="mt-12 text-center"><Button asChild variant="outline" size="lg" className="px-8"><Link href={address(oldestFirst, count + PAGE)} replace scroll={false}>더 보기</Link></Button></div>
           )}
           {isOwner && alone && !requests && (
-            <div className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-[20px] bg-secondary p-6 md:p-8">
+            <div className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-secondary p-6 md:p-8">
               <p className="break-keep text-lg font-bold leading-relaxed">친구 휴대폰에도 그날의 사진이 있을 거예요.</p>
               <Button asChild size="lg"><Link href={friendsHref}>친구에게 링크 보내기</Link></Button>
             </div>

@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,7 +21,7 @@ async function Form({ params }: { params: Params }) {
   return (
     <>
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {data.title}</Link>
-      <h1 className="mb-8 mt-2 break-keep text-[28px] font-bold leading-tight lg:text-4xl">어떤 순간을 기억하고 싶나요?</h1>
+      <h1 className={`${displayFont.className} mb-8 mt-2 break-keep text-[28px] leading-snug lg:text-4xl`}>어떤 순간을 기억하고 싶나요?</h1>
       <NewMemoryForm albumId={albumId} today={todayInKorea()} />
     </>
   );

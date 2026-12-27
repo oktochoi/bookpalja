@@ -161,7 +161,7 @@ function Form({ albumId, today }: Props) {
           </ol>
         )}
         {items.length < PHOTOS_MAX && (
-          <label className={cn("flex cursor-pointer items-center justify-center gap-3 rounded-[10px] border-2 border-dashed border-[#c9c5b8] bg-card font-bold text-primary focus-within:ring-2 focus-within:ring-primary hover:border-primary", items.length ? "h-14" : "h-60 flex-col md:h-80", locked && "pointer-events-none opacity-50")}>
+          <label className={cn("flex cursor-pointer items-center justify-center gap-3 rounded-[10px] border-2 border-dashed border-input bg-card font-bold text-primary focus-within:ring-2 focus-within:ring-primary hover:border-primary", items.length ? "h-14" : "h-60 flex-col md:h-80", locked && "pointer-events-none opacity-50")}>
             <ImagePlus className={items.length ? "size-5" : "size-8"} />
             {items.length ? "사진 더 추가하기" : "사진 고르기"}
             {!items.length && <span className="text-sm font-normal text-muted-foreground">한 번에 {PHOTOS_MAX}장까지</span>}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "@/assets/fonts/wanted-sans-1.0.3/WantedSansVariable.css";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -8,8 +8,8 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: { default: "책팔자. | 함께한 순간을, 한 권으로", template: "%s | 책팔자." },
-  description: "친구들과 사진을 모으고 함께 꾸며서 만드는 포토북.",
+  title: { default: "모아 | 우리의 순간들을 하나로 모아", template: "%s | 모아" },
+  description: "사진을 모으고, 함께 꾸미는 우리만의 포토북.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

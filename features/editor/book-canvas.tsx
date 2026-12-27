@@ -56,7 +56,7 @@ const Hold = ({ x, y, name, cursor, scale, onPointerDown, children }: { x: numbe
   </g>
 );
 
-const Knob = ({ scale }: { scale: number }) => <circle r={2.2 * scale} fill="#fff" stroke="#3248be" strokeWidth={0.6} />;
+const Knob = ({ scale }: { scale: number }) => <circle r={2.2 * scale} fill="#fff" stroke="#3b51ce" strokeWidth={0.6} />;
 const Handles = ({ box, rotation, scale, handles, onGrab }: { box: Box; rotation: number; scale: number; handles: Handle[]; onGrab: (event: PointerEvent, handle: Handle) => void }) =>
   handles.map((handle) => {
     const { sx, sy } = handle;
@@ -66,16 +66,16 @@ const Handles = ({ box, rotation, scale, handles, onGrab }: { box: Box; rotation
         x={box.left + ((sx + 1) / 2) * (box.right - box.left)} y={box.top + ((sy + 1) / 2) * (box.bottom - box.top)}
         onPointerDown={(event) => onGrab(event, handle)}
       >
-        {sx && sy ? <Knob scale={scale} /> : <rect x={sx ? -0.9 : -3} y={sx ? -3 : -0.9} width={sx ? 1.8 : 6} height={sx ? 6 : 1.8} rx={0.9} fill="#fff" stroke="#3248be" strokeWidth={0.5} />}
+        {sx && sy ? <Knob scale={scale} /> : <rect x={sx ? -0.9 : -3} y={sx ? -3 : -0.9} width={sx ? 1.8 : 6} height={sx ? 6 : 1.8} rx={0.9} fill="#fff" stroke="#3b51ce" strokeWidth={0.5} />}
       </Hold>
     );
   });
 
 const TurnHandle = ({ x, y, scale, onPointerDown }: { x: number; y: number; scale: number; onPointerDown: (event: PointerEvent) => void }) => (
   <Hold name="handle-turn" scale={scale} cursor="grab" x={x} y={y - TURN_AWAY_MM * scale} onPointerDown={onPointerDown}>
-    <path d={`M0 ${2 * scale}V${TURN_AWAY_MM * scale}`} stroke="#3248be" strokeWidth={0.4} />
+    <path d={`M0 ${2 * scale}V${TURN_AWAY_MM * scale}`} stroke="#3b51ce" strokeWidth={0.4} />
     <Knob scale={scale} />
-    <path transform={`scale(${scale})`} d="M1 -0.6A1.2 1.2 0 1 0 1.2 0.3M1.2 -1.3V-0.4H0.3" fill="none" stroke="#3248be" strokeWidth={0.35} />
+    <path transform={`scale(${scale})`} d="M1 -0.6A1.2 1.2 0 1 0 1.2 0.3M1.2 -1.3V-0.4H0.3" fill="none" stroke="#3b51ce" strokeWidth={0.35} />
   </Hold>
 );
 
@@ -433,10 +433,10 @@ export function BookCanvas({
         <g data-book-shade pointerEvents="none">
           <rect x={PAGE_WIDTH_MM - FOLD_SHADE_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-left)" />
           <rect x={PAGE_WIDTH_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-right)" />
-          {lines.includes("binding") && <rect data-guide="binding" x={PAGE_WIDTH_MM - BINDING_MARGIN_MM} width={BINDING_MARGIN_MM * 2} height={PAGE_HEIGHT_MM} fill="#3248be" fillOpacity={0.12} />}
+          {lines.includes("binding") && <rect data-guide="binding" x={PAGE_WIDTH_MM - BINDING_MARGIN_MM} width={BINDING_MARGIN_MM * 2} height={PAGE_HEIGHT_MM} fill="#3b51ce" fillOpacity={0.12} />}
           {/* White under dark, so the line shows on photos as well as on paper. */}
           {lines.includes("fold") && <path d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#fff" strokeWidth={0.9} />}
-          {lines.includes("fold") && <path data-guide="fold" d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#3248be" strokeWidth={0.5} strokeDasharray="3 2" />}
+          {lines.includes("fold") && <path data-guide="fold" d={`M${PAGE_WIDTH_MM} 0V${PAGE_HEIGHT_MM}`} stroke="#3b51ce" strokeWidth={0.5} strokeDasharray="3 2" />}
           {lines.includes("safe") && spread.map((page) => {
             const { x, y, w, h } = safeArea(page);
             return <rect key={page} data-guide="safe" x={pageOffset(page) + x} y={y} width={w} height={h} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" />;
@@ -457,7 +457,7 @@ export function BookCanvas({
       )}
       {single && (
         <g transform={elementTransform(single)}>
-          <rect width={single.w} height={single.h} fill="none" stroke="#3248be" strokeWidth={cropping ? 1 : 0.6} strokeDasharray={single.locked ? "2 1.5" : undefined} pointerEvents="none" />
+          <rect width={single.w} height={single.h} fill="none" stroke="#3b51ce" strokeWidth={cropping ? 1 : 0.6} strokeDasharray={single.locked ? "2 1.5" : undefined} pointerEvents="none" />
           {!single.locked && <Handles box={{ left: 0, right: single.w, top: 0, bottom: single.h }} rotation={single.rotation} scale={handleScale} handles={[...sides, ...CORNERS]} onGrab={(event, handle) => startHandle(event, { do: cropping ? "trim" : "size", handle })} />}
           {!single.locked && !cropping && (
             <TurnHandle x={single.w / 2} y={0} scale={handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })} />
@@ -466,8 +466,8 @@ export function BookCanvas({
       )}
       {frame && (
         <g>
-          {chosen.map((el) => <rect key={el.id} transform={elementTransform(el)} width={el.w} height={el.h} fill="none" stroke="#3248be" strokeWidth={0.35} pointerEvents="none" />)}
-          <rect x={frame.left} y={frame.top} width={frame.right - frame.left} height={frame.bottom - frame.top} fill="none" stroke="#3248be" strokeWidth={0.6} strokeDasharray="2.5 1.5" pointerEvents="none" />
+          {chosen.map((el) => <rect key={el.id} transform={elementTransform(el)} width={el.w} height={el.h} fill="none" stroke="#3b51ce" strokeWidth={0.35} pointerEvents="none" />)}
+          <rect x={frame.left} y={frame.top} width={frame.right - frame.left} height={frame.bottom - frame.top} fill="none" stroke="#3b51ce" strokeWidth={0.6} strokeDasharray="2.5 1.5" pointerEvents="none" />
           {free && <Handles box={frame} rotation={0} scale={handleScale} handles={CORNERS} onGrab={(event, handle) => startHandle(event, { do: "scale", handle })} />}
           {free && <TurnHandle x={(frame.left + frame.right) / 2} y={frame.top} scale={handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })} />}
         </g>
@@ -475,7 +475,7 @@ export function BookCanvas({
       {guides && (
         <path data-testid="guides" d={`${guides.x === null ? "" : `M${guides.x} 0V${PAGE_HEIGHT_MM}`}${guides.y === null ? "" : `M0 ${guides.y}H${SPREAD_WIDTH_MM}`}`} stroke="#d6336c" strokeWidth={0.4} pointerEvents="none" />
       )}
-      {net && <rect x={net.left} y={net.top} width={net.right - net.left} height={net.bottom - net.top} fill="#3248be" fillOpacity={0.08} stroke="#3248be" strokeWidth={0.3} pointerEvents="none" />}
+      {net && <rect x={net.left} y={net.top} width={net.right - net.left} height={net.bottom - net.top} fill="#3b51ce" fillOpacity={0.08} stroke="#3b51ce" strokeWidth={0.3} pointerEvents="none" />}
     </svg>
   );
 }

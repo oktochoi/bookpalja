@@ -17,15 +17,6 @@ const bold = localFont({
   adjustFontFallback: false,
   preload: false,
 });
-const ui = localFont({
-  src: [
-    { path: "../../assets/fonts/pretendard-1.3.9/Pretendard-Regular.ttf", weight: "400" },
-    { path: "../../assets/fonts/pretendard-1.3.9/Pretendard-Bold.ttf", weight: "700" },
-  ],
-  preload: false,
-});
-
-
 // The others hold the same outlines as the files for the PDF, packed for the web.
 // Browsers fetch them only for words that use them. Next needs every call spelled out.
 const gowunDodum = localFont({ src: "../../assets/fonts/google-fonts-d50d12f/gowundodum/GowunDodum-Regular.woff2", variable: "--font-gowun-dodum", display: "block", adjustFontFallback: false, preload: false });
@@ -41,6 +32,6 @@ const jua = localFont({ src: "../../assets/fonts/google-fonts-d50d12f/jua/Jua-Re
 const doHyeon = localFont({ src: "../../assets/fonts/google-fonts-d50d12f/dohyeon/DoHyeon-Regular.woff2", variable: "--font-do-hyeon", display: "block", adjustFontFallback: false, preload: false });
 const songMyung = localFont({ src: "../../assets/fonts/google-fonts-d50d12f/songmyung/SongMyung-Regular.woff2", variable: "--font-song-myung", display: "block", adjustFontFallback: false, preload: false });
 
-/** All but Pretendard, which most pages have as the UI font. */
+/** All but Pretendard, which the shelf takes from its web version. */
 export const bookFonts = [gowunDodum, gowunBatang, gowunBatangBold, nanumMyeongjo, nanumMyeongjoBold, nanumPen, gaegu, gaeguBold, eastSeaDokdo, jua, doHyeon, songMyung].map((font) => font.variable).join(" ");
-export const editorFonts = `${ui.className} ${regular.variable} ${bold.variable} ${bookFonts}`;
+export const editorFonts = `${regular.variable} ${bold.variable} ${bookFonts}`;

@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,7 +13,7 @@ import { formatShortDay } from "@/lib/friends";
 
 export const metadata: Metadata = { title: "책 공유", robots: { index: false } };
 type Params = Promise<{ bookId: string }>;
-const card = "rounded-[20px] bg-card p-5 md:p-7";
+const card = "rounded-2xl bg-card p-5 md:p-7";
 
 async function Share({ params }: { params: Params }) {
   const { bookId } = await params;
@@ -40,10 +41,10 @@ async function Share({ params }: { params: Params }) {
           </div>
         </div>
         <div>
-          <h1 className="mb-6 break-keep text-[28px] font-bold leading-tight">누구에게 보여줄까요?</h1>
+          <h1 className={`${displayFont.className} mb-6 break-keep text-[28px] leading-snug`}>누구에게 보여줄까요?</h1>
           <div className="space-y-5">
             {sharing.outdated && (
-              <section aria-label="바뀐 내용" className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-secondary p-5">
+              <section aria-label="바뀐 내용" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-5">
                 <p className="break-keep font-bold">선물한 뒤에 고친 내용이 있어요.</p>
                 <SendAgain bookId={bookId} />
               </section>

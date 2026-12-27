@@ -1,4 +1,6 @@
+import { displayFont } from "@/components/display-font";
 import Link from "next/link";
+import { Logo } from "@/components/brand";
 import { type ReactNode, Suspense } from "react";
 import { BookCover } from "@/components/book-cover";
 import { safeNext } from "@/lib/auth/paths";
@@ -22,11 +24,11 @@ async function Form({ kind, search }: { kind: "login" | "signup"; search: AuthSe
 export function AuthPage({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col px-5">
-      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-xl font-bold">책팔자.</Link></header>
+      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-primary"><Logo className="h-7" /></Link></header>
       <main className="grid flex-1 items-start gap-16 pb-16 pt-8 md:grid-cols-2 md:items-center md:pt-0">
         <div aria-hidden className="hidden justify-center md:flex"><BookCover title="우리의 슬기로운 순간들" color="cobalt" className="w-64 -rotate-3" /></div>
         <div className="w-full max-w-[400px]">
-          <h1 className="break-keep text-[28px] font-bold leading-tight lg:text-4xl">{title}</h1>
+          <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug lg:text-4xl`}>{title}</h1>
           <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">{lead}</p>
           {children}
         </div>

@@ -55,7 +55,7 @@ export function BookReader({ book }: { book: BookDocument }) {
   const wide = useMedia(WIDE);
   const way = chosen ?? (wide ? "spread" : "page");
   return (
-    <section aria-label="책 보기" className="overflow-hidden rounded-[20px] bg-[#e4dfd2]">
+    <section aria-label="책 보기" className="overflow-hidden rounded-2xl bg-desk">
       <div role="group" aria-label="보는 방법" className="flex justify-center gap-1 pt-2">
         {WAYS.map(([value, label]) => (
           <button key={value} type="button" aria-pressed={way === value} onClick={() => setChosen(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", way === value ? "font-bold text-primary underline underline-offset-4" : "hover:bg-black/5")}>{label}</button>

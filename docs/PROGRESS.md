@@ -259,3 +259,14 @@
 - 실기기/실물 검사: 없음.
 - 미해결: 스타터 컴포넌트가 남아 있음(삭제는 사용자 확인 뒤).
 - 관련 결정 문서: DECISIONS.md ADR-025.
+
+### 2026-12-28 | 브랜드를 모아(MOA)로 바꿈
+- 목표: 사용자의 Brand Identity 지침(BRAND.md). 기능은 바꾸지 않고 브랜드와 디자인 층만.
+- 실제 변경 파일: components/(brand 신규, display-font, book-cover, app-shell), scripts/brand.ts(신규), assets/brand/(신규), assets/fonts/(wanted-sans, cafe24-ssurround 신규), app/(page, layout, globals.css, 아이콘과 공유 그림, 제목이 있는 화면), features/, docs/. 새 SQL과 패키지 없음.
+- 동작: 이름·로고·파비콘·공유 그림, 새 색과 글꼴, 주요 CTA pill, 랜딩 재구성(흩어진 사진이 책으로 모이는 첫 화면, '따로 찍고, 같이 모아.').
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개, e2e 15개 파일 68개 통과. 랜딩은 390·768·1440px, 로그인 뒤 화면 7개는 390·1440px에서 가로 넘침 없음.
+- 랜딩 화면: docs/ui/moa-index-1440.webp, moa-index-768.webp, moa-index-390.webp.
+- 실기기/실물 검사: 없음. 랜딩의 책은 실물 사진이 아니라 렌더러 출력이며 '예시 책'으로 적었다.
+- 미해결: A/B 로고 시안을 받지 못해 로고는 첫 안. 상표와 도메인은 확인하지 않음. CLAUDE.md와 AGENTS.md의 제목은 옛 이름 그대로.
+- 다음: UI_REFINEMENT.md 3단계(편집기·책장·앨범).
+- 관련 결정 문서: DECISIONS.md ADR-026.

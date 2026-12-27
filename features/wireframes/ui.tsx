@@ -65,7 +65,7 @@ export function PageMock({ page, small }: { page: BookPage; small?: boolean }) {
           <p className="mt-[6cqw] text-right text-[4.2cqw]">{memory.author}</p>
         </div>
       )}
-      {page.kind === "back" && <p className="flex h-full items-end justify-center pb-[10cqw] text-[4cqw] text-neutral-500">책팔자.</p>}
+      {page.kind === "back" && <p className="flex h-full items-end justify-center pb-[10cqw] text-[4cqw] text-neutral-500">모아</p>}
     </div>
   );
 }

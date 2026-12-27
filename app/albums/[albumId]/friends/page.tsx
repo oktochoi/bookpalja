@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -43,7 +44,7 @@ async function Friends({ params }: { params: Params }) {
   return (
     <>
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
-      <h1 className="mb-8 mt-2 text-[28px] font-bold leading-tight lg:text-4xl">함께하는 친구</h1>
+      <h1 className={`${displayFont.className} mb-8 mt-2 text-[28px] leading-snug lg:text-4xl`}>함께하는 친구</h1>
       <div className="max-w-2xl space-y-10">
         {requests.length > 0 && (
           <section aria-labelledby="requests">

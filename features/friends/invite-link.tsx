@@ -22,7 +22,7 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
     });
 
   return (
-    <section aria-labelledby="invite" className="rounded-[20px] bg-card p-5 md:p-7">
+    <section aria-labelledby="invite" className="rounded-2xl bg-card p-5 md:p-7">
       <h2 id="invite" className="text-lg font-bold">친구 초대</h2>
       {shown ? (
         <>

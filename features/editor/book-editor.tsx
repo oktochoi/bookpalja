@@ -741,7 +741,7 @@ export function BookEditor({
           onText={() => setEditingId(addText())}
           onMaterial={materials ? () => setPicking("material") : undefined}
         />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#e4dfd2]">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-desk">
           <div className="flex shrink-0 items-center px-2 pt-1 md:hidden">
             {avatars("")}
             <IconButton label="도움말" className="ml-auto" onClick={() => setHelping(true)}><CircleHelp /></IconButton>

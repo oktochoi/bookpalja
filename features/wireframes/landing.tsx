@@ -17,7 +17,7 @@ export function LandingWireframe() {
   return (
     <>
       <header className={`${container} flex h-16 items-center gap-5 lg:h-20`}>
-        <span className="mr-auto text-xl font-bold">책팔자.</span>
+        <span className="mr-auto text-xl font-bold">모아</span>
         <a href="#how" className={`${textButton} hidden no-underline md:inline-flex`}>서비스 안내</a>
         <Link href={wireframeHref("album")} className={`${textButton} no-underline`}>내 책장</Link>
         <Link href={start} className={`${textButton} hidden font-bold no-underline md:inline-flex`}>시작하기</Link>
@@ -114,7 +114,7 @@ export function LandingWireframe() {
         </section>
       </main>
       <footer className={`${container} flex flex-wrap gap-x-6 py-8 text-sm text-neutral-600`}>
-        <span className="mr-auto">책팔자. · 화면 속 기록 {memories.length}개는 모두 예시예요.</span>
+        <span className="mr-auto">모아 · 화면 속 기록 {memories.length}개는 모두 예시예요.</span>
         <span>문의·이용약관·개인정보 (준비 중)</span>
       </footer>
     </>

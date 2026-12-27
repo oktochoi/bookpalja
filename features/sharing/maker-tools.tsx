@@ -25,7 +25,7 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
       setLink(`${window.location.origin}/gift/${result.token}`);
     });
   return (
-    <section aria-labelledby="gift" className="rounded-[20px] bg-card p-5 md:p-7">
+    <section aria-labelledby="gift" className="rounded-2xl bg-card p-5 md:p-7">
       <h2 id="gift" className="text-lg font-bold">링크로 선물하기</h2>
       {shown ? (
         <>

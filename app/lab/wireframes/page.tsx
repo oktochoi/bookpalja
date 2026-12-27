@@ -14,7 +14,7 @@ function Preview({ title, src, width, height, scale }: { title: string; src: str
 export default function WireframeBoard() {
   return (
     <main className="mx-auto max-w-[1280px] px-5 py-10">
-      <h1 className="text-3xl font-bold">책팔자. 와이어프레임</h1>
+      <h1 className="text-3xl font-bold">모아 와이어프레임</h1>
       <p className="mt-3 max-w-2xl break-keep leading-relaxed">
         색과 사진을 넣기 전에 배치와 순서를 정하는 화면이에요. 내용은 모두 예시이고 저장되지 않아요. 아래 화면은 바로 눌러볼 수 있어요.
       </p>

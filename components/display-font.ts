@@ -1,4 +1,4 @@
 import localFont from "next/font/local";
 
-/** Large headings only; everything else is Pretendard. */
-export const displayFont = localFont({ src: "../assets/fonts/google-fonts-d50d12f/gowunbatang/GowunBatang-Bold.woff2", display: "swap", adjustFontFallback: false, fallback: ["serif"] });
+/** 카페24 써라운드, for headlines only; everything else is Wanted Sans. */
+export const displayFont = localFont({ src: "../assets/fonts/cafe24-ssurround-2.0/Cafe24Ssurround.woff2", weight: "400 900", display: "swap", adjustFontFallback: false, fallback: ["Wanted Sans Variable", "sans-serif"] });

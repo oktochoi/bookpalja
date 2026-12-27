@@ -13,7 +13,7 @@ const KINDS = {
   pick: "max-h-[88dvh] w-[min(760px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl bg-background p-0 open:flex",
   /** At the side, or from below on phones; the page stays in sight. */
   side: "m-0 ml-auto h-dvh max-h-none w-[min(380px,100vw)] max-w-none flex-col border-l bg-background p-0 open:flex max-md:mt-auto max-md:h-auto max-md:max-h-[80dvh] max-md:w-screen max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t md:backdrop:bg-black/10",
-  full: "m-0 h-dvh max-h-none w-screen max-w-none bg-[#e4dfd2]",
+  full: "m-0 h-dvh max-h-none w-screen max-w-none bg-desk",
 };
 
 /** Opened by `dialogRef`, or open as long as it is there when it has `onClose`. */

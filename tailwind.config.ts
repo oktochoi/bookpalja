@@ -25,6 +25,7 @@ export default {
         },
         primary: {
           DEFAULT: "hsl(var(--primary))",
+          strong: "hsl(var(--primary-strong))",
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {
@@ -43,6 +44,8 @@ export default {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
+        peach: "hsl(var(--peach))",
+        desk: "hsl(var(--desk))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

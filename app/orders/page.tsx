@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -54,7 +55,7 @@ export default function OrdersPage({ searchParams }: { searchParams: Search }) {
   return (
     <AppShell path="/orders">
       <Link href="/library" className="mb-4 inline-flex min-h-11 items-center text-sm">← 내 책장</Link>
-      <h1 className="text-[28px] font-bold lg:text-4xl">내 주문</h1>
+      <h1 className={`${displayFont.className} text-[28px] lg:text-4xl`}>내 주문</h1>
       <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">주문을 불러오는 중이에요…</p>}><Orders search={searchParams} /></Suspense>
     </AppShell>
   );

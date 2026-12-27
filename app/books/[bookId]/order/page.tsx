@@ -1,3 +1,4 @@
+import { displayFont } from "@/components/display-font";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -31,7 +32,7 @@ async function Order({ params }: { params: Params }) {
           </div>
         </div>
         <div>
-          <h1 className="break-keep text-[28px] font-bold leading-tight">종이책으로 받아 볼까요?</h1>
+          <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug`}>종이책으로 받아 볼까요?</h1>
           <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">지금은 신청만 받아요. 주문을 확인한 다음 금액과 입금 방법을 ‘내 주문’에서 알려 드리고, 그전에는 언제든 취소할 수 있어요. 신청한 뒤 책을 고쳐도 이 주문에는 반영되지 않아요.</p>
           <OrderForm bookId={bookId} />
         </div>

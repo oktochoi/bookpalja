@@ -6,25 +6,28 @@
   :root,
   .paper {
     color-scheme: light;
-    --background: 45.0 33.3% 95.3%; /* #F7F5EF */
-    --foreground: 84.0 7.5% 13.1%; /* #22241F */
+    --background: 42.0 50.0% 96.1%; /* #FAF7F0 */
+    --foreground: 255.0 9.8% 16.1%; /* #27252D */
     --card: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --card-foreground: 84.0 7.5% 13.1%; /* #22241F */
+    --card-foreground: 255.0 9.8% 16.1%; /* #27252D */
     --popover: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --popover-foreground: 84.0 7.5% 13.1%; /* #22241F */
-    --primary: 230.6 58.3% 47.1%; /* #3248BE */
+    --popover-foreground: 255.0 9.8% 16.1%; /* #27252D */
+    --primary: 231.0 60.0% 52.0%; /* #3B51CE */
     --primary-foreground: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --secondary: 228.6 67.7% 93.9%; /* #E5E9FA */
-    --secondary-foreground: 84.0 7.5% 13.1%; /* #22241F */
-    --muted: 45.0 27.3% 91.4%; /* #EFECE3 */
-    --muted-foreground: 77.1 3.4% 40.2%; /* #686A63 */
-    --accent: 228.6 67.7% 93.9%; /* #E5E9FA */
-    --accent-foreground: 84.0 7.5% 13.1%; /* #22241F */
+    --secondary: 230.5 65.5% 94.3%; /* #E7EAFA */
+    --secondary-foreground: 255.0 9.8% 16.1%; /* #27252D */
+    --muted: 40.0 34.9% 91.6%; /* #F1ECE2 */
+    --muted-foreground: 277.5 3.7% 42.4%; /* #6D6870 */
+    --accent: 230.5 65.5% 94.3%; /* #E7EAFA */
+    --accent-foreground: 255.0 9.8% 16.1%; /* #27252D */
     --destructive: 4.2 76.5% 40.0%; /* #B42318 */
     --destructive-foreground: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --border: 43.6 16.9% 87.3%; /* #E4E1D9 */
-    --input: 43.6 16.9% 87.3%; /* #E4E1D9 */
-    --ring: 230.6 58.3% 47.1%; /* #3248BE */
+    --border: 39.0 27.8% 85.9%; /* #E5DED1 */
+    --input: 38.2 23.9% 82.0%; /* #DCD4C6 */
+    --ring: 231.0 60.0% 52.0%; /* #3B51CE */
+    --primary-strong: 231.0 58.0% 42.9%; /* #2E41AD */
+    --peach: 30.0 76.9% 84.7%; /* #F6D8BA */ /* the secondary colour of the brand */
+    --desk: 37.9 32.2% 88.4%; /* #EBE4D8 */ /* what paper lies on */
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -66,7 +69,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    font-family: "Wanted Sans Variable", "Wanted Sans", -apple-system, "Apple SD Gothic Neo", sans-serif;
   }
 }
 
