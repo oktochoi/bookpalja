@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Spread } from "@/lib/print/booklet";
+import type { Sides } from "@/lib/print/book";
 import { cn } from "@/lib/utils";
 
 export type Turn = { id: number; direction: 1 | -1 } | null;
@@ -21,7 +21,7 @@ export function OpenBook({
   turn,
   children,
 }: {
-  spread: Spread;
+  spread: Sides;
   pageCount: number;
   onlyPage: number | null;
   turn: Turn;
@@ -32,14 +32,14 @@ export function OpenBook({
     <div className="relative h-full w-full [perspective:2400px]">
       <div aria-hidden className="absolute inset-0 flex">
         {sides.map((page, index) => {
-          if (page === null) return <div key={index} className="flex-1" />;
           const isLeft = page % 2 === 0;
-          const below = isLeft ? page / 2 : (pageCount - page + 1) / 2;
+          // The cover lies face down on every inner sheet.
+          const below = spread[1] === 1 ? pageCount / 4 - 1 : isLeft ? page / 2 - 1 : (pageCount - page - 1) / 2;
           return (
             <div
               key={index}
               className={cn("flex-1 bg-white", isLeft ? "rounded-l-[3px]" : "rounded-r-[3px]")}
-              style={{ boxShadow: pageEdges(below - 1, isLeft ? -1 : 1) }}
+              style={{ boxShadow: pageEdges(below, isLeft ? -1 : 1) }}
             />
           );
         })}

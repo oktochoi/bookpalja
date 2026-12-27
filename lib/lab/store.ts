@@ -6,13 +6,13 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
-import { type BookDocument, bookSchema, createBook } from "@/lib/print/book";
+import { type BookDocument, bookSchema, createBook, upgradeBook } from "@/lib/print/book";
 import { PAGE_WIDTH_MM, pageSchema } from "@/lib/print/page-schema";
 
 export type AssetInfo = { width: number; height: number };
 export type SavedBook = { revision: number; document: BookDocument };
 
-const savedBookSchema = z.object({ revision: z.number().int(), document: bookSchema });
+const savedBookSchema = z.object({ revision: z.number().int(), document: z.preprocess(upgradeBook, bookSchema) });
 const isAssetId = (id: string) => z.uuid().safeParse(id).success;
 
 // Without the ignore hint the build would bundle the whole project, local photos included.

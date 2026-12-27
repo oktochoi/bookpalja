@@ -16,10 +16,11 @@ async function photo(width: number, height: number) {
     <circle cx="${width * 0.3}" cy="${height * 0.45}" r="${height * 0.25}" fill="#3248be"/><rect x="${width * 0.6}" y="${height * 0.2}" width="${width * 0.2}" height="${height * 0.6}" fill="#c0392b"/></svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 95 }).toBuffer();
 }
-async function open(page: Page) {
+async function open(page: Page, layout = "두 쪽으로 나누기") {
   await page.goto("/lab/book-editor");
   await expect(canvas(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await page.getByRole("button", { name: layout }).click();
 }
 async function addPhoto(page: Page, buffer: Buffer) {
   const count = await items(page).count();
@@ -117,16 +118,51 @@ test("turns pages from cover to back cover and keeps content on its page", async
   await expect(page.getByRole("main").getByText("4–5쪽")).toBeVisible();
   await expect(items(page)).toHaveCount(0);
   await page.getByRole("button", { name: "4쪽 추가" }).click();
-  await page.getByRole("button", { name: "뒤표지" }).click();
+  await page.getByRole("button", { name: "10–11쪽" }).click();
   await expect(page.getByRole("button", { name: "뒤로 넘기기" })).toBeDisabled();
-  await page.getByRole("button", { name: "앞표지" }).click();
+  await page.getByRole("button", { name: "뒤표지–앞표지" }).click();
   await expect(page.getByRole("button", { name: "앞으로 넘기기" })).toBeDisabled();
   await tool(page, "펜");
-  await drag(page, [[200, 60], [240, 70], [260, 60]]);
+  await drag(page, [[100, 60], [150, 70], [200, 60]]); // from the back cover onto the front
   await save(page);
-  const { pageCount, spreads } = saved().document;
-  expect(pageCount).toBe(12);
-  expect(spreads.map((s) => s.elements.map((e) => e.type))).toEqual([["stroke"], ["text"], [], [], [], [], []]);
+  const book = saved().document;
+  expect(book.pageCount).toBe(12);
+  expect(book.spreads.map((s) => s.elements.map((e) => e.type))).toEqual([["stroke"], ["text"], [], [], [], []]);
+  expect(bookToPages(book, 0).flatMap((p, i) => (p.elements.some((e) => e.type === "stroke") ? [i + 1] : []))).toEqual([1, 12]);
+});
+
+test("a sheet can be used as one landscape page", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    rmSync(DATA, { recursive: true, force: true });
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "한 장으로 쓰기");
+    const box = (await canvas(page).boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(296 / 210, 1); // the whole A4, on a phone too
+    await addPhoto(page, await photo(2400, 1800));
+    await tool(page, "글");
+    await tool(page, "글");
+    await page.getByRole("button", { name: "뒤로 넘기기" }).click();
+    await expect(page.getByRole("button", { name: "한 장으로 쓰기" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "두 쪽으로 나누기" }).click();
+    await save(page);
+    const { spreads } = saved().document;
+    expect(spreads.map((s) => s.layout)).toEqual(["one", "one", "two", "one"]);
+    const [image, first, second] = spreads[1].elements;
+    for (const element of [image, first]) expect(element.x + element.w / 2).toBeCloseTo(148, 1);
+    expect([second.x - first.x, second.y - first.y]).toEqual([6, 6]);
+  }
+});
+
+test("a phone can zoom in on one half", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const before = (await canvas(page).boundingBox())!;
+  await page.getByRole("button", { name: "한쪽 크게 보기" }).click();
+  await expect(page.getByRole("main").getByText("3쪽", { exact: true })).toBeVisible();
+  const after = (await canvas(page).boundingBox())!;
+  expect(after.height).toBeGreaterThan(before.height * 1.5);
+  await page.getByRole("button", { name: "펼친 책 전체 보기" }).click();
+  await expect(page.getByRole("main").getByText("2–3쪽")).toBeVisible();
 });
 
 test("undo, redo and the eraser work a stroke at a time", async ({ page }) => {
@@ -174,7 +210,7 @@ test("explains refused photos and print problems", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "JPEG, PNG, WebP" })).toBeVisible();
   await addPhoto(page, await photo(400, 300));
   await expect(page.getByText(/흐릴 수 있어요 \(92ppi\)/)).toBeVisible();
-  await page.getByRole("button", { name: "두 쪽 가득" }).click();
+  await page.getByRole("button", { name: "한 장 가득" }).click();
   await expect(page.getByText(/흰 선이 남을/)).toHaveCount(0);
   await items(page).focus();
   await page.keyboard.press("ArrowRight");

@@ -1,6 +1,6 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
-import { type BookDocument, addSheet, bookSchema, bookToPages, createBook, fillFrame, hasShortBleed } from "@/lib/print/book";
+import { type BookDocument, addSheet, bookSchema, bookToPages, createBook, bookSpreads, fillFrame, hasShortBleed, upgradeBook } from "@/lib/print/book";
 import type { ImageElement } from "@/lib/print/page-schema";
 import { renderPagesPdf } from "@/lib/print/render-pdf";
 import { ptToMm } from "@/lib/print/units";
@@ -17,11 +17,11 @@ const idsByPage = (book: BookDocument, bleed = 0) => bookToPages(book, bleed).ma
 
 describe("book", () => {
   it("is valid when created and after adding a sheet", () => {
-    const book = withElements(4, [text]); // back cover
+    const book = withElements(3, [text]);
     const longer = addSheet(book);
     expect(bookSchema.safeParse(longer).success).toBe(true);
     expect(longer.pageCount).toBe(12);
-    expect(longer.spreads.at(-1)!.elements).toEqual([text]);
+    expect(longer.spreads.map((s) => s.elements.length)).toEqual([0, 0, 0, 1, 0, 0]);
   });
   it("rejects broken books", () => {
     const book = createBook(8);
@@ -43,8 +43,22 @@ describe("book", () => {
     expect(right.elements.map((e) => e.x)).toEqual([-48, 12]);
   });
   it("puts the front cover on the right and the back cover on the left", () => {
+    expect(bookSpreads(8)).toEqual([[8, 1], [2, 3], [4, 5], [6, 7]]);
     expect(idsByPage(withElements(0, [{ ...text, x: 160 }]))[0]).toEqual(["title"]);
-    expect(idsByPage(withElements(4, [{ ...text, x: 12 }]))[7]).toEqual(["title"]);
+    expect(idsByPage(withElements(0, [{ ...text, x: 12 }]))[7]).toEqual(["title"]);
+  });
+  it("wraps one photo around both covers", () => {
+    const pages = idsByPage(withElements(0, [{ ...photo, ...fillFrame("both") }]));
+    expect(pages).toEqual([["photo"], [], [], [], [], [], [], ["photo"]]);
+  });
+  it("joins the separate covers of version 1 without moving anything", () => {
+    const front = { ...text, id: "front", x: 160 };
+    const back = { ...text, id: "back", x: 12 };
+    const old = { ...createBook(8), schemaVersion: 1, spreads: [[front], [text], [], [], [back]].map((elements) => ({ elements })) };
+    const book = bookSchema.parse(upgradeBook(old));
+    expect(book.spreads.map((s) => s.elements)).toEqual([[front, back], [text], [], []]);
+    expect(idsByPage(book)).toEqual([["front"], ["title"], [], [], [], [], [], ["back"]]);
+    expect(upgradeBook(book)).toBe(book);
   });
   it("fills pages up to the bleed without crossing the fold", () => {
     expect(fillFrame("left")).toMatchObject({ x: -3, w: 151, h: 216 });
@@ -53,7 +67,7 @@ describe("book", () => {
     expect(idsByPage(withElements(1, [{ ...photo, ...fillFrame("left") }]))[2]).toEqual([]);
   });
   it("flags photos that stop at the cut edge, but not at the fold", () => {
-    const at = (patch: object) => hasShortBleed({ ...photo, rotation: 0, y: 20, h: 50, w: 50, ...patch }, [2, 3]);
+    const at = (patch: object) => hasShortBleed({ ...photo, rotation: 0, y: 20, h: 50, w: 50, ...patch });
     expect(at({ x: 0 })).toBe(true);
     expect(at({ x: -3 })).toBe(false);
     expect(at({ x: 246 })).toBe(true);

@@ -1,14 +1,13 @@
 "use client";
 
-import { BookOpen, Eraser, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { BookOpen, Eraser, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { AssetInfo } from "@/lib/lab/store";
-import { type BookDocument, addSheet, canAddSheet, fillFrame, hasShortBleed, pageOffset, spreadOfPage } from "@/lib/print/book";
-import { bookletSpreads } from "@/lib/print/booklet";
+import { type BookDocument, SPREAD_WIDTH_MM, addSheet, bookSpreads, canAddSheet, fillFrame, hasShortBleed, pageOffset, spreadOfPage } from "@/lib/print/book";
 import { roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
-import { PAGE_WIDTH_MM, type PageElement } from "@/lib/print/page-schema";
+import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement } from "@/lib/print/page-schema";
 import { type PageWarning, imageWarnings, textWarnings } from "@/lib/print/warnings";
 import { cn } from "@/lib/utils";
 import { BookCanvas } from "./book-canvas";
@@ -19,6 +18,7 @@ import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
 
 type Message = { tone: "info" | "error"; text: string };
+const LAYOUTS = [["one", "한 장으로 쓰기"], ["two", "두 쪽으로 나누기"]] as const;
 const PEN_COLORS = [["#22241f", "먹색"], ["#3248be", "파랑"], ["#b42318", "빨강"], ["#ffffff", "흰색"]] as const;
 const UPLOAD_ERRORS: Record<string, string> = {
   "too-large": "사진이 너무 커요. 25MB 이하 사진을 골라 주세요.",
@@ -73,17 +73,20 @@ export function BookEditor({
   const [pen, setPen] = useState<{ color: string; widthMm: number }>({ color: PEN_COLORS[1][0], widthMm: 0.8 });
   const [showGuides, setShowGuides] = useState(false);
   const [sheet, setSheet] = useState<"pages" | "settings" | null>(null);
+  const [zoomed, setZoomed] = useState(false);
   const [turn, setTurn] = useState<Turn>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => true);
 
-  const spreads = bookletSpreads(book.pageCount);
+  const spreads = bookSpreads(book.pageCount);
   // Undoing "add pages" can leave the current page beyond the end.
   const current = Math.min(page, book.pageCount);
-  const index = spreadOfPage(current);
+  const index = spreadOfPage(current, book.pageCount);
   const spread = spreads[index];
-  const elements = book.spreads[index].elements;
+  const { elements, layout } = book.spreads[index];
+  // Phones start with the whole sheet and can zoom in on one half to write.
+  const onlyPage = zoomed && !wide ? current : null;
   const selected = elements.find((el) => el.id === selectedId) ?? null;
   const dirty = book !== saved.document;
 
@@ -95,7 +98,7 @@ export function BookEditor({
   }, [dirty]);
 
   const setElements = (update: (elements: PageElement[]) => PageElement[], key?: string) =>
-    change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { elements: update(s.elements) } : s)) }), key);
+    change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { ...s, elements: update(s.elements) } : s)) }), key);
   const replace = (next: PageElement, key: string) =>
     setElements((all) => all.map((el) => (el.id === next.id ? next : el)), key);
   const remove = (id: string, key?: string) => {
@@ -109,20 +112,24 @@ export function BookEditor({
     while (used.has(`el-${n}`)) n++;
     return { id: `el-${n}`, zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 };
   };
-  const addAndSelect = (element: PageElement) => {
+  const addAndSelect = (added: PageElement) => {
+    // Step aside, so a second photo or text does not hide the first.
+    let { x, y } = added;
+    while (elements.some((el) => el.x === x && el.y === y) && y + 6 < PAGE_HEIGHT_MM) [x, y] = [roundMm(x + 6), roundMm(y + 6)];
+    const element = { ...added, x, y };
     setElements((all) => [...all, element]);
     setSelectedId(element.id);
     setTool("select");
   };
   const goToPage = (next: number) => {
-    const target = spreadOfPage(next);
+    const target = spreadOfPage(next, book.pageCount);
     if (target !== index) {
       setTurn((last) => ({ id: (last?.id ?? 0) + 1, direction: target > index ? 1 : -1 }));
       setSelectedId(null);
     }
     setPage(next);
   };
-  const goToSpread = (next: number) => goToPage((spreads[next][0] ?? spreads[next][1])!);
+  const goToSpread = (next: number) => goToPage(spreads[next][next === 0 ? 1 : 0]);
   const pickTool = (next: Tool) => {
     setTool(next);
     if (next !== "select") setSelectedId(null);
@@ -134,7 +141,7 @@ export function BookEditor({
         el.type === "text" ? textWarnings(el)
         : el.type === "image" && assets[el.assetId] ? imageWarnings(el, assets[el.assetId])
         : [];
-      if (hasShortBleed(el, spreads[i])) found.push({ elementId: el.id, code: "short-bleed", detail: "" });
+      if (hasShortBleed(el)) found.push({ elementId: el.id, code: "short-bleed", detail: "" });
       return found.map((warning) => ({ ...warning, spread: i, type: el.type }));
     }),
   );
@@ -162,14 +169,15 @@ export function BookEditor({
       const result = await response.json();
       if (!response.ok) return { tone: "error", text: UPLOAD_ERRORS[result.error] ?? "사진을 올리지 못했어요." };
       const size: AssetInfo = { width: result.width, height: result.height };
-      const scale = Math.min(110 / size.width, 110 / size.height);
+      const [maxW, maxH] = layout === "one" ? [200, 150] : [110, 110];
+      const scale = Math.min(maxW / size.width, maxH / size.height);
       const frame = { w: roundMm(size.width * scale), h: roundMm(size.height * scale) };
       setAssets((all) => ({ ...all, [result.assetId]: size }));
       addAndSelect({
         type: "image",
         ...nextElement(),
         assetId: result.assetId,
-        x: roundMm(pageOffset(current) + (PAGE_WIDTH_MM - frame.w) / 2),
+        x: roundMm(layout === "one" ? (SPREAD_WIDTH_MM - frame.w) / 2 : pageOffset(current) + (PAGE_WIDTH_MM - frame.w) / 2),
         y: 20,
         ...frame,
         rotation: 0,
@@ -183,9 +191,7 @@ export function BookEditor({
     addAndSelect({
       type: "text",
       ...nextElement(),
-      x: pageOffset(current) + 14,
-      y: 145,
-      w: 120,
+      ...(layout === "one" ? { x: 48, y: 172, w: 200 } : { x: pageOffset(current) + 14, y: 145, w: 120 }),
       h: 30,
       rotation: 0,
       text: "그때 어떤 일이 있었나요?",
@@ -193,7 +199,7 @@ export function BookEditor({
       sizePt: 12,
       lineHeight: 1.6,
       color: "#22241f",
-      align: "left",
+      align: layout === "one" ? "center" : "left",
     });
 
   const save = () =>
@@ -240,9 +246,9 @@ export function BookEditor({
     selected && replace(withFrame(selected, fillFrame(area), assets), `fill-${selected.id}-${area}`);
   const fillOptions = selected?.type === "image"
     ? [
-        ...(spread[0] ? [{ label: "왼쪽 가득", apply: fill("left") }] : []),
-        ...(spread[1] ? [{ label: "오른쪽 가득", apply: fill("right") }] : []),
-        ...(spread[0] && spread[1] ? [{ label: "두 쪽 가득", apply: fill("both") }] : []),
+        { label: "한 장 가득", apply: fill("both") },
+        { label: "왼쪽 가득", apply: fill("left") },
+        { label: "오른쪽 가득", apply: fill("right") },
       ]
     : [];
 
@@ -252,7 +258,7 @@ export function BookEditor({
     <>
       <SpreadThumbnails spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
       <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => change(addSheet)}>4쪽 추가</Button>
-      <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">종이를 접어 만드는 책이라 4쪽씩 늘어나요.</p>
+      <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">A4 한 장을 접어 끼우면 앞뒤로 펼친 면이 두 개 늘어나요.</p>
     </>
   );
 
@@ -298,7 +304,7 @@ export function BookEditor({
           {warnings.map((warning) => (
             <li key={`${warning.elementId}-${warning.code}`}>
               <button type="button" className="min-h-11 break-keep py-2 text-left underline underline-offset-4" onClick={() => { if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); setSelectedId(warning.elementId); }}>
-                {spreadName(spreads[warning.spread], book.pageCount)} {KIND_LABEL[warning.type]}: {WARNING_TEXT[warning.code]}{warning.detail && ` (${warning.detail})`}
+                {spreadName(spreads[warning.spread])} {KIND_LABEL[warning.type]}: {WARNING_TEXT[warning.code]}{warning.detail && ` (${warning.detail})`}
               </button>
             </li>
           ))}
@@ -338,16 +344,34 @@ export function BookEditor({
         <nav aria-label="쪽 목록" className="hidden w-[200px] shrink-0 overflow-y-auto border-r p-4 lg:block">{thumbnails}</nav>
 
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#e4dfd2]">
-          <div className="min-h-0 flex-1 p-5 md:p-10">
+          <div className="flex shrink-0 items-center justify-center gap-2 px-3 pt-3">
+            <div role="group" aria-label="종이 쓰는 방법" className="flex rounded-[10px] bg-background p-1">
+              {LAYOUTS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={layout === value}
+                  onClick={() => layout !== value && change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { ...s, layout: value } : s)) }))}
+                  className={cn("min-h-11 cursor-pointer rounded-lg px-3 text-sm focus-visible:ring-2 focus-visible:ring-primary", layout === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => setZoomed(!zoomed)}>{zoomed ? <ZoomOut /> : <ZoomIn />}</Button>
+          </div>
+          <div className="min-h-0 flex-1 p-3 md:p-10 md:pt-6">
             <div className="grid h-full place-items-center [container-type:size]">
               <div
-                className="w-[min(100cqw,calc(100cqh*148/210))] md:w-[min(100cqw,calc(100cqh*296/210))]"
-                style={{ aspectRatio: wide ? "296 / 210" : "148 / 210" }}
+                className={onlyPage ? "w-[min(100cqw,calc(100cqh*148/210))]" : "w-[min(100cqw,calc(100cqh*296/210))]"}
+                style={{ aspectRatio: onlyPage ? "148 / 210" : "296 / 210" }}
               >
-                <OpenBook spread={spread} pageCount={book.pageCount} onlyPage={wide ? null : current} turn={turn}>
+                <OpenBook spread={spread} pageCount={book.pageCount} onlyPage={onlyPage} turn={turn}>
                   <BookCanvas
                     spread={spread}
-                    onlyPage={wide ? null : current}
+                    layout={layout}
+                    onlyPage={onlyPage}
+                    handleScale={wide || onlyPage ? 1 : 2}
                     elements={elements}
                     assets={assets}
                     tool={tool}
@@ -367,9 +391,9 @@ export function BookEditor({
           </div>
           <div className="flex shrink-0 items-center justify-center gap-1 pb-3 text-sm">
             <Button variant="ghost" className="h-11 lg:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="앞으로 넘기기" disabled={wide ? index === 0 : current === 1} onClick={() => (wide ? goToSpread(index - 1) : goToPage(current - 1))}>←</Button>
-            <span aria-live="polite" className="min-w-20 text-center">{wide ? spreadName(spread, book.pageCount) : pageName(current, book.pageCount)}</span>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="뒤로 넘기기" disabled={wide ? index === spreads.length - 1 : current === book.pageCount} onClick={() => (wide ? goToSpread(index + 1) : goToPage(current + 1))}>→</Button>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="앞으로 넘기기" disabled={onlyPage ? current === 1 : index === 0} onClick={() => (onlyPage ? goToPage(current - 1) : goToSpread(index - 1))}>←</Button>
+            <span aria-live="polite" className="min-w-20 text-center">{onlyPage ? pageName(current, book.pageCount) : spreadName(spread)}</span>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="뒤로 넘기기" disabled={onlyPage ? current === book.pageCount : index === spreads.length - 1} onClick={() => (onlyPage ? goToPage(current + 1) : goToSpread(index + 1))}>→</Button>
             <Button variant="ghost" className="h-11 lg:hidden" aria-expanded={sheet === "settings"} onClick={() => setSheet(sheet === "settings" ? null : "settings")}><SlidersHorizontal />설정</Button>
           </div>
         </main>

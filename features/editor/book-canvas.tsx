@@ -1,8 +1,8 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import { SPREAD_WIDTH_MM, pageOffset, spreadRange } from "@/lib/print/book";
-import { type Spread, safeArea } from "@/lib/print/booklet";
+import { type BookDocument, SPREAD_WIDTH_MM, type Sides, pageOffset } from "@/lib/print/book";
+import { SAFE_MARGIN_MM, safeArea } from "@/lib/print/booklet";
 import { type Corner, resizeFrame, roundMm } from "@/lib/print/frame";
 import {
   PAGE_HEIGHT_MM,
@@ -16,7 +16,7 @@ import { ElementView, elementTransform } from "./element-view";
 
 type Drag = { pointerId: number; key: string; start: Point; original: PageElement; corner?: Corner };
 
-const FOLD_SHADE_MM = 16;
+const FOLD_SHADE_MM = { one: 7, two: 16 };
 /** Same reach under the finger on every screen size. */
 const ERASER_PX = 6;
 const CORNERS: Corner[] = [
@@ -35,7 +35,9 @@ const KEY_MOVES: Record<string, [number, number]> = {
 /** An open booklet you can edit; `onlyPage` zooms in on one side for phones. */
 export function BookCanvas({
   spread,
+  layout,
   onlyPage,
+  handleScale,
   elements,
   assets,
   tool,
@@ -49,8 +51,11 @@ export function BookCanvas({
   onAdd,
   onRemove,
 }: {
-  spread: Spread;
+  spread: Sides;
+  layout: BookDocument["spreads"][number]["layout"];
   onlyPage: number | null;
+  /** Enlarges the resize handles where the paper is drawn small. */
+  handleScale: number;
   elements: PageElement[];
   assets: Assets;
   tool: Tool;
@@ -72,10 +77,9 @@ export function BookCanvas({
   const actionRef = useRef(0);
   const [draft, setDraft] = useState<StrokeElement | null>(null);
 
-  const { start, end } = spreadRange(spread);
   const viewX = onlyPage === null ? 0 : pageOffset(onlyPage);
   const viewWidth = onlyPage === null ? SPREAD_WIDTH_MM : PAGE_WIDTH_MM;
-  const pages = spread.filter((page) => page !== null);
+  const shade = FOLD_SHADE_MM[layout];
   const selected = tool === "select" ? elements.find((el) => el.id === selectedId) : undefined;
 
   const toMm = (event: { clientX: number; clientY: number }): Point => {
@@ -97,7 +101,7 @@ export function BookCanvas({
 
   function pickPage(point: Point) {
     const page = spread[point.x < PAGE_WIDTH_MM ? 0 : 1];
-    if (page !== null && onlyPage === null) onPage(page);
+    if (onlyPage === null) onPage(page);
   }
 
   function onPointerDown(event: PointerEvent) {
@@ -198,7 +202,7 @@ export function BookCanvas({
     >
       <defs>
         <clipPath id="book-paper">
-          <rect x={Math.max(start, viewX)} width={Math.min(end, viewX + viewWidth) - Math.max(start, viewX)} height={PAGE_HEIGHT_MM} />
+          <rect x={viewX} width={viewWidth} height={PAGE_HEIGHT_MM} />
         </clipPath>
         <linearGradient id="fold-left">
           <stop offset="0" stopColor="#22241f" stopOpacity="0" />
@@ -210,7 +214,7 @@ export function BookCanvas({
         </linearGradient>
       </defs>
       <g clipPath="url(#book-paper)">
-        <rect x={start} width={end - start} height={PAGE_HEIGHT_MM} fill="#fff" />
+        <rect width={SPREAD_WIDTH_MM} height={PAGE_HEIGHT_MM} fill="#fff" />
         {paintOrder(elements).map((element) => (
           <g
             key={element.id}
@@ -235,13 +239,14 @@ export function BookCanvas({
             <ElementView element={draft} />
           </g>
         )}
-        {pages.length === 2 && (
-          <g data-book-shade pointerEvents="none">
-            <rect x={PAGE_WIDTH_MM - FOLD_SHADE_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-left)" />
-            <rect x={PAGE_WIDTH_MM} width={FOLD_SHADE_MM} height={PAGE_HEIGHT_MM} fill="url(#fold-right)" />
-          </g>
+        <g data-book-shade pointerEvents="none" opacity={layout === "one" ? 0.6 : 1}>
+          <rect x={PAGE_WIDTH_MM - shade} width={shade} height={PAGE_HEIGHT_MM} fill="url(#fold-left)" />
+          <rect x={PAGE_WIDTH_MM} width={shade} height={PAGE_HEIGHT_MM} fill="url(#fold-right)" />
+        </g>
+        {showGuides && layout === "one" && (
+          <rect data-book-shade x={SAFE_MARGIN_MM} y={SAFE_MARGIN_MM} width={SPREAD_WIDTH_MM - SAFE_MARGIN_MM * 2} height={PAGE_HEIGHT_MM - SAFE_MARGIN_MM * 2} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" pointerEvents="none" />
         )}
-        {showGuides && pages.map((page) => {
+        {showGuides && layout === "two" && spread.map((page) => {
           const { x, y, w, h } = safeArea(page);
           return <rect key={page} data-book-shade x={pageOffset(page) + x} y={y} width={w} height={h} fill="none" stroke="#397451" strokeWidth={0.35} strokeDasharray="2 1.5" pointerEvents="none" />;
         })}
@@ -259,8 +264,8 @@ export function BookCanvas({
               // Keep keyboard focus on the element so arrow keys still move it.
               onMouseDown={(event) => event.preventDefault()}
             >
-              <circle r={6} fill="transparent" />
-              <circle r={2.2} fill="#fff" stroke="#3248be" strokeWidth={0.6} />
+              <circle r={6 * handleScale} fill="transparent" />
+              <circle r={2.2 * handleScale} fill="#fff" stroke="#3248be" strokeWidth={0.6} />
             </g>
           ))}
         </g>
