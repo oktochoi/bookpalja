@@ -18,7 +18,8 @@
    - 문제가 있어 이전 앱으로 돌아가야 하면 `supabase/rollback/20261227235000_shared_editing.sql`을 실행한다. 그동안 고친 내용은 남는다.
 8. 이어서 `supabase/migrations/20261228000000_presence.sql`을 실행한다. 접속자·커서 표시와 글상자 잠금에 필요하다. 없으면 새 앱에서 책이 저장되지 않는다. 되돌릴 때는 이 SQL의 rollback을 7번보다 먼저 실행한다.
 9. 이어서 `supabase/migrations/20261228030000_admin_only_pdf.sql`을 실행한다. PDF를 관리자만 받게 한다. 새 앱 코드와 같은 때에 적용한다. 둘 중 하나만 바뀌면 주문 신청이 실패한다. 되돌릴 때는 이 SQL의 rollback을 가장 먼저 실행한다.
-10. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
+10. 이어서 `supabase/migrations/20261228060000_materials.sql`을 실행한다. 스티커, 테이프, 도형, 배경에 필요하다. 적용하기 전에는 편집기에 '꾸미기'가 보이지 않고 나머지는 그대로 동작한다. 실행한 뒤 편집 화면을 새로고침한다.
+11. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
 
 - `supabase/migrations/`가 적용용이고 `supabase/rollback/`은 되돌리기용이다. 파일 이름이 같으니 폴더를 확인한다. 되돌리기 파일은 `stop` 줄을 지워야만 실행된다.
 - 7번을 적용한 뒤 그 rollback을 실수로 실행했다면(책을 열거나 저장할 수 없고 `book_state`나 `change_book`의 `PGRST202` 오류가 보임) `supabase/repair/restore_editing.sql`을 한 번 실행한다. 8번과 9번까지 함께 적용된다.

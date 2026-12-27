@@ -20,7 +20,9 @@ async function Editor({ params }: { params: Params }) {
   const { supabase } = await requireUser(`/books/${bookId}/edit`);
   const { data: state, error } = await supabase.rpc("book_state", { target_book: bookId, since: null });
   if (!state && !error) return hidden;
-  const memories = state && (await bookMemories(supabase, state.album_id));
+  const [memories, types] = await Promise.all([state && bookMemories(supabase, state.album_id), supabase.rpc("book_part_types")]);
+  // Without the newest SQL a decoration would keep the whole book from being saved, so none are offered.
+  if (types.error) console.error("materials are off until supabase/migrations/20261228060000_materials.sql is run", types.error.code);
   const document = state && withState(null, state);
   if (!memories || !document) {
     console.error("open book", error?.code, error?.message);
@@ -36,6 +38,7 @@ async function Editor({ params }: { params: Params }) {
       key={`${bookId} ${mine}`}
       bookId={bookId}
       initialBook={document}
+      materials={!!types.data?.includes("shape")}
       initialRevision={state.revision}
       initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size])) }}
       initialNotice={state.lost ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${state.lost}개가 빠졌어요.` : undefined}

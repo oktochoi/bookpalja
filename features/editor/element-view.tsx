@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { paint } from "@/lib/print/materials";
 import { type ImageElement, type PageElement, type TextElement, photoEdge } from "@/lib/print/page-schema";
 import { strokeToPath } from "@/lib/print/stroke-path";
 import { layoutText } from "@/lib/print/text-layout";
@@ -23,7 +24,7 @@ export const elementTransform = ({ x, y, w, h, rotation }: PageElement) =>
 function Photo({ element, photoUrl }: { element: ImageElement; photoUrl: PhotoUrl }) {
   const clip = useId();
   const { w, h, crop, opacity } = element;
-  const { border, radius, color } = photoEdge(element);
+  const { ring, radius, color } = photoEdge(element);
   return (
     <>
       {radius > 0 && <clipPath id={clip}><rect width={w} height={h} rx={radius} /></clipPath>}
@@ -33,7 +34,7 @@ function Photo({ element, photoUrl }: { element: ImageElement; photoUrl: PhotoUr
         </svg>
       </g>
       {/* See-through on its own, as in the PDF, so the photo shows under its edge there too. */}
-      {border > 0 && <rect x={border / 2} y={border / 2} width={w - border} height={h - border} rx={Math.max(0, radius - border / 2)} fill="none" stroke={color} strokeWidth={border} opacity={opacity} />}
+      {ring && <path d={ring} fillRule="evenodd" fill={color} opacity={opacity} />}
     </>
   );
 }
@@ -43,6 +44,11 @@ export function ElementView({ element, photoUrl }: { element: PageElement; photo
   if (element.type === "image") return <Photo element={element} photoUrl={photoUrl} />;
   if (element.type === "stroke") {
     return <path d={strokeToPath(element)} fill={element.color} opacity={element.opacity} />;
+  }
+  if (element.type === "shape") {
+    return paint(element).map(({ d, fill = "none", line, opacity = 1 }, i) => (
+      <path key={i} d={d} fill={fill} stroke={line?.color} strokeWidth={line?.mm} strokeLinecap="round" strokeLinejoin="round" opacity={opacity * (element.opacity ?? 1)} />
+    ));
   }
   return (
     <g

@@ -165,6 +165,21 @@ describe("editing a book together", () => {
     await as("owner", "select publish_book($1)", [book]);
   });
 
+  it("holds decorations, and nothing it does not know", async () => {
+    const heart = { id: "heart", type: "shape", x: 1, y: 1, w: 9, h: 9, design: "heart", color: "#b42318", lineMm: 0 };
+    expect(await change("friend", [{ do: "put", spread: "b", element: heart }])).toMatchObject({ refused: 0 });
+    await change("maker", [{ do: "patch", id: "heart", type: "shape", set: { color: "#3248be" } }]);
+    expect((await state("friend"))!.spreads[1].elements).toContainEqual({ ...heart, color: "#3248be" });
+    await expect(change("friend", [{ do: "put", spread: "b", element: { ...heart, id: "x", type: "script" } }])).rejects.toThrow("malformed");
+    expect(await value("friend", "book_part_types()")).toEqual(["image", "text", "stroke", "shape"]);
+    // Taken back: what is there stays, new ones wait.
+    await db.exec(rollbackSql("20261228060000_materials"));
+    expect((await state("friend"))!.spreads[1].elements.map((e) => e.id)).toContain("heart");
+    await expect(change("friend", [{ do: "put", spread: "b", element: { ...heart, id: "y" } }])).rejects.toThrow("malformed");
+    await db.exec(readFileSync("supabase/migrations/20261228060000_materials.sql", "utf8"));
+    await change("friend", [{ do: "put", spread: "b", element: { ...heart, id: "y" } }]);
+  });
+
   it("keeps a text for the one who is typing, for a short while", async () => {
     const [mine, theirs] = [randomUUID(), randomUUID()];
     const hold = (who: Who, session: string, part = "one") => value<{ held: boolean; by: string; revision: number }>(who, "hold_text($1, $2, $3)", [book, part, session]);

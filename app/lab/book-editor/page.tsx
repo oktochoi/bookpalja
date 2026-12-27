@@ -16,6 +16,7 @@ async function Editor() {
   return (
     <BookEditor
       pdfUrl="/api/lab/pdf"
+      materials
       initialBook={document}
       initialRevision={saved?.revision ?? 0}
       initialAssets={await readAssetInfo(document)}

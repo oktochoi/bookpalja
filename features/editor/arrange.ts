@@ -1,7 +1,7 @@
 import { BLEED_MM, PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, paintOrder } from "@/lib/print/page-schema";
 import { SPREAD_WIDTH_MM, bounds } from "@/lib/print/book";
 import { BINDING_MARGIN_MM, SAFE_MARGIN_MM } from "@/lib/print/booklet";
-import { roundMm } from "@/lib/print/frame";
+import { rotate, roundMm } from "@/lib/print/frame";
 
 export type Box = { left: number; right: number; top: number; bottom: number };
 
@@ -75,7 +75,17 @@ export function scaled(elements: PageElement[], by: number, fixed: { x: number; 
     const frame = { x: at(el.x, fixed.x), y: at(el.y, fixed.y), w: roundMm(el.w * k), h: roundMm(el.h * k) };
     if (el.type === "text") return { ...el, ...frame, sizePt: Math.round(el.sizePt * k * 10) / 10 };
     if (el.type === "stroke") return { ...el, ...frame, widthMm: Math.min(50, Math.max(0.05, el.widthMm * k)), points: el.points.map(([x, y, p]) => [roundMm(x * k), roundMm(y * k), p]) };
-    return { ...el, ...frame, ...(el.borderMm && { borderMm: Math.min(30, roundMm(el.borderMm * k)) }), ...(el.radiusMm && { radiusMm: Math.min(200, roundMm(el.radiusMm * k)) }) };
+    if (el.type === "shape") return { ...el, ...frame, lineMm: Math.min(20, roundMm(el.lineMm * k)) };
+    return { ...el, ...frame, ...(el.footMm && { footMm: Math.min(60, roundMm(el.footMm * k)) }), ...(el.borderMm && { borderMm: Math.min(30, roundMm(el.borderMm * k)) }), ...(el.radiusMm && { radiusMm: Math.min(200, roundMm(el.radiusMm * k)) }) };
+  });
+}
+
+/** Turns everything around one point, keeping it together. */
+export function turnedAll(elements: PageElement[], degrees: number, middle: { x: number; y: number }): PageElement[] {
+  return elements.map((el) => {
+    const moved = rotate(el.x + el.w / 2 - middle.x, el.y + el.h / 2 - middle.y, degrees);
+    const rotation = ((((el.rotation + degrees) % 360) + 540) % 360) - 180;
+    return { ...el, x: roundMm(middle.x + moved.x - el.w / 2), y: roundMm(middle.y + moved.y - el.h / 2), rotation: roundMm(rotation) };
   });
 }
 
@@ -119,4 +129,20 @@ export function snap(values: number[], lines: number[], reach: number): { by: nu
     if (gap < least || (gap === least && best.line === null)) [least, best] = [gap, { by: line - value, line }];
   }
   return best;
+}
+
+/** The spot nearest to the middle of a page where something covers nothing else; the middle when there is none. */
+export function freeSpot(elements: PageElement[], left: number, w: number, h: number): { x: number; y: number } {
+  const middle = { x: left + (PAGE_WIDTH_MM - w) / 2, y: (PAGE_HEIGHT_MM - h) / 2 };
+  const boxes = elements.map(bounds);
+  const STEP_MM = 6;
+  let best = middle;
+  let least = Infinity;
+  for (let y = middle.y % STEP_MM; y + h <= PAGE_HEIGHT_MM; y += STEP_MM) for (let x = (middle.x - left) % STEP_MM; x + w <= PAGE_WIDTH_MM; x += STEP_MM) {
+    const spot = { left: left + x, right: left + x + w, top: y, bottom: y + h };
+    if (x < SAFE_MARGIN_MM || x + w > PAGE_WIDTH_MM - SAFE_MARGIN_MM || y < SAFE_MARGIN_MM || y + h > PAGE_HEIGHT_MM - SAFE_MARGIN_MM) continue;
+    const away = Math.hypot(spot.left - middle.x, y - middle.y);
+    if (away < least && !boxes.some((box) => touches(box, spot))) [least, best] = [away, { x: spot.left, y }];
+  }
+  return { x: roundMm(best.x), y: roundMm(best.y) };
 }

@@ -1,12 +1,8 @@
 import { z } from "zod";
+import { DESIGN_IDS, frameRing } from "./materials";
+import { BLEED_MM, PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "./paper";
 
-/**
- * Coordinates are millimetres with the origin at the top-left of the trimmed
- * page. Content that bleeds uses coordinates down to -BLEED_MM.
- */
-export const PAGE_WIDTH_MM = 148;
-export const PAGE_HEIGHT_MM = 210;
-export const BLEED_MM = 3;
+export { BLEED_MM, PAGE_HEIGHT_MM, PAGE_WIDTH_MM };
 export const FONT_VERSION = "pretendard-1.3.9";
 
 const mm = z.number().min(-1000).max(1000);
@@ -34,7 +30,7 @@ const frame = {
  * since a property that is simply gone would not arrive in JSON.
  */
 export const PART_DEFAULTS: Record<string, unknown> = {
-  locked: false, groupId: null, opacity: 1, borderMm: 0, borderColor: "#ffffff", radiusMm: 0, letterSpacing: 0,
+  locked: false, groupId: null, opacity: 1, borderMm: 0, footMm: 0, borderColor: "#ffffff", radiusMm: 0, letterSpacing: 0,
 };
 
 const EPSILON = 1e-6;
@@ -58,6 +54,8 @@ export const imageElementSchema = z.strictObject({
   /** Drawn inside the frame, over the edge of the photo. */
   borderMm: z.number().min(0).max(30).optional(),
   borderColor: color.optional(),
+  /** More border at the bottom, as on an instant photo. */
+  footMm: z.number().min(0).max(60).optional(),
   /** Of the corners. */
   radiusMm: z.number().min(0).max(200).optional(),
 });
@@ -92,7 +90,17 @@ export const strokeElementSchema = z.strictObject({
   color,
 });
 
-export const pageElementSchema = z.discriminatedUnion("type", [imageElementSchema, textElementSchema, strokeElementSchema]);
+/** Shapes, lines, tape, stickers, stamps and paper; see materials.ts. */
+export const shapeElementSchema = z.strictObject({
+  type: z.literal("shape"),
+  ...frame,
+  design: z.enum(DESIGN_IDS),
+  color,
+  /** 0 fills a shape instead. */
+  lineMm: z.number().min(0).max(20),
+});
+
+export const pageElementSchema = z.discriminatedUnion("type", [imageElementSchema, textElementSchema, strokeElementSchema, shapeElementSchema]);
 
 export const elementsSchema = z
   .array(pageElementSchema)
@@ -116,14 +124,17 @@ export type Crop = z.infer<typeof cropSchema>;
 export type ImageElement = z.infer<typeof imageElementSchema>;
 export type TextElement = z.infer<typeof textElementSchema>;
 export type StrokeElement = z.infer<typeof strokeElementSchema>;
-export type PageElement = ImageElement | TextElement | StrokeElement;
+export type ShapeElement = z.infer<typeof shapeElementSchema>;
+export type PageElement = ImageElement | TextElement | StrokeElement | ShapeElement;
 export type PageDocument = z.infer<typeof pageSchema>;
 
 /** The border and corners of a photo as they fit into its frame. */
-export function photoEdge({ w, h, borderMm = 0, radiusMm = 0, borderColor = "#ffffff" }: ImageElement) {
+export function photoEdge({ w, h, borderMm = 0, footMm = 0, radiusMm = 0, borderColor = "#ffffff" }: ImageElement) {
   const most = Math.min(w, h) / 2;
   const border = Math.min(borderMm, most);
-  return { border, radius: Math.min(radiusMm, most), color: borderColor };
+  const radius = Math.min(radiusMm, most);
+  const foot = Math.min(footMm, h - border * 2);
+  return { radius, color: borderColor, ring: border || foot ? frameRing(w, h, border, foot, radius) : null };
 }
 
 /** Paint order: zIndex, then array order for ties. */

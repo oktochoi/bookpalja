@@ -13,15 +13,19 @@ import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
 import { type PageLayout, photoFrames } from "@/lib/print/page-layouts";
 import { cn } from "@/lib/utils";
-import { align, copies, restack } from "./arrange";
+import { align, copies, freeSpot, restack } from "./arrange";
 import { AlbumPicker, type AlbumWords } from "./album-picker";
 import { BookCanvas } from "./book-canvas";
 import { BookPreview } from "./book-preview";
-import { type AssetInfo, type Assets, type Tool, withFrame, withText } from "./element-ops";
+import { type AssetInfo, type Assets, type Pen, type Tool, withFrame, withText } from "./element-ops";
 import { EditorTools } from "./editor-tools";
 import { ElementPanel } from "./element-panel";
 import { albumPhoto, albumThumb, labPhoto } from "./element-view";
 import { LayoutPicker } from "./layout-picker";
+import { type Paper, type Side, isBackground, paperOf, withPaper } from "./background";
+import { type Material, MaterialPicker, type Stamp } from "./material-picker";
+import { Palette } from "./palette";
+import { PaperSettings } from "./paper-settings";
 import { OpenBook, type Turn } from "./open-book";
 import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
 import type { AlbumPhoto } from "./photo-grid";
@@ -36,7 +40,11 @@ import { useSharedBook } from "./use-shared-book";
 import { WIDE, useMedia } from "./use-media";
 
 type Message = { tone: "info" | "error"; text: string };
-const PEN_COLORS = [["#22241f", "먹색"], ["#3248be", "파랑"], ["#b42318", "빨강"], ["#ffffff", "흰색"]] as const;
+const PENS: { name: string; pen: Pen }[] = [
+  { name: "사인펜", pen: { color: "#3248be", widthMm: 0.8 } },
+  { name: "붓펜", pen: { color: "#22241f", widthMm: 2 } },
+  { name: "형광펜", pen: { color: "#f4c95d", widthMm: 5, opacity: 0.45 } },
+];
 const UPLOAD_ERRORS: Record<string, string> = {
   "too-large": "사진이 너무 커요. 25MB 이하 사진을 골라 주세요.",
   heic: "HEIC 사진은 아직 지원하지 않아요. JPEG로 바꿔서 올려 주세요.",
@@ -62,6 +70,7 @@ export function BookEditor({
   initialAssets,
   initialNotice,
   bookId,
+  materials = false,
   pdfUrl,
   album,
 }: {
@@ -72,6 +81,8 @@ export function BookEditor({
   initialNotice?: string;
   /** A real book, which saves by itself and is edited by everyone in the album; without it, the lab book. */
   bookId?: string;
+  /** Whether the database can hold decorations. */
+  materials?: boolean;
   /** Only the lab makes PDFs here, to compare them with the screen. In the service an order makes one, for admins. */
   pdfUrl?: string;
   /** Where photos come from. `maker` is null for friends, who only edit. */
@@ -90,7 +101,8 @@ export function BookEditor({
   /** What is being dragged here, or was and is not stored yet: others see it meanwhile. */
   const [movingIds, setMovingIds] = useState<readonly string[]>([]);
   const [tool, setTool] = useState<Tool>("select");
-  const [pen, setPen] = useState<{ color: string; widthMm: number }>({ color: PEN_COLORS[1][0], widthMm: 0.8 });
+  const [{ name: penName, pen }, choosePen] = useState(PENS[0]);
+  const setPen = (next: Pen) => choosePen({ name: penName, pen: next });
   const [showGuides, setShowGuides] = useState(false);
   const [sheet, setSheet] = useState<"pages" | "settings" | null>(null);
   const [zoomed, setZoomed] = useState(false);
@@ -107,7 +119,7 @@ export function BookEditor({
   const [editingId, setEditingId] = useState<string | null>(null);
   /** The text whose words are being changed in the settings. */
   const [panelId, setPanelId] = useState<string | null>(null);
-  const [picking, setPicking] = useState<"add" | "swap" | "layout" | null>(null);
+  const [picking, setPicking] = useState<"add" | "swap" | "layout" | "material" | null>(null);
   const [seenTitle, setSeenTitle] = useState(album?.title);
   if (album && album.title !== seenTitle) {
     setSeenTitle(album.title);
@@ -185,7 +197,9 @@ export function BookEditor({
   const current = Math.min(page, book.pageCount);
   const index = spreadOfPage(current, book.pageCount);
   const spread = spreads[index];
-  const { elements } = book.spreads[index];
+  /** All of the spread, and what can be selected on it. */
+  const { elements: everything } = book.spreads[index];
+  const elements = everything.filter((el) => !isBackground(el));
   // Phones start with the whole sheet and can zoom in on one half to write.
   const onlyPage = zoomed && !wide ? current : null;
   const chosen = elements.filter((el) => selectedIds.includes(el.id));
@@ -198,7 +212,7 @@ export function BookEditor({
   const typingIn = editing?.id ?? (panelId !== null && selected?.id === panelId ? panelId : null);
   const room = useRoom(shared.gone ? null : (bookId ?? null), session, { spread: book.spreads[index].id, part: chosenIds[0] ?? null, typing: !!typingIn, moving: movingIds.length ? movingOf(elements.filter((el) => movingIds.includes(el.id))) : undefined });
   const peersHere = room.peers.filter((peer) => peer.spread === book.spreads[index].id);
-  const live = withMoving(elements, peersHere.flatMap((peer) => peer.moving ?? []).filter(({ id }) => !movingIds.includes(id)), assets);
+  const live = withMoving(everything, peersHere.flatMap((peer) => peer.moving ?? []).filter(({ id }) => !movingIds.includes(id)), assets);
   // Others need a moment to fetch what was stored; without it things would jump back and forth.
   useEffect(() => {
     if (dirty || !movingIds.length) return;
@@ -386,6 +400,27 @@ export function BookEditor({
     }
     return addAndSelect(y + text.h <= PAGE_HEIGHT_MM - 8 ? { ...text, y } : text);
   }
+  const free = (w: number, h: number) => ({ ...freeSpot(elements, pageOffset(current), w, h), w, h, rotation: 0 });
+  function addMaterial(material: Material) {
+    addAndSelect({ type: "shape", ...nextElement(), ...free(material.w, material.h), ...material });
+  }
+  /** Ink around a date that stays ordinary text; the two move together. */
+  function addStamp({ material, text, sizePt, bold, color }: Stamp) {
+    const w = material?.w ?? 44;
+    const words = withText({
+      type: "text", ...nextElement(1), x: 0, y: 0, w, h: 0.1, rotation: 0, text, sizePt, color, lineHeight: 1.3, align: "center", fontId: bold ? "pretendard-bold" : "pretendard-regular",
+    }, {});
+    if (!material) return addAndSelect({ ...words, ...free(w, words.h) });
+    const ink = free(material.w, material.h);
+    const date = { ...words, x: ink.x, y: roundMm(ink.y + (ink.h - words.h) / 2) };
+    const groupId = newId();
+    const added: PageElement[] = [{ type: "shape", ...nextElement(), ...ink, ...material, groupId }, { ...date, groupId }];
+    endEditing();
+    setElements((all) => [...all, ...added]);
+    setSelectedIds(added.map((el) => el.id));
+    setTool("select");
+  }
+  const setPaper = (side: Side, paper: Paper | null) => setElements((all) => withPaper(all, side, paper, newId), `paper-${index}-${side}`);
   function placeLayout(layout: PageLayout, onto: number, photos: AlbumPhoto[]) {
     setPicking(null);
     setPage(onto);
@@ -557,15 +592,13 @@ export function BookEditor({
       {tool === "pen" && (
         <fieldset className="space-y-3">
           <legend className="font-bold">펜</legend>
-          <div className="flex items-center gap-2">
-            {PEN_COLORS.map(([color, name]) => (
-              <button key={color} type="button" aria-label={name} aria-pressed={pen.color === color} onClick={() => setPen({ ...pen, color })} className={cn("size-11 rounded-full border-4 border-card", pen.color === color ? "ring-2 ring-primary" : "ring-1 ring-border")} style={{ backgroundColor: color }} />
-            ))}
-            <input type="color" aria-label="다른 색" className="h-11 w-11" value={pen.color} onChange={(e) => setPen({ ...pen, color: e.target.value })} />
+          <div role="group" aria-label="펜 종류" className="flex gap-2">
+            {PENS.map((kind) => <Button key={kind.name} className="h-11 px-3" variant={kind.name === penName ? "default" : "outline"} aria-pressed={kind.name === penName} onClick={() => choosePen(kind)}>{kind.name}</Button>)}
           </div>
+          <Palette label="펜 색" value={pen.color} onChange={(color) => setPen({ ...pen, color })} />
           <label className="block">
             굵기 {pen.widthMm}mm
-            <input type="range" className="block h-11 w-full accent-primary" min={0.3} max={5} step={0.1} value={pen.widthMm} onChange={(e) => setPen({ ...pen, widthMm: Number(e.target.value) })} />
+            <input type="range" className="block h-11 w-full accent-primary" min={0.3} max={10} step={0.1} value={pen.widthMm} onChange={(e) => setPen({ ...pen, widthMm: Number(e.target.value) })} />
           </label>
         </fieldset>
       )}
@@ -576,6 +609,7 @@ export function BookEditor({
           elements={chosen}
           asset={selected?.type === "image" ? assets[selected.assetId] : undefined}
           fill={fillOptions}
+          paper={(selected && paperOf(everything, selected.x + selected.w / 2 < PAGE_WIDTH_MM ? "left" : "right")?.color) ?? "#ffffff"}
           onTyping={(typing) => setPanelId(typing && selected && !isTaken(selected.id) ? selected.id : null)}
           onChange={(next) => replaceAll(next.filter((el) => !el.locked), `edit-${chosenIds.join()}`)}
           onFrame={(frame) => selected && replace(withFrame(selected, frame, assets), `edit-${selected.id}`)}
@@ -608,6 +642,7 @@ export function BookEditor({
           </label>
         </section>
       )}
+      {materials && !chosen.length && tool === "select" && <PaperSettings elements={everything} onPaper={setPaper} />}
 
       {pdfUrl && !chosen.length && <section aria-label="PDF" className="border-t pt-5">
         <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
@@ -647,7 +682,8 @@ export function BookEditor({
           onClose={() => setPicking(null)}
         />
       )}
-      {picking && picking !== "layout" && album && (
+      {picking === "material" && <MaterialPicker onAdd={(material) => { addMaterial(material); setPicking(null); }} onStamp={(stamp) => { addStamp(stamp); setPicking(null); }} onClose={() => setPicking(null)} />}
+      {picking && picking !== "layout" && picking !== "material" && album && (
         <AlbumPicker
           photos={album.photos}
           words={picking === "swap" ? null : album.words}
@@ -678,6 +714,7 @@ export function BookEditor({
           onTemplate={album && (() => setPicking("layout"))}
           onPhoto={album ? () => setPicking("add") : { upload, disabled: !!busy }}
           onText={() => setEditingId(addText())}
+          onMaterial={materials ? () => setPicking("material") : undefined}
         />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#e4dfd2]">
           <div className="flex shrink-0 items-center justify-center gap-2 px-3 pt-3">
@@ -732,7 +769,7 @@ export function BookEditor({
                     onRemove={remove}
                   />
                   {bookId && <PeerMarks peers={peersHere} elements={live} onlyPage={onlyPage} />}
-                  {elements.length === 0 && (
+                  {everything.length === 0 && (
                     <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 break-keep text-center text-xs text-muted-foreground md:text-base">
                       <span className="rounded-full bg-white px-4 py-2">빈 종이예요. 사진이나 글을 넣어 보세요.</span>
                     </p>

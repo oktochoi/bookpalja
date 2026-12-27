@@ -63,6 +63,7 @@ describe("a database whose shared editing was taken back by mistake", () => {
     expect((await stored()).document.spreads[1].elements).toMatchObject([{ id: "b", text: "첫눈 온 날!" }, { id: "c" }]);
   });
   it("ends up the same as a database that was never taken back", async () => {
+    await db.exec(read("migrations/20261228060000_materials.sql")); // later ones go on top as usual
     const whole = await openLocalDb();
     expect((await db.query(SHAPE)).rows).toEqual((await whole.query(SHAPE)).rows);
     await whole.close();

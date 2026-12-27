@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { align, around, copies, restack, scaled, snap, withGroups } from "@/features/editor/arrange";
+import { align, around, copies, freeSpot, restack, scaled, snap, withGroups } from "@/features/editor/arrange";
 import { type BookDocument, createBook } from "@/lib/print/book";
 import { applySteps, stepsBetween, stepsSchema } from "@/lib/print/book-ops";
 import { angleTo, panPhoto, resizeFrame, trimPhoto } from "@/lib/print/frame";
@@ -109,4 +109,12 @@ describe("later properties", () => {
     expect(wide - near).toBeCloseTo((2 * 5 * 25.4) / 72);
     expect(layoutText(text("a", { w: near + 1, sizePt: 10, letterSpacing: 0.5 })).lines.length).toBeGreaterThan(1);
   });
+});
+
+it("finds room for something new on its page", () => {
+  const box = (x: number, y: number, w: number, h: number) => ({ type: "shape", id: `${x}-${y}`, x, y, w, h, rotation: 0, zIndex: 1, design: "rect", color: "#000000", lineMm: 0 }) as PageElement;
+  expect(freeSpot([], 148, 28, 20)).toEqual({ x: 148 + 60, y: 95 });
+  const spot = freeSpot([box(180, 60, 80, 90)], 148, 28, 20);
+  expect(spot.x >= 148 + 8 && (spot.y + 20 <= 60 || spot.y >= 150 || spot.x + 28 <= 180 || spot.x >= 260)).toBe(true);
+  expect(freeSpot([box(148, 0, 148, 210)], 148, 28, 20)).toEqual({ x: 208, y: 95 }); // full: on top, in the middle
 });

@@ -7,10 +7,11 @@ import { layoutText } from "@/lib/print/text-layout";
 export type AssetInfo = { width: number; height: number; printOk?: boolean };
 export type Assets = Record<string, AssetInfo>;
 export type Point = { x: number; y: number };
-export type Pen = { color: string; widthMm: number };
+/** `opacity` below 1 is a highlighter. */
+export type Pen = { color: string; widthMm: number; opacity?: number };
 export type Tool = "select" | "pen" | "eraser";
 
-export const KIND_LABEL = { image: "사진", text: "글", stroke: "손글씨" };
+export const KIND_LABEL = { image: "사진", text: "글", stroke: "손글씨", shape: "꾸밈" };
 
 /** Moves or resizes an element, keeping photos unstretched and ink in proportion. */
 export function withFrame(element: PageElement, frame: Partial<Frame>, assets: Assets): PageElement {
@@ -38,7 +39,7 @@ export function withText(element: TextElement, patch: Partial<TextElement>): Tex
 /** Turns spread-space pen points into a stroke whose frame hugs the ink. */
 export function strokeFrom(
   points: StrokeElement["points"],
-  base: Pick<StrokeElement, "id" | "zIndex" | "pressureSource" | "widthMm" | "color">,
+  base: Pick<StrokeElement, "id" | "zIndex" | "pressureSource" | "widthMm" | "color" | "opacity">,
 ): StrokeElement {
   const pad = base.widthMm;
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];

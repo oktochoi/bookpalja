@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type BookDocument, evenedOut } from "./book";
-import { PART_DEFAULTS, type PageElement, imageElementSchema, pageElementSchema, strokeElementSchema, textElementSchema } from "./page-schema";
+import { PART_DEFAULTS, type PageElement, imageElementSchema, pageElementSchema, shapeElementSchema, strokeElementSchema, textElementSchema } from "./page-schema";
 
 /**
  * What one person changed, part by part, so that two people can work on a book
@@ -9,12 +9,13 @@ import { PART_DEFAULTS, type PageElement, imageElementSchema, pageElementSchema,
  */
 const id = z.string().min(1).max(64);
 const fixed = { id: true, type: true } as const;
-const patchOf = <T extends "image" | "text" | "stroke", S extends z.ZodType>(type: T, set: S) => z.strictObject({ do: z.literal("patch"), id, type: z.literal(type), set });
+const patchOf = <T extends PageElement["type"], S extends z.ZodType>(type: T, set: S) => z.strictObject({ do: z.literal("patch"), id, type: z.literal(type), set });
 const stepSchema = z.union([
   z.strictObject({ do: z.literal("put"), spread: id, element: pageElementSchema }),
   patchOf("image", imageElementSchema.omit(fixed).partial()),
   patchOf("text", textElementSchema.omit({ ...fixed, memoryId: true }).partial()),
   patchOf("stroke", strokeElementSchema.omit(fixed).partial()),
+  patchOf("shape", shapeElementSchema.omit(fixed).partial()),
   z.strictObject({ do: z.literal("remove"), id }),
   z.strictObject({ do: z.literal("add_spread"), id, after: id }),
   /** `ifBlank`: it was empty when taken out, so it stays if someone has put something in. */
@@ -29,6 +30,7 @@ const TOGETHER: Record<PageElement["type"], string[][]> = {
   image: [["w", "h", "assetId", "crop"]],
   stroke: [["w", "h", "points"]],
   text: [],
+  shape: [["w", "h", "design"]],
 };
 
 export function same(a: unknown, b: unknown): boolean {

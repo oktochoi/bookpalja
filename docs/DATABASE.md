@@ -64,3 +64,6 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 
 ## 테스트
 방장 A, 승인 B, 미승인 C, 다른 앨범 D, 수신자 E, 운영자 F. 직조회/REST/Storage signed URL 경로 모두 검증. B의 A기록 수정 실패, C/D의 조회/자산 실패, E의 원본 앨범 접근 실패, 비공개 기록/동의 누락 페이지 출력 차단, revoke 후 새로운 URL 발급 차단, revision conflict, 초대 max use race, 확정 snapshot 불변, 주문 가격 조작 실패. 성공 경로도 테스트한다.
+
+## 책 요소의 종류 (20261228060000)
+`books.document`의 요소는 image, text, stroke, shape 네 가지다. `public.book_part_types()`가 목록을 정하고 `change_book`이 그 밖의 것을 거절한다. shape은 도안 번호·색·선 굵기만 가지며 사진이나 기록과 이어지지 않으므로 동의 확인 대상이 아니다.

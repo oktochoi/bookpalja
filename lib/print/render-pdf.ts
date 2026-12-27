@@ -6,6 +6,7 @@ import { cropToPixels, effectivePpi } from "./image-fit";
 import {
   type ImageElement,
   type PageDocument,
+  type ShapeElement,
   type StrokeElement,
   type TextElement,
   paintOrder,
@@ -14,6 +15,7 @@ import {
 import { strokeToPath } from "./stroke-path";
 import { type FontId, fontMetrics, layoutText } from "./text-layout";
 import { TARGET_PPI, mmToPt } from "./units";
+import { paint } from "./materials";
 import { type PageWarning, imageWarnings, textWarnings } from "./warnings";
 
 export type PdfFormat = "digital" | "print";
@@ -49,16 +51,11 @@ async function drawImage(
     .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: "4:4:4" })
     .toBuffer();
   const [w, h] = [mmToPt(element.w), mmToPt(element.h)];
-  const { border, radius, color } = photoEdge(element);
+  const { ring, radius, color } = photoEdge(element);
   if (radius) doc.save().roundedRect(0, 0, w, h, mmToPt(radius)).clip();
   doc.image(jpeg, 0, 0, { width: w, height: h });
   if (radius) doc.restore();
-  if (border) {
-    const [line, inset] = [mmToPt(border), mmToPt(border / 2)];
-    const inner = Math.max(0, mmToPt(radius - border / 2));
-    const box = [inset, inset, w - line, h - line] as const;
-    (inner ? doc.roundedRect(...box, inner) : doc.rect(...box)).lineWidth(line).stroke(color);
-  }
+  if (ring) doc.scale(mmToPt(1)).path(ring).fill(color, "even-odd");
   return imageWarnings(element, size);
 }
 
@@ -81,6 +78,15 @@ function drawStroke(doc: Doc, element: StrokeElement) {
   const outline = strokeToPath(element);
   if (!outline) return;
   doc.scale(mmToPt(1)).path(outline).fill(element.color);
+}
+
+function drawShape(doc: Doc, element: ShapeElement) {
+  doc.scale(mmToPt(1)).lineCap("round").lineJoin("round");
+  for (const { d, fill, line, opacity = 1 } of paint(element)) {
+    doc.opacity(opacity * (element.opacity ?? 1)).path(d);
+    if (fill) doc.fill(fill);
+    else if (line) doc.lineWidth(line.mm).stroke(line.color);
+  }
 }
 
 /** Renders validated pages in order. "print" adds bleed and sets the TrimBox. */
@@ -131,6 +137,7 @@ export async function renderPagesPdf(
       if (element.opacity !== undefined && element.opacity < 1) doc.opacity(element.opacity);
       if (element.type === "image") warnings.push(...(await drawImage(doc, element, loadAsset)));
       else if (element.type === "text") warnings.push(...drawText(doc, element));
+      else if (element.type === "shape") drawShape(doc, element);
       else drawStroke(doc, element);
       doc.restore();
     }

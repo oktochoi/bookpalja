@@ -128,6 +128,7 @@ function filters(url: URL, params: unknown[]) {
   return { where: where.length ? ` where ${where.join(" and ")}` : "", tail: `${order.length ? ` order by ${order}` : ""}${limit}` };
 }
 
+let missing: string | null = null;
 async function rest(path: string, request: IncomingMessage, url: URL, body: Record<string, unknown>): Promise<Reply> {
   const claims = claimsOf(request);
   if (claims && claims.email === restDown) return { status: 503, body: { code: "PGRST000", message: "down" } };
@@ -135,6 +136,7 @@ async function rest(path: string, request: IncomingMessage, url: URL, body: Reco
   const params: unknown[] = Object.values(body);
   try {
     if (path.startsWith("rpc/")) {
+      if (path.slice(4) === missing) return { status: 404, body: { code: "PGRST202", message: "Could not find the function" } };
       const { rows, fields } = await queryAs<{ result: unknown }>(db, claims, `select ${name(path.slice(4))}(${keys.map((key, i) => `${name(key)} => $${i + 1}`)}) as result`, params);
       return fields[0].dataTypeID === 2278 ? { status: 204 } : { body: rows[0].result }; // 2278: void
     }
@@ -292,6 +294,8 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
   if (url.pathname === "/health") reply = { body: "ok" };
   if (url.pathname === "/test/mail") reply = { body: { link: mailbox.get(url.searchParams.get("email")!) ?? null } };
   if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down") || null) } };
+  // As before the SQL that brings it was run.
+  if (url.pathname === "/test/missing") reply = { body: { missing: (missing = url.searchParams.get("rpc")) } };
   if (url.pathname === "/test/uploads") reply = { body: (failingUploads = { email: url.searchParams.get("email")!, left: 1 }) };
   if (url.pathname === "/test/signals") {
     signalsLost = url.searchParams.get("lost") === "1";

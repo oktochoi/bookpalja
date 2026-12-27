@@ -12,7 +12,9 @@ import {
   type StrokeElement,
   paintOrder,
 } from "@/lib/print/page-schema";
-import { type Box, type Lines, around, scaled, snap, snapLines, touches, withGroups } from "./arrange";
+import { isBackground } from "./background";
+import { DESIGNS } from "@/lib/print/materials";
+import { type Box, type Lines, around, turnedAll, scaled, snap, snapLines, touches, withGroups } from "./arrange";
 import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame } from "./element-ops";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
@@ -68,6 +70,14 @@ const Handles = ({ box, rotation, scale, handles, onGrab }: { box: Box; rotation
     );
   });
 
+const TurnHandle = ({ x, y, scale, onPointerDown }: { x: number; y: number; scale: number; onPointerDown: (event: PointerEvent) => void }) => (
+  <Hold name="handle-turn" scale={scale} cursor="grab" x={x} y={y - TURN_AWAY_MM * scale} onPointerDown={onPointerDown}>
+    <path d={`M0 ${2 * scale}V${TURN_AWAY_MM * scale}`} stroke="#3248be" strokeWidth={0.4} />
+    <Knob scale={scale} />
+    <path transform={`scale(${scale})`} d="M1 -0.6A1.2 1.2 0 1 0 1.2 0.3M1.2 -1.3V-0.4H0.3" fill="none" stroke="#3248be" strokeWidth={0.35} />
+  </Hold>
+);
+
 /** An open booklet you can edit; `onlyPage` zooms in on one side for phones. */
 export function BookCanvas({
   spread,
@@ -98,7 +108,7 @@ export function BookCanvas({
   /** Enlarges the resize handles where the paper is drawn small. */
   handleScale: number;
   elements: PageElement[];
-  /** The same, with what others are dragging where it is right now. */
+  /** The same, with the paper under them and what others are dragging where it is right now. */
   shown: PageElement[];
   assets: Assets;
   photoUrl: PhotoUrl;
@@ -170,12 +180,23 @@ export function BookCanvas({
     if (several || event.shiftKey || event.metaKey || event.ctrlKey) {
       return onSelect(selectedIds.includes(element.id) ? selectedIds.filter((id) => !group.includes(id)) : [...new Set([...selectedIds, ...group])]);
     }
+    // Anywhere inside what is selected takes hold of it, so thin lines need no exact aim.
+    if (!selectedIds.includes(element.id) && holdArea(event, () => onSelect(group))) return;
     const again = selectedIds.includes(element.id);
     const ids = again ? selectedIds : group;
     if (!again) onSelect(group);
     // What is locked stays, also when its neighbours in a selection move.
     const free = elements.filter((el) => ids.includes(el.id) && !el.locked);
     if (free.length) grip(event, free, { do: "move" }, (now) => pressAgain(element, again, group, now));
+  }
+  /** Several things, or a drawn line, can be held by the empty room between them. */
+  const area = !cropping && chosen.some((el) => !el.locked) && (chosen.length > 1 || single?.type === "stroke") ? around(chosen) : null;
+  function holdArea(event: PointerEvent, onPress: () => void) {
+    const { x, y } = toMm(event);
+    if (!area || x < area.left || x > area.right || y < area.top || y > area.bottom) return false;
+    lastPress.current = { id: "", at: 0 };
+    grip(event, chosen.filter((el) => !el.locked), { do: "move" }, onPress);
+    return true;
   }
   function pressAgain(element: PageElement, again: boolean, group: string[], now: number) {
     // Counted here: a captured pointer sends its double click to the paper, not to what was pressed.
@@ -217,6 +238,7 @@ export function BookCanvas({
     if (tool === "select") {
       if (cropping) return onSelect([cropping.id]);
       const adds = event.shiftKey || several;
+      if (!adds && holdArea(event, () => onSelect([]))) return;
       if (!adds) onSelect([]);
       // A finger scrolls the page here; a mouse or pen draws a net around things.
       if (event.pointerType !== "touch") {
@@ -288,7 +310,11 @@ export function BookCanvas({
     let dx = point.x - start.x;
     let dy = point.y - start.y;
     const [first] = originals;
-    if (how.do === "turn") return [{ ...first, rotation: angleTo(first, point, event.shiftKey) }];
+    if (how.do === "turn") {
+      if (originals.length === 1) return [{ ...first, rotation: angleTo(first, point, event.shiftKey) }];
+      const { left, right, top, bottom } = around(originals);
+      return turnedAll(originals, angleTo({ x: left, y: top, w: right - left, h: bottom - top, rotation: 0 }, point, event.shiftKey), { x: (left + right) / 2, y: (top + bottom) / 2 });
+    }
     if (how.do === "pan" || how.do === "trim") {
       const photo = first as ImageElement;
       return [how.do === "pan" ? panPhoto(photo, dx, dy) : trimPhoto(photo, how.handle, dx, dy)];
@@ -372,14 +398,17 @@ export function BookCanvas({
       </defs>
       <g clipPath="url(#book-paper)">
         <rect width={SPREAD_WIDTH_MM} height={PAGE_HEIGHT_MM} fill="#fff" />
-        {paintOrder(shown).map((element) => (
+        {area && <rect data-testid="area" x={area.left} y={area.top} width={area.right - area.left} height={area.bottom - area.top} fill="transparent" style={{ touchAction: "none", cursor: "move" }} />}
+        {paintOrder(shown).map((element) => isBackground(element) ? (
+          <g key={element.id} data-background transform={elementTransform(element)} pointerEvents="none"><ElementView element={element} photoUrl={photoUrl} /></g>
+        ) : (
           <g
             key={element.id}
             data-element-id={element.id}
             data-element-type={element.type}
             role="button"
             tabIndex={drawing ? -1 : 0}
-            aria-label={`${KIND_LABEL[element.type]} ${element.type === "text" ? element.text.slice(0, 20) : ""}`.trim() + (element.locked ? ", 잠김" : "")}
+            aria-label={`${KIND_LABEL[element.type]} ${element.type === "text" ? element.text.slice(0, 20) : element.type === "shape" ? DESIGNS[element.design] : ""}`.trim() + (element.locked ? ", 잠김" : "")}
             aria-pressed={selectedIds.includes(element.id)}
             transform={elementTransform(element)}
             style={{ touchAction: "none", outline: "none", cursor: drawing ? "crosshair" : element.locked ? "default" : element.type === "text" && element.id === single?.id ? "text" : "move" }}
@@ -389,6 +418,8 @@ export function BookCanvas({
             onFocus={() => !drawing && !selectedIds.includes(element.id) && onSelect(withGroups(elements, [element.id]))}
           >
             <rect width={element.w} height={element.h} fill="none" pointerEvents={element.type === "stroke" ? "none" : "all"} />
+            {/* Room around thin ink, so that it can be caught. */}
+            {element.type === "stroke" && !drawing && <polyline points={element.points.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="transparent" strokeWidth={Math.max(element.widthMm, 4 * handleScale)} strokeLinecap="round" strokeLinejoin="round" pointerEvents="stroke" />}
             {element.id !== hiddenId && <ElementView element={element} photoUrl={photoUrl} />}
           </g>
         ))}
@@ -424,11 +455,7 @@ export function BookCanvas({
           <rect width={single.w} height={single.h} fill="none" stroke="#3248be" strokeWidth={cropping ? 1 : 0.6} strokeDasharray={single.locked ? "2 1.5" : undefined} pointerEvents="none" />
           {!single.locked && <Handles box={{ left: 0, right: single.w, top: 0, bottom: single.h }} rotation={single.rotation} scale={handleScale} handles={[...sides, ...CORNERS]} onGrab={(event, handle) => startHandle(event, { do: cropping ? "trim" : "size", handle })} />}
           {!single.locked && !cropping && (
-            <Hold name="handle-turn" scale={handleScale} cursor="grab" x={single.w / 2} y={-TURN_AWAY_MM * handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })}>
-              <path d={`M0 ${2 * handleScale}V${TURN_AWAY_MM * handleScale}`} stroke="#3248be" strokeWidth={0.4} />
-              <Knob scale={handleScale} />
-              <path transform={`scale(${handleScale})`} d="M1 -0.6A1.2 1.2 0 1 0 1.2 0.3M1.2 -1.3V-0.4H0.3" fill="none" stroke="#3248be" strokeWidth={0.35} />
-            </Hold>
+            <TurnHandle x={single.w / 2} y={0} scale={handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })} />
           )}
         </g>
       )}
@@ -437,6 +464,7 @@ export function BookCanvas({
           {chosen.map((el) => <rect key={el.id} transform={elementTransform(el)} width={el.w} height={el.h} fill="none" stroke="#3248be" strokeWidth={0.35} pointerEvents="none" />)}
           <rect x={frame.left} y={frame.top} width={frame.right - frame.left} height={frame.bottom - frame.top} fill="none" stroke="#3248be" strokeWidth={0.6} strokeDasharray="2.5 1.5" pointerEvents="none" />
           {free && <Handles box={frame} rotation={0} scale={handleScale} handles={CORNERS} onGrab={(event, handle) => startHandle(event, { do: "scale", handle })} />}
+          {free && <TurnHandle x={(frame.left + frame.right) / 2} y={frame.top} scale={handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })} />}
         </g>
       )}
       {guides && (

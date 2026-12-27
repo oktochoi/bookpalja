@@ -5,10 +5,12 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
-import type { ImageElement, PageElement, TextElement } from "@/lib/print/page-schema";
+import type { ImageElement, PageElement, ShapeElement, TextElement } from "@/lib/print/page-schema";
 import { cn } from "@/lib/utils";
 import type { Edge, Layer } from "./arrange";
+import { DESIGNS, SHAPES, hasLine } from "@/lib/print/materials";
 import { type AssetInfo, withText } from "./element-ops";
+import { Palette } from "./palette";
 
 function Range(props: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) {
   const { label, onChange, ...input } = props;
@@ -19,12 +21,6 @@ function Range(props: { label: string; value: number; min: number; max: number; 
     </label>
   );
 }
-const Colour = ({ label, value, onChange }: { label: string; value: string; onChange: (color: string) => void }) => (
-  <label className="flex items-center justify-between gap-3">
-    {label}
-    <input type="color" className="h-11 w-16 cursor-pointer" value={value} onChange={(e) => onChange(e.target.value)} />
-  </label>
-);
 const Icon = ({ label, pressed, disabled, onClick, children }: { label: string; pressed?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) => (
   <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick} className={cn("grid size-11 cursor-pointer place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40 [&_svg]:size-5", pressed ? "bg-secondary text-primary" : "enabled:hover:bg-muted")}>{children}</button>
 );
@@ -58,22 +54,44 @@ function TextSettings({ element, onChange, onTyping }: { element: TextElement; o
       <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => set({ sizePt })} />
       <Range label={`자간 ${percent(spacing)}%`} min={-0.1} max={0.5} step={0.01} value={spacing} onChange={(letterSpacing) => set({ letterSpacing })} />
       <Range label={`행간 ${percent(element.lineHeight)}%`} min={1} max={3} step={0.05} value={element.lineHeight} onChange={(lineHeight) => set({ lineHeight })} />
-      <Colour label="글자 색" value={element.color} onChange={(color) => onChange({ ...element, color })} />
+      <Palette label="글자 색" value={element.color} onChange={(color) => onChange({ ...element, color })} />
     </Part>
   );
 }
 
-function PhotoSettings({ element, asset, fill, onChange, onSwap, onCrop }: {
+/** Ready-made edges, in proportion to the photo. */
+const FRAMES: [string, (size: number, paper: string) => Pick<ImageElement, "borderMm" | "footMm" | "radiusMm" | "borderColor">][] = [
+  ["없음", () => ({ borderMm: 0, footMm: 0, radiusMm: 0, borderColor: "#ffffff" })],
+  ["폴라로이드", (size, paper) => ({ borderMm: half(size * 0.055), footMm: half(size * 0.14), radiusMm: 0, borderColor: paper === "#ffffff" ? "#f3ecdd" : "#ffffff" })],
+  ["흰 틀", (size) => ({ borderMm: half(size * 0.05), footMm: 0, radiusMm: 0, borderColor: "#ffffff" })],
+  ["먹색 틀", (size) => ({ borderMm: half(size * 0.03), footMm: 0, radiusMm: 0, borderColor: "#22241f" })],
+  ["둥근 모서리", (size) => ({ borderMm: 0, footMm: 0, radiusMm: Math.round(size * 0.1), borderColor: "#ffffff" })],
+];
+const half = (mm: number) => Math.max(0.5, Math.round(mm * 2) / 2);
+
+function ShapeSettings({ element, onChange }: { element: ShapeElement; onChange: (element: PageElement) => void }) {
+  const shape = SHAPES.includes(element.design);
+  return (
+    <Part title={DESIGNS[element.design]}>
+      <Palette label="색" value={element.color} onChange={(color) => onChange({ ...element, color })} />
+      {hasLine(element.design) && <Range label={shape && !element.lineMm ? "선 굵기: 색으로 채움" : `선 굵기 ${element.lineMm}mm`} min={shape ? 0 : 0.2} max={6} step={0.2} value={element.lineMm} onChange={(lineMm) => onChange({ ...element, lineMm })} />}
+    </Part>
+  );
+}
+
+function PhotoSettings({ element, asset, fill, paper, onChange, onSwap, onCrop }: {
   element: ImageElement;
   asset?: AssetInfo;
   fill: { label: string; apply: () => void }[];
+  /** The colour under it, so that a frame stands out. */
+  paper: string;
   onChange: (element: PageElement) => void;
   onSwap?: () => void;
   onCrop: () => void;
 }) {
   const view = asset && viewFromCrop(asset, element, element.crop);
   const setView = (patch: Partial<CropView>) => asset && view && onChange({ ...element, crop: cropFromView(asset, element, { ...view, ...patch }) });
-  const { borderMm = 0, radiusMm = 0, borderColor = "#ffffff" } = element;
+  const { borderMm = 0, footMm = 0, radiusMm = 0, borderColor = "#ffffff" } = element;
   return (
     <>
       <Part title="사진">
@@ -85,8 +103,10 @@ function PhotoSettings({ element, asset, fill, onChange, onSwap, onCrop }: {
         <Row>{fill.map(({ label, apply }) => <Act key={label} onClick={apply}>{label}</Act>)}</Row>
       </Part>
       <Part title="테두리">
+        <Row>{FRAMES.map(([name, edge]) => <Act key={name} onClick={() => onChange({ ...element, ...edge(Math.min(element.w, element.h), paper) })}>{name}</Act>)}</Row>
         <Range label={`두께 ${borderMm}mm`} min={0} max={15} step={0.5} value={borderMm} onChange={(next) => onChange({ ...element, borderMm: next })} />
-        {borderMm > 0 && <Colour label="테두리 색" value={borderColor} onChange={(next) => onChange({ ...element, borderColor: next })} />}
+        <Range label={`아래 여백 ${footMm}mm`} min={0} max={30} step={0.5} value={footMm} onChange={(next) => onChange({ ...element, footMm: next })} />
+        {(borderMm > 0 || footMm > 0) && <Palette label="테두리 색" value={borderColor} onChange={(next) => onChange({ ...element, borderColor: next })} />}
         <Range label={`모서리 둥글게 ${radiusMm}mm`} min={0} max={50} step={1} value={radiusMm} onChange={(next) => onChange({ ...element, radiusMm: next })} />
       </Part>
     </>
@@ -100,12 +120,13 @@ const ALIGN: [Edge, string, ReactNode][] = [
 const LAYERS: [Layer, string][] = [["front", "맨 앞으로"], ["forward", "한 칸 앞으로"], ["backward", "한 칸 뒤로"], ["back", "맨 뒤로"]];
 
 /** Settings of what is selected: those of its kind first, then what everything has. */
-export function ElementPanel({ elements, asset, fill, onChange, onTyping, onFrame, onSwap, onCrop, onAlign, onLayer, onCopy, onGroup, onLock, onRemove }: {
+export function ElementPanel({ elements, asset, fill, paper, onChange, onTyping, onFrame, onSwap, onCrop, onAlign, onLayer, onCopy, onGroup, onLock, onRemove }: {
   elements: PageElement[];
   /** Of the photo, when it is a single one. */
   asset?: AssetInfo;
   /** Ways to fill one page or both with a photo. */
   fill: { label: string; apply: () => void }[];
+  paper: string;
   onChange: (elements: PageElement[]) => void;
   /** Words are being typed here, or no more. */
   onTyping: (typing: boolean) => void;
@@ -135,10 +156,11 @@ export function ElementPanel({ elements, asset, fill, onChange, onTyping, onFram
     <section aria-label="선택한 항목" className="space-y-4">
       {elements.length > 1 && <p className="font-bold">{elements.length}개를 골랐어요</p>}
       {element?.type === "text" && <TextSettings element={element} onChange={change} onTyping={onTyping} />}
-      {element?.type === "image" && <PhotoSettings element={element} asset={asset} fill={fill} onChange={change} onSwap={onSwap} onCrop={onCrop} />}
+      {element?.type === "image" && <PhotoSettings element={element} asset={asset} fill={fill} paper={paper} onChange={change} onSwap={onSwap} onCrop={onCrop} />}
+      {element?.type === "shape" && <ShapeSettings element={element} onChange={change} />}
       {element?.type === "stroke" && (
         <Part title="손글씨">
-          <Colour label="색" value={element.color} onChange={(color) => change({ ...element, color })} />
+          <Palette label="색" value={element.color} onChange={(color) => change({ ...element, color })} />
           <Range label={`굵기 ${Math.round(element.widthMm * 10) / 10}mm`} min={0.3} max={5} step={0.1} value={element.widthMm} onChange={(widthMm) => change({ ...element, widthMm })} />
         </Part>
       )}

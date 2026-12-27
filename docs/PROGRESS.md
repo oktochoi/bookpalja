@@ -6,7 +6,7 @@
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
 - 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 여덟 번째(20261227235000)·아홉 번째(20261228000000) migration을 새 코드와 함께 적용 → 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 열 번째(20261228030000)도 새 코드와 함께 적용. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 4단계(소재)·5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 다음: 열한 번째 migration(20261228060000, 소재) 적용. 열 번째까지는 실제 DB에 적용됨. 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -218,4 +218,15 @@
 - 실제 변경 파일: supabase/repair/restore_editing.sql(신규), supabase/rollback/(실수로 실행하면 멈추게 함), tests/db/(restore-editing 신규, local-db, edit-together), docs/ADMIN.md.
 - 확인된 결과(로컬 Postgres): 되돌린 DB에 복구 SQL을 실행하면 책 내용이 그대로 남고 저장이 다시 되며, 함수·권한·정책이 처음부터 적용한 DB와 같다. 다시 실행하면 아무것도 바꾸지 않고 멈춘다.
 - 실행한 명령과 결과: lint, typecheck 통과. `npm test` 190개 통과. 앱 코드는 바뀌지 않아 e2e는 실행하지 않음.
-- 미해결: 실제 Supabase에는 사용자가 복구 SQL을 실행해야 한다.
+- 이후: 사용자가 복구 SQL을 실행했고 저장이 다시 된다고 확인함. 함수 네 개가 실제 DB에 있는 것을 읽기로 확인.
+
+### 2026-12-28 | 편집기 개편 4단계: 소재, 그리고 영역 잡고 옮기기
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 4단계와, 사용자가 요청한 "드래그로 영역 지정한 것과 그린 것도 이동".
+- 실제 변경 파일: supabase/migrations/20261228060000_materials.sql(신규)과 rollback, lib/print/(materials·paper 신규, page-schema, book-ops, render-pdf), features/editor/(background·material-picker·paper-settings·palette 신규, book-canvas, book-editor, arrange, element-panel, element-view, editor-tools, element-ops, use-shared-book), app/books/[bookId]/edit/, tests/, e2e/materials.spec.ts(신규), docs/.
+- 동작: 고른 영역 안의 빈 곳을 잡아도 손글씨까지 함께 움직인다. 가는 선은 근처를 눌러도 잡힌다. 여러 개를 함께 돌릴 수 있다. 스티커, 테이프, 도형, 선, 날짜 도장, 배경, 폴라로이드 틀, 색상표, 사인펜·붓펜·형광펜.
+- 확인된 결과(Chrome, 로컬 Postgres와 모의 서버): 도안 31종과 폴라로이드 사진의 화면·PDF 위치 차이 최대 0.28mm, 친구 화면에 바로 보임, 새 SQL이 없는 DB에서도 '꾸미기'만 빠지고 저장은 됨.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 236개 통과. e2e 14개 파일을 나눠 실행해 모두 통과.
+- 실기기/실물 검사: 없음. 실제 Supabase에는 새 SQL 적용 전.
+- 미해결: 배경의 가는 무늬와 투명 테이프의 실물 인쇄, 휴대폰·태블릿 확인.
+- 다음: 5단계 펜과 실기기.
+- 관련 결정 문서: DECISIONS.md ADR-022.
