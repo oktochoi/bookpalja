@@ -355,3 +355,16 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 302개 통과. e2e는 관련된 emails, accounts, friends, deploy, sharing 17개 통과(편집기 쪽은 바꾸지 않아 다시 돌리지 않음).
 - 하지 않은 것: 실제 Supabase에 양식 적용, 실제 발송, Gmail·네이버·Outlook·iPhone 메일에서의 모양.
 - 첫 Vercel 빌드는 환경 변수가 없어 멈췄다(의도한 검사). 사용자가 값을 넣고 다시 배포한다.
+
+### 2026-12-28 | 필요 없는 문구 지우기
+- 목표: 당연하거나 꾸미기만 하는 문구를 없앤다(사용자 요청). 기준은 BRAND.md "문구".
+- 실제 변경 파일: app/, features/, components/의 문구, e2e의 같은 문구.
+- 동작: 책 보기의 실시간 안내는 연결이 끊겼을 때만 "다시 연결하는 중…"으로 나온다. 로그인·가입의 부제, 빈 화면의 권유, 예시 책 설명, 저장·복사 알림의 덧붙인 말 등을 지웠다. 공개 범위, 동의, 삭제 경고, 오류 안내는 그대로다.
+
+### 2026-12-28 | 메일 말투와 이용 통계
+- 메일 세 종류의 문구를 '~해 주세요/~합니다'로 줄였다. Supabase에 다시 붙여 넣어야 적용된다.
+- Vercel Analytics 2.0.1과 Speed Insights 2.1.1을 공개 배포에서만 켰다(ADR-030). 주소의 토큰과 번호는 지우고 보낸다.
+- 실제 변경 파일: scripts/emails.ts, supabase/templates/, components/measure.tsx, lib/measure.ts, proxy.ts, app/(layout, privacy), lib/(licenses, site), tests/measure.test.ts, package.json.
+- 확인된 결과(프로덕션 빌드, Chrome, Vercel의 실제 스크립트, 전송은 가로챔): 첫 화면·이용 안내·로그인·초대·선물에서 전송되고, 주소의 토큰과 `?` 뒤는 한 번도 포함되지 않음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 304개 통과. 문구를 지운 뒤 e2e 전체 87개 통과, 메일 문구와 통계를 넣은 뒤 emails, deploy, footer 8개 다시 통과.
+- 하지 않은 것: 실제 Vercel에서 수집 확인(대시보드에서 켜고 배포한 뒤 가능).

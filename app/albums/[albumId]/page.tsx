@@ -113,7 +113,7 @@ async function Album({ params, searchParams }: Props) {
             {books.data?.map((book) => <li key={book.id}><BookCard book={book} /></li>)}
           </ul>
         ) : (
-          <Notice title="아직 만든 책이 없어요." action={<Button asChild size="lg"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
+          <Notice title="아직 만든 책이 없어요." action={<Button asChild size="lg"><Link href={bookHref}>첫 책 만들기</Link></Button>} />
         )
       ) : memories.length ? (
         <section aria-label="추억" className="pt-6">
@@ -134,7 +134,7 @@ async function Album({ params, searchParams }: Props) {
           </div>
         </section>
       ) : (
-        <Notice title="아직 첫 장면이 없어요." action={<Button asChild size="lg"><Link href={addHref}>첫 사진 추가하기</Link></Button>}>사진 한 장과 짧은 글부터 남겨 보세요.</Notice>
+        <Notice title="아직 기록이 없어요." action={<Button asChild size="lg"><Link href={addHref}>첫 사진 추가하기</Link></Button>} />
       )}
     </>
   );

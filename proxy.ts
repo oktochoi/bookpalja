@@ -1,7 +1,9 @@
+import { isMeasurePath } from "@/lib/measure";
 import { updateSession } from "@/lib/supabase/proxy";
-import { type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  if (isMeasurePath(request.nextUrl.pathname)) return NextResponse.next();
   return await updateSession(request);
 }
 

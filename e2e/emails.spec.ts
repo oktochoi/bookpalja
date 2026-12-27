@@ -25,7 +25,7 @@ test("signing up is finished from the email, in any browser, and once", async ({
   await page.getByLabel("비밀번호").fill(PASSWORD);
   await page.getByRole("button", { name: "가입하고 시작하기" }).click();
   await expect(page.getByText("메일함을 확인해 주세요.")).toBeVisible();
-  const link = await read(page, email, "이메일 확인하기");
+  const link = await read(page, email, "이메일 인증하기");
 
   const other = await someoneElse(browser); // signed up inside KakaoTalk, opened in Safari
   await other.goto(link);
@@ -43,7 +43,7 @@ test("a new password is set from the email in another browser", async ({ page, b
   await other.getByLabel("이메일").fill(email);
   await other.getByRole("button", { name: "재설정 메일 받기" }).click();
   await expect(other.getByText("메일함을 확인해 주세요.")).toBeVisible();
-  const link = await read(other, email, "비밀번호 새로 정하기");
+  const link = await read(other, email, "비밀번호 재설정");
   await other.context().clearCookies();
   await other.goto(link);
   await other.getByLabel("새 비밀번호").fill("another-horse-2");
@@ -60,7 +60,7 @@ test("someone who joined with a name keeps everything through the email", async 
   await friend.getByLabel("이메일").fill(email);
   await friend.getByRole("button", { name: /메일/ }).click();
   await expect(friend.getByText("메일함을 확인해 주세요.")).toBeVisible();
-  const link = await read(friend, email, "이메일 확인하기");
+  const link = await read(friend, email, "이메일 인증하기");
   await friend.context().clearCookies();
   await friend.goto(link);
   await friend.getByLabel("새 비밀번호").fill(PASSWORD);

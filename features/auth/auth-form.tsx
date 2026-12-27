@@ -25,11 +25,11 @@ export function AuthForm({ kind, next }: { kind: keyof typeof FORMS; next?: stri
       <div role="status" className="border-t-2 border-foreground pt-5 leading-relaxed">
         <p className="text-lg font-bold">메일함을 확인해 주세요.</p>
         <p className="mt-2 break-words [word-break:keep-all]">
-          <strong className="[word-break:break-all]">{state.sentTo}</strong>로 {kind === "signup" || kind === "keep" ? "확인" : "비밀번호 재설정"} 링크를 보냈어요. 지금 쓰는 이 브라우저에서 열어 주세요.
+          <strong className="[word-break:break-all]">{state.sentTo}</strong>로 {kind === "signup" || kind === "keep" ? "확인" : "비밀번호 재설정"} 링크를 보냈어요.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {kind === "keep" ? "링크를 누르고 비밀번호를 정하면 끝나요." : kind === "signup" ? "이미 가입한 주소라면 메일이 오지 않아요. 바로 로그인해 주세요." : "가입하지 않은 주소라면 메일이 오지 않아요."}
-        </p>
+        {kind !== "keep" && <p className="mt-2 text-sm text-muted-foreground">
+          {kind === "signup" ? "이미 가입한 주소라면 메일이 오지 않아요. 바로 로그인해 주세요." : "가입하지 않은 주소라면 메일이 오지 않아요."}
+        </p>}
         {kind !== "keep" && <Link href={`/login${query}`} className="mt-4 inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">로그인으로</Link>}
       </div>
     );
@@ -39,7 +39,7 @@ export function AuthForm({ kind, next }: { kind: keyof typeof FORMS; next?: stri
     <form action={run} className="space-y-5" noValidate>
       {next && <input type="hidden" name="next" value={next} />}
       {kind === "signup" && (
-        <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범에서 친구들에게 보이는 이름이에요." defaultValue={state.values?.name} error={state.fields?.name} />
+        <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="친구들에게 보여요." defaultValue={state.values?.name} error={state.fields?.name} />
       )}
       {kind !== "update" && (
         <TextField label="이메일" name="email" type="email" autoComplete="email" defaultValue={state.values?.email} error={state.fields?.email} />

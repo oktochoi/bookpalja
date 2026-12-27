@@ -33,7 +33,7 @@ ${picture ? row(`<img src="{{ .SiteURL }}/email/book.jpg" width="456" alt="" sty
 ${row(title, 32, `font-size:26px;line-height:1.4;font-weight:bold;color:${INK}`)}
 ${row(text, 12, `font-size:16px;line-height:1.7;color:${INK}`)}
 ${row(`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${BLUE}" style="border-radius:28px"><a href="${link}" style="display:inline-block;padding:16px 32px;font-family:${FONT};font-size:16px;line-height:24px;font-weight:bold;color:#FFFFFF;text-decoration:none">${button}</a></td></tr></table>`, 28)}
-${row(`이 단추는 한 시간 동안, 한 번만 쓸 수 있어요. 눌러지지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.<br><a href="${link}" style="color:${MUTED};word-break:break-all">${link}</a>`, 28, `font-size:13px;line-height:1.7;color:${MUTED}`)}
+${row(`링크는 1시간 동안 한 번만 사용할 수 있습니다. 버튼이 열리지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.<br><a href="${link}" style="color:${MUTED};word-break:break-all">${link}</a>`, 28, `font-size:13px;line-height:1.7;color:${MUTED}`)}
 ${row(`<div style="border-top:1px solid ${LINE};padding-top:20px">${ignore}</div>`, 28, `font-size:13px;line-height:1.7;color:${MUTED}`)}
 </table>
 </td></tr></table>
@@ -44,16 +44,16 @@ ${row(`<div style="border-top:1px solid ${LINE};padding-top:20px">${ignore}</div
 
 const EMAILS: Record<string, Email> = {
   "confirm-signup": {
-    title: "반가워요! 이제 하나만 남았어요.", text: "아래 단추를 누르면 가입이 끝나고, 사진을 모을 책장이 열려요.",
-    button: "이메일 확인하기", type: "email", next: "{{ .RedirectTo }}", ignore: "모아에 가입한 적이 없다면 이 메일을 지워 주세요. 아무 일도 일어나지 않아요.", picture: true,
+    title: "이메일 인증", text: "버튼을 눌러 모아 가입을 완료해 주세요.",
+    button: "이메일 인증하기", type: "email", next: "{{ .RedirectTo }}", ignore: "본인이 요청하지 않았다면 이 메일을 무시해 주세요.", picture: true,
   },
   "change-email": {
-    title: "이 이메일로 계정을 만들까요?", text: "아래 단추를 누르고 비밀번호를 정하면 돼요. 그동안 남긴 사진과 글은 그대로 이어져요.",
-    button: "이메일 확인하기", type: "email_change", next: "/auth/update-password", ignore: "모아에서 이 이메일을 적은 적이 없다면 이 메일을 지워 주세요. 아무 일도 일어나지 않아요.", picture: true,
+    title: "계정 만들기", text: "버튼을 눌러 이메일을 인증하고 비밀번호를 설정해 주세요. 기존 사진과 글은 유지됩니다.",
+    button: "이메일 인증하기", type: "email_change", next: "/auth/update-password", ignore: "본인이 요청하지 않았다면 이 메일을 무시해 주세요.", picture: true,
   },
   "reset-password": {
-    title: "비밀번호를 새로 정해 주세요.", text: "아래 단추를 누르면 새 비밀번호를 정할 수 있어요.",
-    button: "비밀번호 새로 정하기", type: "recovery", next: "/auth/update-password", ignore: "요청한 적이 없다면 이 메일을 지워 주세요. 비밀번호는 그대로예요.",
+    title: "비밀번호 재설정", text: "버튼을 눌러 새 비밀번호를 설정해 주세요.",
+    button: "비밀번호 재설정", type: "recovery", next: "/auth/update-password", ignore: "본인이 요청하지 않았다면 이 메일을 무시해 주세요. 비밀번호는 변경되지 않습니다.",
   },
 };
 

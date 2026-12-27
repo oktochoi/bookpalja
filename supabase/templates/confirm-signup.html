@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <meta name="color-scheme" content="light only">
-<title>반가워요! 이제 하나만 남았어요.</title>
+<title>이메일 인증</title>
 </head>
 <body style="margin:0;padding:0;background:#FAF7F0;word-break:keep-all">
-<div style="display:none;max-height:0;overflow:hidden">아래 단추를 누르면 가입이 끝나고, 사진을 모을 책장이 열려요.</div>
+<div style="display:none;max-height:0;overflow:hidden">버튼을 눌러 모아 가입을 완료해 주세요.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FAF7F0"><tr><td align="center" style="padding:40px 0 48px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
 <tr><td style="padding:0px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;"><img src="{{ .SiteURL }}/email/logo.png" width="63" height="32" alt="모아" style="display:block;border:0;font-size:24px;font-weight:bold;color:#3B51CE"></td></tr>
 <tr><td style="padding:32px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;"><img src="{{ .SiteURL }}/email/book.jpg" width="456" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:4px"></td></tr>
-<tr><td style="padding:32px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:26px;line-height:1.4;font-weight:bold;color:#27252D">반가워요! 이제 하나만 남았어요.</td></tr>
-<tr><td style="padding:12px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:16px;line-height:1.7;color:#27252D">아래 단추를 누르면 가입이 끝나고, 사진을 모을 책장이 열려요.</td></tr>
-<tr><td style="padding:28px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#3B51CE" style="border-radius:28px"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}" style="display:inline-block;padding:16px 32px;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:16px;line-height:24px;font-weight:bold;color:#FFFFFF;text-decoration:none">이메일 확인하기</a></td></tr></table></td></tr>
-<tr><td style="padding:28px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:13px;line-height:1.7;color:#6D6870">이 단추는 한 시간 동안, 한 번만 쓸 수 있어요. 눌러지지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.<br><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}" style="color:#6D6870;word-break:break-all">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}</a></td></tr>
-<tr><td style="padding:28px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:13px;line-height:1.7;color:#6D6870"><div style="border-top:1px solid #E6E0D4;padding-top:20px">모아에 가입한 적이 없다면 이 메일을 지워 주세요. 아무 일도 일어나지 않아요.</div></td></tr>
+<tr><td style="padding:32px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:26px;line-height:1.4;font-weight:bold;color:#27252D">이메일 인증</td></tr>
+<tr><td style="padding:12px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:16px;line-height:1.7;color:#27252D">버튼을 눌러 모아 가입을 완료해 주세요.</td></tr>
+<tr><td style="padding:28px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#3B51CE" style="border-radius:28px"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}" style="display:inline-block;padding:16px 32px;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:16px;line-height:24px;font-weight:bold;color:#FFFFFF;text-decoration:none">이메일 인증하기</a></td></tr></table></td></tr>
+<tr><td style="padding:28px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:13px;line-height:1.7;color:#6D6870">링크는 1시간 동안 한 번만 사용할 수 있습니다. 버튼이 열리지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.<br><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}" style="color:#6D6870;word-break:break-all">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}</a></td></tr>
+<tr><td style="padding:28px 32px 0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:13px;line-height:1.7;color:#6D6870"><div style="border-top:1px solid #E6E0D4;padding-top:20px">본인이 요청하지 않았다면 이 메일을 무시해 주세요.</div></td></tr>
 </table>
 </td></tr></table>
 </body>

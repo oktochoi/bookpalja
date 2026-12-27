@@ -10,7 +10,7 @@ test("what happened is said over the page, which keeps its place", async ({ page
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
   await page.getByRole("button", { name: "링크 복사" }).click();
-  await expect(toast).toHaveText("링크를 복사했어요. 친구에게 보내 주세요.");
+  await expect(toast).toHaveText("링크를 복사했어요.");
   await expect(toast).toHaveCount(0, { timeout: 8000 });
 
   await makeBook(page, album, "우리의 겨울");

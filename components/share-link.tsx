@@ -12,7 +12,7 @@ export function ShareLink({ link, label, title, text }: { link: string; label: s
     try {
       await navigator.clipboard.writeText(link);
       setNote(undefined);
-      toast("링크를 복사했어요. 친구에게 보내 주세요.");
+      toast("링크를 복사했어요.");
     } catch {
       // Not available on plain-http addresses and in some in-app browsers.
       fieldRef.current?.select();

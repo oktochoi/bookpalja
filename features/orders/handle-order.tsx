@@ -19,7 +19,7 @@ export function HandleOrder({ id, status, price, tracking, message }: Props) {
     start(async () => {
       const result: HandleState = await handleOrder(id, status, {}, form).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }));
       setState(result);
-      if (result.saved) toast("저장했어요. 주문한 사람의 화면에도 보여요.");
+      if (result.saved) toast("저장했어요.");
     });
   }
   return (

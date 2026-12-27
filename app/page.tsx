@@ -38,9 +38,9 @@ const Loose = ({ src, sizes, className }: { src: StaticImageData; sizes: string;
 );
 
 const BOOKS: Example[] = [
-  { name: "여행", title: "바다까지 세 시간", text: "가는 길부터 해가 질 때까지, 하루의 여행을 담았어요.", cover: travelCover, open: travelOpen, alt: "펼친 여행 포토북. 차창 밖을 보는 사진과, 노을 앞에 나란히 선 친구들 사진" },
-  { name: "모임", title: "산악부 스물한 번째 가을", text: "사진 한 장을 두 쪽에 가득 채웠어요.", cover: clubCover, open: clubOpen, alt: "펼친 모임 포토북. 산 정상에 둘러앉아 노을을 보는 사람들 사진이 두 쪽에 가득 차 있다" },
-  { name: "둘이서", title: "둘의 토요일", text: "둘이 보낸 하루를 사진 두 장으로 나란히 놓았어요.", cover: twoCover, open: twoOpen, alt: "펼친 둘이서 포토북. 카페의 커피 사진과, 불꽃놀이를 든 손 사진" },
+  { name: "여행", title: "바다까지 세 시간", cover: travelCover, open: travelOpen, alt: "펼친 여행 포토북. 차창 밖을 보는 사진과, 노을 앞에 나란히 선 친구들 사진" },
+  { name: "모임", title: "산악부 스물한 번째 가을", cover: clubCover, open: clubOpen, alt: "펼친 모임 포토북. 산 정상에 둘러앉아 노을을 보는 사람들 사진이 두 쪽에 가득 차 있다" },
+  { name: "둘이서", title: "둘의 토요일", cover: twoCover, open: twoOpen, alt: "펼친 둘이서 포토북. 카페의 커피 사진과, 불꽃놀이를 든 손 사진" },
 ];
 /** Where friends are on the page being made, in percent of the opening. */
 const FRIENDS = [

@@ -41,13 +41,13 @@ Supabase가 기본으로 보내는 메일은 **프로젝트 팀원의 주소로�
 
   | Supabase의 이름 | 제목 | 본문으로 붙여 넣을 파일 |
   |---|---|---|
-  | Confirm sign up | [모아] 이메일을 확인해 주세요 | `supabase/templates/confirm-signup.html` |
-  | Change email address | [모아] 이메일을 확인해 주세요 | `supabase/templates/change-email.html` |
-  | Reset password | [모아] 비밀번호를 새로 정해 주세요 | `supabase/templates/reset-password.html` |
+  | Confirm sign up | [모아] 이메일 인증 | `supabase/templates/confirm-signup.html` |
+  | Change email address | [모아] 이메일 인증 | `supabase/templates/change-email.html` |
+  | Reset password | [모아] 비밀번호 재설정 | `supabase/templates/reset-password.html` |
 
 - 기본 양식의 링크는 가입한 그 브라우저에서만 열린다. 새 양식의 링크는 다른 브라우저에서도 열리므로, 카카오톡 안에서 가입하고 메일 앱에서 눌러도 된다.
 - 그림과 링크는 공개 주소를 쓴다. 배포와 2번을 먼저 끝낸다. 내 컴퓨터나 미리보기에서 가입해도 메일의 링크는 공개 주소로 간다.
-- 문구에 적은 한 시간은 Supabase의 처음 값이다. Email OTP Expiration을 바꾸면 문구도 바꾼다. 문구와 모양은 `scripts/emails.ts`에서 고치고 `npm run emails`를 실행한 뒤 다시 붙여 넣는다.
+- 문구에 적은 1시간은 Supabase의 처음 값이다. Email OTP Expiration을 바꾸면 문구도 바꾼다. 문구와 모양은 `scripts/emails.ts`에서 고치고 `npm run emails`를 실행한 뒤 다시 붙여 넣는다.
 - 일부 회사 메일은 링크를 먼저 열어 검사해서 한 번 쓰는 링크가 만료될 수 있다. 실제로 생기면 단추를 한 번 더 누르는 확인 화면을 둔다.
 - 로그인, 가입, 비밀번호 찾기는 우리 서버가 대신 요청하므로 Supabase는 모두를 같은 주소로 센다(5분에 가입·메일 30번, 로그인 150번). 파일럿에는 충분하고, 모자라면 Supabase의 IP 전달 기능을 검토한다. 이 기능에는 서버 전용 비밀 키가 필요하다.
 
@@ -73,6 +73,11 @@ Vercel → 프로젝트 → Logs에서 오류 번호로 찾는다. `request-erro
 - 무료 요금제는 **한 시간**만 보관한다. 문제가 생기면 바로 봐야 한다.
 - 우리가 남기는 기록에는 주소, 쿠키, 글 내용을 적지 않는다. 다만 Vercel의 기록에는 방문한 주소가 남고, 초대와 선물 링크도 그 안에 있다. 프로젝트에 다른 사람을 넣을 때 주의한다.
 - 휴대폰 화면 안에서만 난 오류는 서버에 남지 않는다. 이때는 오류 번호가 보이지 않는다.
+
+### 방문 수와 속도
+Vercel 프로젝트의 **Analytics**와 **Speed Insights**에서 각각 Enable을 누르고 다시 배포한다. 공개 주소(Production)에서만 센다. 확장 프로그램이 막는 방문은 빠진다.
+- 무료 한도: Analytics는 한 달 5만 건, Speed Insights는 30일 1만 건(팀 전체). 넘으면 잠시 멈추고 요금은 나오지 않는다.
+- 토큰, 앨범 번호, `?` 뒤는 지우고 보내므로 화면이 `/albums/[id]`처럼 보인다.
 
 ## 9. 백업
 **Supabase 무료 요금제에는 자동 백업이 없고**, 유료 백업에도 사진 파일은 들어 있지 않다. 일주일 쓰지 않으면 프로젝트가 멈춘다.

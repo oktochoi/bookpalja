@@ -63,7 +63,7 @@ test("photos and words become a memory that can be changed and deleted", async (
   await page.getByRole("button", { name: "삭제" }).click();
   await page.getByRole("button", { name: "지우기" }).click();
   await expect(page).toHaveURL(album);
-  await expect(page.getByText("아직 첫 장면이 없어요.").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("아직 기록이 없어요.").filter({ visible: true })).toBeVisible();
   const after = await stored(page, email);
   expect([before, after]).toEqual([{ files: 6, assets: 2 }, { files: 0, assets: 0 }]); // no copies left behind
   await page.goto(address);

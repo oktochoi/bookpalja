@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@/assets/fonts/wanted-sans-1.0.3/WantedSansVariable.css";
+import { Measure } from "@/components/measure";
 import { ToastLayer } from "@/components/ui/toast";
 import { siteUrl } from "@/lib/deploy";
 import "./globals.css";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="antialiased">{children}<ToastLayer /></body>
+      <body className="antialiased">{children}<ToastLayer />{process.env.MEASURE === "on" && <Measure />}</body>
     </html>
   );
 }
