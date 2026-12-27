@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
+import { DAILY_LIMIT, TOO_MUCH_TODAY } from "@/lib/limits";
 import { BUCKET, type MemoryEdit, type NewMemory, memoryEditSchema, newMemorySchema, photoPaths } from "@/lib/memories";
 
 type Result = { error?: string };
@@ -20,7 +21,7 @@ export async function saveMemory(input: NewMemory): Promise<Result> {
     const saved = error.code === "23505" && (await supabase.from("memories").select("id").eq("id", id).maybeSingle()).data;
     if (!saved) {
       console.error("saveMemory", error.code, error.message);
-      return { error: FAILED };
+      return { error: error.code === DAILY_LIMIT ? TOO_MUCH_TODAY : FAILED };
     }
   }
   revalidatePath(`/albums/${albumId}`);

@@ -6,7 +6,7 @@
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
 - 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 열두 번째 migration(20261228090000, 앨범 표지)은 실제 Supabase에 적용됨(2026-12-28, 새 칸과 함수가 있는 것을 읽기 요청으로 확인). 표지 저장은 사용자가 화면에서 확인할 차례. 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 다음: DEPLOY.md 순서대로 사용자가 Vercel에 배포하고, 열세 번째 migration(20261229000000, 하루 제한)을 적용하고, 휴대폰에서 7번 목록을 확인. 열두 번째 migration(20261228090000, 앨범 표지)은 실제 Supabase에 적용됨(2026-12-28, 새 칸과 함수가 있는 것을 읽기 요청으로 확인). 표지 저장은 사용자가 화면에서 확인할 차례. 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -336,3 +336,13 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 292개 통과. e2e 82개 중 81개 통과, books 1개는 새 안내 문구가 편집기 문구와 겹쳐 실패 → 문구를 바꾼 뒤 books, sharing, orders, friends, memories, accounts 28개 다시 통과.
 - 실기기 검사: 없음. 배포 뒤 확인한다.
 - 다음: MVP_ROADMAP.md B(앨범 삭제, 저장한 기록의 사진 추가·빼기, 마감일, HEIC)와 C(배포).
+
+### 2026-12-28 | 배포 준비 (Vercel)
+- 목표: 휴대폰에서 확인할 수 있도록 Vercel에 올릴 준비를 한다. 실제 배포는 사용자가 한다.
+- 실제 변경 파일: vercel.json, lib/(deploy, limits), instrumentation.ts, next.config.ts, app/(error, global-error, not-found, layout), components/(notice-page, error-notice), features/(albums, books, memories, orders), app/api/albums/[albumId]/photos, supabase/(migrations, rollback)/20261229000000_daily_limits.sql, package.json(engines), .env.example, tests/(deploy, db/daily-limits), e2e/deploy.spec.ts, docs/DEPLOY.md(신규).
+- 동작: 서울 서버, 환경 변수가 없거나 비밀 키이면 빌드 중단, 한국어 오류·없는 페이지 화면과 오류 번호, 주소와 메시지를 뺀 오류 기록, 보안 헤더, 하루 제한.
+- 확인된 결과: VERCEL=1로 만든 프로덕션 빌드에서 변수 누락 시 중단, 오류 화면의 번호와 서버 기록의 번호가 같음, 보안 헤더, 미리보기 그림이 공개 주소를 가리킴. 책 글꼴이 PDF 함수에 포함되고 가장 큰 함수는 약 88MB(Mac, 제한 250MB).
+- 실제 Supabase 확인(읽기만): 익명 로그인이 꺼져 있고 가입에는 메일 확인이 필요하다. 기본 메일은 팀원에게만 가므로, 지금 상태로는 다른 사람이 들어올 수 없다. 해결 방법은 DEPLOY.md 5, 6번.
+- 실행한 명령과 결과: lint, typecheck, build 통과. e2e 84개 통과. `npm test` 301개 중 1개 실패 → 예전부터 가끔 실패하던 테스트(두 사람의 참여 시각이 같은 밀리초)로, 테스트를 고친 뒤 301개 통과.
+- 하지 않은 것: 실제 배포, 새 SQL의 실제 적용, 실기기, Vercel에서 PDF 만드는 시간과 메모리, 백업과 복구, CAPTCHA, 스크립트 CSP.
+- 관련 결정 문서: DECISIONS.md ADR-029.

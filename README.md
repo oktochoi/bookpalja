@@ -24,6 +24,7 @@
 - [데이터베이스](docs/DATABASE.md)
 - [인증·보안·저장](docs/SECURITY_STORAGE.md)
 - [인쇄](docs/PRINT_SPEC.md)
+- [배포](docs/DEPLOY.md)
 - [로드맵](docs/MVP_ROADMAP.md)
 - [결정 기록](docs/DECISIONS.md)
 - [진행 기록](docs/PROGRESS.md)

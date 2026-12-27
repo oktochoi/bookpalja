@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
 import { bookMemories } from "@/lib/books";
+import { DAILY_LIMIT, TOO_MUCH_TODAY } from "@/lib/limits";
 import { MAX_WAITING, ORDER_BUCKET, type OrderField, handleSchema, isStatus, orderSchema, printFile } from "@/lib/orders";
 import { type PdfProblem, albumBookPdf } from "@/lib/print/album-pdf";
 import { readBook } from "@/lib/print/book";
@@ -54,7 +55,7 @@ export async function placeOrder(bookId: string, orderId: string, form: FormData
   const { error } = await supabase.rpc("place_order", { order_id: orderId, target_book: bookId, quantity, recipient, phone, postcode, address, address_detail, request_note, print_file: fileId });
   if (error && error.code !== "23505") {
     console.error("placeOrder", error.code);
-    return { error: error.code === "54000" ? TOO_MANY : FAILED };
+    return { error: error.code === "54000" ? TOO_MANY : error.code === DAILY_LIMIT ? TOO_MUCH_TODAY : FAILED };
   }
   revalidatePath("/orders");
   revalidatePath("/admin", "layout");

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
 import { type NewBook, bookMemories, bookTitleSchema, newBookSchema, offered } from "@/lib/books";
+import { DAILY_LIMIT, TOO_MUCH_TODAY } from "@/lib/limits";
 import { newBook } from "@/lib/print/new-book";
 
 type Result = { error?: string };
@@ -22,7 +23,7 @@ export async function createBook(input: NewBook): Promise<Result> {
   // The form picks the id, so a repeat after a lost answer finds its own book.
   if (error && error.code !== "23505") {
     console.error("createBook", error.code, error.message);
-    return { error: error.code === "42501" ? "이 앨범에 함께하는 사람만 책을 만들 수 있어요." : FAILED };
+    return { error: error.code === "42501" ? "이 앨범에 함께하는 사람만 책을 만들 수 있어요." : error.code === DAILY_LIMIT ? TOO_MUCH_TODAY : FAILED };
   }
   revalidatePath(`/albums/${albumId}`);
   revalidatePath("/library");

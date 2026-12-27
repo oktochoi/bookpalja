@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { DAILY_LIMIT } from "@/lib/limits";
 import { BUCKET, PHOTO_FILES, UPLOAD_MAX_BYTES, photoPaths } from "@/lib/memories";
 import { PhotoError, processPhoto, screenSizes } from "@/lib/storage/process-photo";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ alb
   const id = randomUUID();
   const { width, height } = photo;
   const created = await supabase.from("assets").insert({ id, album_id: albumId, width, height, byte_size: photo.data.length });
+  if (created.error?.code === DAILY_LIMIT) return fail("too-many", 429);
   if (created.error) {
     console.error("photo row", created.error.code);
     return fail("not-stored", 502);

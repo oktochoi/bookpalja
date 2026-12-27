@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { type NewAlbum, albumSchema, coverSchema, todayInKorea } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
+import { DAILY_LIMIT, TOO_MUCH_TODAY } from "@/lib/limits";
 import { BUCKET, photoPaths } from "@/lib/memories";
 
 export type AlbumState = { error?: string; fields?: { title?: string; closes_on?: string; custom_category?: string } };
@@ -32,7 +33,7 @@ export async function createAlbum(album: NewAlbum): Promise<AlbumState> {
   }
   if (error) {
     console.error("createAlbum", error.code, error.message);
-    return { error: FAILED };
+    return { error: error.code === DAILY_LIMIT ? TOO_MUCH_TODAY : FAILED };
   }
   revalidatePath("/library");
   return {};

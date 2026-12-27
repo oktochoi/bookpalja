@@ -235,6 +235,8 @@ describe("editing a book together", () => {
         await tx.rollback();
       }
     });
+    // The clock here counts whole milliseconds, so both may have joined "at once".
+    await db.query("update album_members set created_at = created_at + interval '1 second' where user_id = $1", [user.friend]);
     const before = (await room("friend"))!;
     expect(before).toMatchObject({ me: user.friend, people: [{ id: user.owner, name: "owner" }, { id: user.maker }, { id: user.friend }] });
     expect(await room("stranger")).toBeNull();

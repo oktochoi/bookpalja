@@ -1,4 +1,18 @@
 import type { NextConfig } from "next";
+import { envProblem } from "./lib/deploy";
+
+// Without these the site would be built and then answer nothing.
+const problem = process.env.VERCEL ? envProblem() : null;
+if (problem) throw new Error(`${problem} See docs/DEPLOY.md.`);
+
+/** For every answer. Addresses can hold an invitation, so other sites are never told them. */
+const SECURITY = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" }, // the wireframes frame themselves
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+  { key: "Referrer-Policy", value: "same-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -15,6 +29,8 @@ const nextConfig: NextConfig = {
     { source: "/auth/sign-up-success", destination: "/login", permanent: false },
     { source: "/protected", destination: "/library", permanent: false },
   ],
+  headers: async () => [{ source: "/:path*", headers: SECURITY }],
+  poweredByHeader: false,
   experimental: { agentUpgrade: false },
 };
 

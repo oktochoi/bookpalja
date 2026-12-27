@@ -76,3 +76,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - 표지 사진은 기록이 아니므로 책이나 인쇄에 쓸 수 없다. 책에는 기록의 동의를 거친 사진만 들어간다.
 - 화면은 `album_cover_styles()`를 물어보고, 없으면 예전 4색·4분류만 보여 준다.
 - 표지를 저장하면 앞 표지에만 있던 사진과, 올렸지만 쓰지 않은 사진을 지운다. 기록이나 표지에 쓰는 사진은 Storage 정책이 거절하므로 남는다.
+
+## 하루 제한 (20261229000000)
+- assets 500, memories 500, albums 30, books 50, print_orders 20. 24시간 안에 만든 줄을 `private.limit_per_day` trigger가 세고, 넘으면 `PT429`로 거절한다(PostgREST가 HTTP 429로 답함). 지운 줄은 세지 않는다. 동시에 보낸 요청은 몇 개 더 들어갈 수 있다.
+- 주문하지 않은 인쇄 파일도 쌓일 수 있어 `orders` 저장소에 하루 30개 제한을 restrictive 정책으로 더했다.

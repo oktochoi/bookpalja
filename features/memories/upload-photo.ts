@@ -4,6 +4,7 @@ export const PHOTO_TYPES = "image/jpeg,image/png,image/webp,image/heic,image/hei
 
 const UPLOAD_ERRORS: Record<string, string> = {
   "too-large": "너무 큰 사진이에요",
+  "too-many": "오늘은 더 올릴 수 없어요. 내일 다시 시도해 주세요",
   heic: "HEIC 사진은 아직 올릴 수 없어요",
   unsupported: "JPEG, PNG, WebP만 올릴 수 있어요",
   unreadable: "열 수 없는 사진이에요",
