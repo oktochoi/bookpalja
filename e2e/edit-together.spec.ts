@@ -156,3 +156,25 @@ test("work done without a connection is kept and put together later", async ({ p
   await expect(items(page)).toHaveCount(2);
   await friend.context().close();
 });
+
+test("a change made while the book is still being looked up is saved without another one", async ({ page }) => {
+  await signUp(page, "옥토");
+  const album = await createAlbum(page, "겨울 앨범");
+  await write(page, album, [], "첫눈 온 날", "2026-12-18", () => page.getByLabel("디지털 책에 담아도 좋아요.").check());
+  let looks = 0;
+  await page.route(/\/api\/books\/[^/]+$|\/api\/books\/[^/]+\?/, async (route) => {
+    if (route.request().method() === "GET") {
+      looks++;
+      await new Promise((resolve) => setTimeout(resolve, 4000)); // a slow connection
+    }
+    await route.continue();
+  });
+  await makeBook(page, album, "우리의 겨울");
+  await expect.poll(() => looks).toBeGreaterThan(0);
+  await put(page, { words: "첫눈 온 날" });
+  await expect(page.getByRole("status").filter({ hasText: "저장 중…" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "모든 변경사항 저장됨" })).toBeVisible({ timeout: 8000 });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.reload(); // opens at the first pages again
+  await expect(items(page)).toHaveCount(1);
+});

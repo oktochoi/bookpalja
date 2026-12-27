@@ -159,10 +159,12 @@ export function useSharedBook({ bookId, session, revision, clean, book, stored, 
   const dirty = book !== stored;
   const waiting = !!bookId && dirty && !saving && !gone && problem?.book !== book;
   const sendLater = useEffectEvent(send);
+  // A look for news may be under way and ends without sending; this change goes right after it.
+  const sendWhenDue = useEffectEvent(() => { if (running.current) void running.current.then(send); else send(); });
   const [released, setReleased] = useState(0);
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(sendLater, SAVE_MS);
+    const timer = setTimeout(sendWhenDue, SAVE_MS);
     return () => clearTimeout(timer);
   }, [waiting, released]);
 
