@@ -31,6 +31,13 @@ async function save(page: Page) {
   await expect(page.getByRole("status")).toHaveText("저장됨");
 }
 const tool = (page: Page, name: string) => page.getByRole("toolbar").getByRole("button", { name, exact: true }).click();
+/** Adds a text, types in it and stops typing, so that it can be moved. */
+async function addText(page: Page, text = "그때 어떤 일이 있었나요?") {
+  await tool(page, "글");
+  await page.getByLabel("글 내용").fill(text);
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("글 내용")).toHaveCount(0);
+}
 /** Drags through points given in millimetres on the open spread. */
 async function drag(page: Page, points: [number, number][]) {
   const client = await canvas(page).evaluate((svg, all) => {
@@ -55,8 +62,7 @@ test("photos and ink crossing the fold match the PDF pages", async ({ browser })
   await addPhoto(page, await photo(2400, 1800));
   await setting(page, /^회전/).fill("6");
   await drag(page, [[222, 60], [200, 60], [150, 62]]); // centre the photo on the fold
-  await tool(page, "글");
-  await setting(page, "내용").fill("우리가 함께 걸었던 그 여름밤, 바다 냄새와 웃음소리가 아직도 선명해. AVATAR To 1997 office");
+  await addText(page, "우리가 함께 걸었던 그 여름밤, 바다 냄새와 웃음소리가 아직도 선명해. AVATAR To 1997 office");
   await tool(page, "펜");
   await drag(page, Array.from({ length: 60 }, (_, i): [number, number] => [90 + i * 2, 125 + 6 * Math.sin(i / 4)]));
   await save(page);
@@ -94,9 +100,9 @@ test("the same edits give the same coordinates on a phone, tablet and PC", async
     await page.setViewportSize({ width, height });
     await open(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await tool(page, "글"); // page 3: x 162, y 145, 120 x 30
+    await addText(page); // page 3: x 162, y 145, 120 x 10
     await drag(page, [[200, 150], [198, 120], [195, 100]]); // move by -5, -50
-    await drag(page, [[277, 125], [270, 130], [257, 135]]); // bottom-right handle by -20, +10
+    await drag(page, [[277, 105], [270, 115], [257, 135]]); // bottom-right handle by -20, +30
     await save(page);
     results.push(saved().document.spreads[1].elements[0]);
   }
@@ -112,7 +118,7 @@ test("turns pages from cover to back cover and keeps content on its page", async
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await expect(page.getByRole("main").getByText("2–3쪽")).toBeVisible();
-  await tool(page, "글");
+  await addText(page);
   await page.getByRole("button", { name: "뒤로 넘기기" }).click();
   await expect(page.getByRole("main").getByText("4–5쪽")).toBeVisible();
   await expect(items(page)).toHaveCount(0);
@@ -163,13 +169,74 @@ test("previews the bound book and the printed sheets", async ({ page }) => {
   }
 });
 
-test("a second text does not hide the first", async ({ page }) => {
+test("words are typed on the paper, changed again and thrown away", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    rmSync(DATA, { recursive: true, force: true });
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const typing = page.getByLabel("글 내용");
+    await tool(page, "글");
+    await expect(typing).toBeFocused();
+    await page.keyboard.type("Hello");
+    await page.keyboard.press("Backspace"); // takes a letter, not the whole text
+    await drag(page, [[40, 40], [40, 40]]); // press empty paper
+    await expect(typing).toHaveCount(0);
+    await expect(items(page)).toHaveText("Hell");
+
+    await drag(page, [[170, 147], [170, 147]]); // first press selects
+    await expect(typing).toHaveCount(0);
+    await drag(page, [[170, 147], [170, 147]]); // second press types
+    await expect(typing).toHaveValue("Hell");
+    await typing.fill("한 줄\n두 줄\n세 줄\n네 줄");
+    const bar = page.getByRole("group", { name: "선택한 것 고치기" });
+    await bar.getByRole("button", { name: "글자 크게" }).click();
+    await bar.getByRole("button", { name: "굵은 글자" }).click();
+    await expect(typing).toBeFocused();
+    await page.keyboard.press("Escape");
+    await save(page);
+    const [text] = saved().document.spreads[1].elements;
+    if (text.type !== "text") throw new Error("expected a text");
+    expect([text.text, text.sizePt, text.fontId]).toEqual(["한 줄\n두 줄\n세 줄\n네 줄", 13, "pretendard-bold"]);
+    expect(text.h).toBeGreaterThan(29); // grew with the words
+    await expect(page.getByText("글이 상자를 넘쳐요")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    await bar.getByRole("button", { name: "지우기" }).click();
+    await expect(items(page)).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(items(page)).toHaveCount(1);
+    await drag(page, [[170, 147], [170, 147]]);
+    await page.keyboard.press("Delete");
+    await expect(items(page)).toHaveCount(0);
+
+    await tool(page, "글"); // nothing typed: no invisible box stays
+    await page.keyboard.press("Escape");
+    await expect(items(page)).toHaveCount(0);
+  }
+});
+
+test("typed words sit where they are printed", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await tool(page, "글");
-  await tool(page, "글");
+  await page.getByLabel("글 내용").fill("띄어쓰기가 있는 긴 문장은 종이 위에서 고칠 때와 다 쓴 뒤에 줄이 같은 자리에서 바뀌어야 해요. 그래야 믿고 쓸 수 있으니까요. The same goes for English words.");
+  await page.evaluate(() => document.fonts.ready);
+  const typed = await page.getByLabel("글 내용").evaluate((field) => ({ box: field.getBoundingClientRect().toJSON(), text: field.scrollHeight }));
+  await page.keyboard.press("Escape");
+  const drawn = await items(page).locator("text").evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().toJSON()));
+  const height = typed.box.height / drawn.length;
+  expect(Math.round(typed.text / height)).toBe(drawn.length); // same number of lines
+  expect(Math.abs(drawn[0].left - typed.box.left)).toBeLessThan(1.5);
+});
+
+test("a second text does not hide the first", async ({ page }) => {
+  await open(page);
+  await addText(page);
+  await addText(page);
   await save(page);
   const [first, second] = saved().document.spreads[1].elements;
-  expect([second.x - first.x, second.y - first.y]).toEqual([6, 6]);
+  expect(second.x).toBe(first.x);
+  expect(second.y).toBeGreaterThanOrEqual(first.y + first.h);
 });
 
 test("a phone can zoom in on one half", async ({ page }) => {
@@ -198,7 +265,7 @@ test("undo, redo and the eraser work a stroke at a time", async ({ page }) => {
   await tool(page, "지우개");
   await drag(page, [[60, 60], [60, 80], [60, 94], [60, 110]]);
   await expect(items(page)).toHaveCount(1);
-  await tool(page, "글"); // lands on page 2, the side touched last
+  await addText(page); // lands on page 2, the side touched last
   await drag(page, [[50, 150], [50, 130], [50, 110], [50, 90]]);
   const moved = await items(page).last().getAttribute("transform");
   await page.getByRole("button", { name: "실행 취소" }).click(); // the whole drag, in one step
@@ -209,10 +276,10 @@ test("undo, redo and the eraser work a stroke at a time", async ({ page }) => {
 test("keyboard still moves an element after resizing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  await tool(page, "글");
+  await addText(page);
   await items(page).focus();
-  await drag(page, [[282, 175], [290, 200], [300, 215]]); // corner now outside the page
-  await drag(page, [[300, 215], [295, 200], [292, 195]]); // and can be brought back
+  await drag(page, [[282, 155], [290, 180], [300, 195]]); // corner now outside the page
+  await drag(page, [[300, 195], [295, 198], [292, 195]]); // and can be brought back
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Shift+ArrowUp");
   await save(page);
@@ -240,7 +307,7 @@ test("does not overwrite a book saved in another window", async ({ page, context
   const other = await context.newPage();
   await open(page);
   await open(other);
-  await tool(page, "글");
+  await addText(page);
   await save(page);
   await tool(other, "펜");
   await drag(other, [[170, 20], [190, 40], [210, 20]]);

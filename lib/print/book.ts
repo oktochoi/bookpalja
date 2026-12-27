@@ -102,11 +102,17 @@ export const addSheet = (book: BookDocument): BookDocument => ({
   spreads: [...book.spreads, blankSpread(), blankSpread()],
 });
 
+/** The last sheet can go while its two spreads are blank. */
+export const canRemoveSheet = (book: BookDocument) =>
+  book.pageCount - 4 >= MIN_PAGES && book.spreads.slice(-2).every((spread) => spread.elements.length === 0);
+export const removeSheet = (book: BookDocument): BookDocument => ({ ...book, pageCount: book.pageCount - 4, spreads: book.spreads.slice(0, -2) });
+
 export const spreadOfPage = (page: number, pageCount: number) => (page === pageCount ? 0 : Math.floor(page / 2));
 /** Where a page starts inside its spread. */
 export const pageOffset = (page: number) => (page % 2 === 1 ? PAGE_WIDTH_MM : 0);
 
-function bounds({ x, y, w, h, rotation }: PageElement) {
+/** The upright box around a turned element. */
+export function bounds({ x, y, w, h, rotation }: PageElement) {
   const a = (rotation * Math.PI) / 180;
   const halfW = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2;
   const halfH = (Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))) / 2;

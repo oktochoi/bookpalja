@@ -5,19 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { type BookDocument, addSheet, bookSpreads, canAddSheet, fillFrame, hasShortBleed, isOneSheet, pageOffset, spreadOfPage, textOnFold } from "@/lib/print/book";
+import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canRemoveSheet, fillFrame, hasShortBleed, isOneSheet, pageOffset, removeSheet, spreadOfPage, textOnFold } from "@/lib/print/book";
 import { roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
-import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement } from "@/lib/print/page-schema";
+import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
 import { type PageWarning, imageWarnings, textWarnings } from "@/lib/print/warnings";
 import { cn } from "@/lib/utils";
-import { type AlbumPhoto, AlbumPhotos } from "./album-photos";
+import { AlbumPicker, type AlbumPhoto, type AlbumWords } from "./album-picker";
 import { BookCanvas } from "./book-canvas";
 import { BookPreview } from "./book-preview";
-import { type AssetInfo, type Assets, KIND_LABEL, type Tool, withFrame } from "./element-ops";
+import { type AssetInfo, type Assets, KIND_LABEL, type Tool, withFrame, withText } from "./element-ops";
 import { ElementPanel } from "./element-panel";
 import { albumPhoto, albumThumb, labPhoto } from "./element-view";
 import { OpenBook, type Turn } from "./open-book";
+import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
 import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
 
@@ -46,11 +47,19 @@ const WARNING_TEXT: Record<PageWarning["code"], string> = {
 };
 
 const WIDE = "(min-width: 768px)";
-const subscribeWide = (notify: () => void) => {
-  const query = matchMedia(WIDE);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
+/** Enough room to type on the paper, and no on-screen keyboard covering it. */
+const TYPE_ON_PAPER = "(min-width: 768px) and (pointer: fine)";
+function useMedia(media: string) {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = matchMedia(media);
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => matchMedia(media).matches,
+    () => true,
+  );
+}
 
 function ToolButton({ active, icon, label, onClick }: { active?: boolean; icon: ReactNode; label: string; onClick: () => void }) {
   return (
@@ -83,7 +92,7 @@ export function BookEditor({
   saveUrl: string;
   pdfUrl: string;
   /** A real book: photos come from its album, and changes save by themselves. */
-  album?: { href: string; title: string; photos: AlbumPhoto[] };
+  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[] };
   /** Shown at the end of the settings. */
   extra?: ReactNode;
 }) {
@@ -102,11 +111,13 @@ export function BookEditor({
   const [turn, setTurn] = useState<Turn>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
-  const [picking, setPicking] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [picking, setPicking] = useState<"add" | "swap" | null>(null);
   /** The version that could not be saved; tried again after the next change. */
   const [unsaved, setUnsaved] = useState<BookDocument | null>(null);
   const [conflict, setConflict] = useState(false);
-  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => true);
+  const wide = useMedia(WIDE);
+  const typeOnPaper = useMedia(TYPE_ON_PAPER);
 
   const spreads = bookSpreads(book.pageCount);
   // Undoing "add pages" can leave the current page beyond the end.
@@ -117,6 +128,7 @@ export function BookEditor({
   // Phones start with the whole sheet and can zoom in on one half to write.
   const onlyPage = zoomed && !wide ? current : null;
   const selected = elements.find((el) => el.id === selectedId) ?? null;
+  const editing = tool === "select" && selected?.type === "text" && selected.id === editingId ? selected : null;
   const dirty = book !== saved.document;
 
   useEffect(() => {
@@ -126,17 +138,6 @@ export function BookEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const autosave = useEffectEvent(() => { if (!busy && !conflict) void save(true); });
-  const waiting = !!album && dirty && !busy && !conflict && unsaved !== book;
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(autosave, 1200);
-    return () => clearTimeout(timer);
-  }, [waiting, book]);
-  // Leaving by the browser's back button does not wait for the timer.
-  const flush = useEffectEvent(() => { if (waiting) void save(true); });
-  useEffect(() => () => flush(), []);
-
   const setElements = (update: (elements: PageElement[]) => PageElement[], key?: string) =>
     change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { ...s, elements: update(s.elements) } : s)) }), key);
   const replace = (next: PageElement, key: string) =>
@@ -144,6 +145,20 @@ export function BookEditor({
   const remove = (id: string, key?: string) => {
     setElements((all) => (all.some((el) => el.id === id) ? all.filter((el) => el.id !== id) : all), key);
     if (id === selectedId) setSelectedId(null);
+    if (id === editingId) setEditingId(null);
+  };
+  /** An empty text would be invisible, so it does not stay behind. */
+  const endEditing = () => {
+    if (editing && !editing.text.trim()) remove(editing.id);
+    setEditingId(null);
+  };
+  const select = (id: string | null) => {
+    if (id !== editingId) endEditing();
+    setSelectedId(id);
+  };
+  const startEditing = (id: string) => {
+    select(id);
+    setEditingId(id);
   };
   const nextElement = () => {
     // crypto.randomUUID is missing on plain-http LAN addresses used for device tests.
@@ -157,22 +172,24 @@ export function BookEditor({
     let { x, y } = added;
     while (elements.some((el) => el.x === x && el.y === y) && y + 6 < PAGE_HEIGHT_MM) [x, y] = [roundMm(x + 6), roundMm(y + 6)];
     const element = { ...added, x, y };
+    endEditing();
     setElements((all) => [...all, element]);
     setSelectedId(element.id);
     setTool("select");
+    return element.id;
   };
   const goToPage = (next: number) => {
     const target = spreadOfPage(next, book.pageCount);
     if (target !== index) {
       setTurn((last) => ({ id: (last?.id ?? 0) + 1, direction: target > index ? 1 : -1 }));
-      setSelectedId(null);
+      select(null);
     }
     setPage(next);
   };
   const goToSpread = (next: number) => goToPage(spreads[next][next === 0 ? 1 : 0]);
   const pickTool = (next: Tool) => {
     setTool(next);
-    if (next !== "select") setSelectedId(null);
+    if (next !== "select") select(null);
   };
 
   const warnings = book.spreads.flatMap((s, i) =>
@@ -234,22 +251,53 @@ export function BookEditor({
     });
   }
 
-  const addText = () =>
-    addAndSelect({
+  function addText(words: Partial<TextElement> = {}) {
+    const text = withText({
       type: "text",
       ...nextElement(),
       x: pageOffset(current) + 14,
       y: 145,
       w: 120,
-      h: 30,
+      h: 10,
       rotation: 0,
-      text: "그때 어떤 일이 있었나요?",
+      text: "",
       fontId: "pretendard-regular",
       sizePt: 12,
       lineHeight: 1.6,
       color: "#22241f",
       align: "left",
-    });
+    }, words);
+    // Goes under whatever is already there, as long as the page has room.
+    const boxes = elements.filter((el) => el.type !== "stroke").map(bounds).sort((a, b) => a.top - b.top);
+    let y = text.y;
+    for (const box of boxes) {
+      const beside = box.right <= text.x || box.left >= text.x + text.w;
+      if (!beside && box.top < y + text.h && box.bottom > y) y = roundMm(box.bottom + 2);
+    }
+    return addAndSelect(y + text.h <= PAGE_HEIGHT_MM - 8 ? { ...text, y } : text);
+  }
+  function swapPhoto(assetId: string, size: AssetInfo) {
+    if (selected?.type !== "image") return;
+    setAssets((all) => ({ ...all, [assetId]: size }));
+    replace({ ...selected, assetId, crop: coverCrop(size, selected) }, `swap-${selected.id}`);
+  }
+
+  const onKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    const target = event.target as HTMLElement;
+    if (event.defaultPrevented || picking || previewing || target.closest("input, textarea, select, dialog")) return;
+    if ((event.key === "Delete" || event.key === "Backspace") && selected) {
+      event.preventDefault();
+      remove(selected.id);
+    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+    }
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const save = async (quiet = false) => {
     const document = book;
@@ -274,6 +322,17 @@ export function BookEditor({
     setUnsaved(ok ? null : document);
     return ok;
   };
+
+  const autosave = useEffectEvent(() => { if (!busy && !conflict) void save(true); });
+  const waiting = !!album && dirty && !busy && !conflict && unsaved !== book;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(autosave, 1200);
+    return () => clearTimeout(timer);
+  }, [waiting, book]);
+  // Leaving by the browser's back button does not wait for the timer.
+  const flush = useEffectEvent(() => { if (waiting) void save(true); });
+  useEffect(() => () => flush(), []);
 
   /** Saves first; a second press leaves even when that failed. */
   async function leave(event: MouseEvent) {
@@ -318,6 +377,7 @@ export function BookEditor({
     <>
       <SpreadThumbnails photoUrl={album ? albumThumb : labPhoto} spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
       <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => change(addSheet)}>4쪽 추가</Button>
+      {canRemoveSheet(book) && <Button className="mt-2 h-11 w-full" variant="ghost" onClick={() => { select(null); change(removeSheet); }}>빈 4쪽 빼기</Button>}
       <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">A4 한 장을 접어 끼우면 앞뒤로 펼친 면이 두 개 늘어나요.</p>
     </>
   );
@@ -340,7 +400,7 @@ export function BookEditor({
         </fieldset>
       )}
       {tool === "eraser" && <p>지울 손글씨 위를 문지르세요. 한 획씩 지워져요.</p>}
-      {tool === "select" && !selected && <p className="break-keep text-muted-foreground">사진이나 글을 눌러 옮기고, 펜을 골라 종이 위에 바로 써 보세요.</p>}
+      {tool === "select" && !selected && <p className="break-keep text-muted-foreground">사진이나 글을 끌어서 옮겨 보세요. 글은 한 번 더 누르면 바로 고칠 수 있어요.</p>}
       {selected && (
         <ElementPanel
           key={selected.id}
@@ -363,7 +423,7 @@ export function BookEditor({
         <ul>
           {warnings.map((warning) => (
             <li key={`${warning.elementId}-${warning.code}`}>
-              <button type="button" className="min-h-11 break-keep py-2 text-left underline underline-offset-4" onClick={() => { if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); setSelectedId(warning.elementId); }}>
+              <button type="button" className="min-h-11 break-keep py-2 text-left underline underline-offset-4" onClick={() => { if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); select(warning.elementId); }}>
                 {spreadName(spreads[warning.spread])} {KIND_LABEL[warning.type]}: {WARNING_TEXT[warning.code]}{warning.detail && ` (${warning.detail})`}
               </button>
             </li>
@@ -400,17 +460,21 @@ export function BookEditor({
         <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict}>저장</Button>
       </header>
       {picking && album && (
-        <AlbumPhotos
+        <AlbumPicker
           photos={album.photos}
+          words={picking === "swap" ? null : album.words}
           used={new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))))}
-          onPick={({ id, ...size }) => { addPhoto(id, size); setPicking(false); }}
-          onClose={() => setPicking(false)}
+          onPhoto={({ id, ...size }) => { (picking === "swap" ? swapPhoto : addPhoto)(id, size); setPicking(null); }}
+          onWords={(text, memoryId, small) => { addText({ text, memoryId, ...(small && { sizePt: 9, color: "#686a63" }) }); setPicking(null); }}
+          onClose={() => setPicking(null)}
         />
       )}
       {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)} />}
       {message && (
         <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", message.tone === "error" && "font-bold text-destructive")}>{message.text}</p>
       )}
+
+      {editing && !typeOnPaper && <TextStrip key={editing.id} element={editing} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
 
       <div className="flex min-h-0 flex-1 lg:order-4">
         <nav aria-label="쪽 목록" className="hidden w-[200px] shrink-0 overflow-y-auto border-r p-4 lg:block">{thumbnails}</nav>
@@ -442,14 +506,33 @@ export function BookEditor({
                     tool={tool}
                     pen={pen}
                     selectedId={selectedId}
+                    hiddenId={typeOnPaper && editing ? editing.id : null}
                     showGuides={showGuides}
                     nextElement={nextElement}
-                    onSelect={setSelectedId}
+                    onSelect={select}
+                    onEdit={startEditing}
                     onPage={setPage}
                     onReplace={replace}
                     onAdd={(element) => setElements((all) => [...all, element])}
                     onRemove={remove}
                   />
+                  {elements.length === 0 && (
+                    <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 break-keep text-center text-xs text-muted-foreground md:text-base">
+                      <span className="rounded-full bg-white px-4 py-2">빈 종이예요. 사진이나 글을 넣어 보세요.</span>
+                    </p>
+                  )}
+                  {typeOnPaper && editing && <PaperTextEditor key={editing.id} element={editing} onlyPage={onlyPage} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
+                  {tool === "select" && selected && (
+                    <SelectionBar
+                      element={selected}
+                      onlyPage={onlyPage}
+                      editing={!!editing}
+                      onEdit={() => (editing ? endEditing() : startEditing(selected.id))}
+                      onStyle={(patch) => selected.type === "text" && replace(withText(selected, patch), `style-${selected.id}`)}
+                      onSwap={album && (() => setPicking("swap"))}
+                      onRemove={() => remove(selected.id)}
+                    />
+                  )}
                 </OpenBook>
               </div>
             </div>
@@ -475,13 +558,13 @@ export function BookEditor({
 
       <div role="toolbar" aria-label="편집 도구" className="flex shrink-0 gap-1 border-t bg-background p-1 [padding-bottom:max(4px,env(safe-area-inset-bottom))] lg:order-2 lg:justify-center lg:border-b lg:border-t-0">
         <ToolButton icon={<MousePointer2 />} label="선택" active={tool === "select"} onClick={() => pickTool("select")} />
-        {album ? <ToolButton icon={<ImagePlus />} label="사진" onClick={() => setPicking(true)} /> : (
+        {album ? <ToolButton icon={<ImagePlus />} label="사진" onClick={() => setPicking("add")} /> : (
           <label className={cn(toolClass(), "focus-within:outline focus-within:outline-2 focus-within:outline-primary")}>
             <ImagePlus />사진
             <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={!!busy} />
           </label>
         )}
-        <ToolButton icon={<Type />} label="글" onClick={addText} />
+        <ToolButton icon={<Type />} label="글" onClick={() => setEditingId(addText())} />
         <ToolButton icon={<PenLine />} label="펜" active={tool === "pen"} onClick={() => pickTool("pen")} />
         <ToolButton icon={<Eraser />} label="지우개" active={tool === "eraser"} onClick={() => pickTool("eraser")} />
       </div>

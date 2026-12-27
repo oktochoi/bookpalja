@@ -14,11 +14,12 @@ import {
 import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame } from "./element-ops";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
-type Drag = { pointerId: number; key: string; start: Point; original: PageElement; corner?: Corner };
+type Drag = { pointerId: number; key: string; start: Point; original: PageElement; corner?: Corner; pressed: { x: number; y: number } | null };
 
 const FOLD_SHADE_MM = 12;
 /** Same reach under the finger on every screen size. */
 const ERASER_PX = 6;
+const STILL_PX = 4;
 const CORNERS: Corner[] = [
   { sx: -1, sy: -1 },
   { sx: 1, sy: -1 },
@@ -43,9 +44,11 @@ export function BookCanvas({
   tool,
   pen,
   selectedId,
+  hiddenId,
   showGuides,
   nextElement,
   onSelect,
+  onEdit,
   onPage,
   onReplace,
   onAdd,
@@ -61,9 +64,13 @@ export function BookCanvas({
   tool: Tool;
   pen: Pen;
   selectedId: string | null;
+  /** Being typed on the paper itself, so not drawn here. */
+  hiddenId: string | null;
   showGuides: boolean;
   nextElement: () => { id: string; zIndex: number };
   onSelect: (id: string | null) => void;
+  /** A text was pressed again, or Enter was used on it. */
+  onEdit: (id: string) => void;
   onPage: (page: number) => void;
   onReplace: (element: PageElement, key: string) => void;
   onAdd: (element: PageElement) => void;
@@ -93,7 +100,8 @@ export function BookCanvas({
     event.stopPropagation();
     capture(event);
     const point = toMm(event);
-    dragRef.current = { pointerId: event.pointerId, key: `drag-${++actionRef.current}`, start: point, original: element, corner };
+    // Handles count too: on a phone they cover most of a small text.
+    dragRef.current = { pointerId: event.pointerId, key: `drag-${++actionRef.current}`, start: point, original: element, corner, pressed: element.type === "text" && element.id === selectedId ? { x: event.clientX, y: event.clientY } : null };
     onSelect(element.id);
     pickPage(point);
   }
@@ -150,6 +158,9 @@ export function BookCanvas({
     if (eraseRef.current?.pointerId === event.pointerId) return erase(event);
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
+    // A finger never stays perfectly still; small wobbles are not a move.
+    if (drag.pressed && Math.hypot(event.clientX - drag.pressed.x, event.clientY - drag.pressed.y) < STILL_PX) return;
+    drag.pressed = null;
     const point = toMm(event);
     const dx = point.x - drag.start.x;
     const dy = point.y - drag.start.y;
@@ -161,7 +172,11 @@ export function BookCanvas({
   }
 
   function onPointerEnd(event: PointerEvent) {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+    const drag = dragRef.current;
+    if (drag?.pointerId === event.pointerId) {
+      dragRef.current = null;
+      if (drag.pressed && event.type === "pointerup") onEdit(drag.original.id);
+    }
     if (eraseRef.current?.pointerId === event.pointerId) eraseRef.current = null;
     const ink = inkRef.current;
     if (ink?.pointerId !== event.pointerId) return;
@@ -180,6 +195,9 @@ export function BookCanvas({
         { ...element, x: roundMm(element.x + move[0] * step), y: roundMm(element.y + move[1] * step) },
         `keys-${element.id}`,
       );
+    } else if (event.key === "Enter" && element.type === "text") {
+      event.preventDefault();
+      onEdit(element.id);
     } else if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       onRemove(element.id);
@@ -224,13 +242,13 @@ export function BookCanvas({
             aria-label={`${KIND_LABEL[element.type]} ${element.type === "text" ? element.text.slice(0, 20) : ""}`.trim()}
             aria-pressed={element.id === selectedId}
             transform={elementTransform(element)}
-            style={{ touchAction: "none", outline: "none", cursor: drawing ? "crosshair" : "move" }}
+            style={{ touchAction: "none", outline: "none", cursor: drawing ? "crosshair" : element.type === "text" && element.id === selectedId ? "text" : "move" }}
             onPointerDown={(event) => startDrag(event, element)}
             onFocus={() => !drawing && onSelect(element.id)}
             onKeyDown={(event) => onElementKey(event, element)}
           >
             <rect width={element.w} height={element.h} fill="none" pointerEvents={element.type === "stroke" ? "none" : "all"} />
-            <ElementView element={element} photoUrl={photoUrl} />
+            {element.id !== hiddenId && <ElementView element={element} photoUrl={photoUrl} />}
           </g>
         ))}
         {draft && (

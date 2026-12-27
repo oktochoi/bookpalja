@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
 import type { PageElement, TextElement } from "@/lib/print/page-schema";
-import type { AssetInfo } from "./element-ops";
+import { type AssetInfo, withText } from "./element-ops";
 
 function Range(props: {
   label: string;
@@ -43,7 +43,7 @@ export function ElementPanel({
   onLayer: (direction: 1 | -1) => void;
 }) {
   const setText = (patch: Partial<TextElement>) =>
-    element.type === "text" && onChange({ ...element, ...patch });
+    element.type === "text" && onChange(withText(element, patch));
   const view = element.type === "image" && asset ? viewFromCrop(asset, element, element.crop) : null;
   const setView = (patch: Partial<CropView>) =>
     element.type === "image" && asset && view &&

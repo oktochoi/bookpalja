@@ -89,7 +89,7 @@ async function Album({ params, searchParams }: Props) {
             <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5">{books.data.map((book) => <li key={book.id}><BookCard book={book} /></li>)}</ul>
           ) : (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-card p-6">
-              <p className="break-keep leading-relaxed">모은 사진과 글을 A5 책으로 묶어 보세요.<br /><span className="text-sm text-muted-foreground">초안을 자동으로 만들고, 사진 위치와 손글씨로 꾸밀 수 있어요.</span></p>
+              <p className="break-keep leading-relaxed">모은 사진과 글을 A5 책으로 묶어 보세요.<br /><span className="text-sm text-muted-foreground">빈 책에 원하는 사진과 글, 손글씨를 자유롭게 놓을 수 있어요.</span></p>
               <Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>책 만들기</Link></Button>
             </div>
           )}

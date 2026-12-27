@@ -8,8 +8,9 @@ import { BookEditor } from "@/features/editor/book-editor";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
 import { bookMemories, usableIn } from "@/lib/books";
+import { formatDay } from "@/lib/memories";
 import { bookSchema } from "@/lib/print/book";
-import { withoutLost } from "@/lib/print/draft-book";
+import { withoutLost } from "@/lib/print/new-book";
 
 export const metadata: Metadata = { title: "책 만들기", robots: { index: false } };
 type Params = Promise<{ bookId: string }>;
@@ -29,6 +30,7 @@ async function Editor({ params }: { params: Params }) {
     return <Notice title="책을 열지 못했어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   const photos = memories.flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok })));
+  const words = memories.map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on) }));
   const { book: usable, removed } = withoutLost(document.data, usableIn(memories));
   return (
     <BookEditor
@@ -39,7 +41,7 @@ async function Editor({ params }: { params: Params }) {
       initialNotice={removed ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${removed}개가 빠졌어요.` : undefined}
       saveUrl={`/api/books/${bookId}`}
       pdfUrl={`/api/books/${bookId}/pdf`}
-      album={{ href: `/albums/${book.album_id}`, title: book.title, photos }}
+      album={{ href: `/albums/${book.album_id}`, title: book.title, photos, words }}
       extra={<DeleteBook albumId={book.album_id} bookId={bookId} />}
     />
   );

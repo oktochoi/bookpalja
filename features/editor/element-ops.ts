@@ -1,6 +1,7 @@
 import { type Frame, roundMm } from "@/lib/print/frame";
 import { cropFromView, viewFromCrop } from "@/lib/print/image-fit";
-import type { PageElement, StrokeElement } from "@/lib/print/page-schema";
+import type { PageElement, StrokeElement, TextElement } from "@/lib/print/page-schema";
+import { layoutText } from "@/lib/print/text-layout";
 
 /** `printOk` false: its owner agreed to a digital book only. */
 export type AssetInfo = { width: number; height: number; printOk?: boolean };
@@ -26,6 +27,12 @@ export function withFrame(element: PageElement, frame: Partial<Frame>, assets: A
     }
   }
   return next;
+}
+
+/** Changes words or their look; the box grows so that nothing is cut off. */
+export function withText(element: TextElement, patch: Partial<TextElement>): TextElement {
+  const next = { ...element, ...patch };
+  return { ...next, h: Math.max(element.h, Math.ceil(layoutText(next).heightMm * 10) / 10) };
 }
 
 /** Turns spread-space pen points into a stroke whose frame hugs the ink. */

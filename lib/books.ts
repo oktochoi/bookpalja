@@ -1,8 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { type Memory, formatDay } from "@/lib/memories";
+import type { Memory } from "@/lib/memories";
 import type { BookDocument } from "@/lib/print/book";
-import type { DraftMemory } from "@/lib/print/draft-book";
 import type { Database } from "@/lib/supabase/database.types";
 
 export const BOOK_TITLE_MAX = 40;
@@ -17,7 +16,6 @@ export const newBookSchema = z.object({
     .transform((value) => value.replace(/\s+/g, " ").trim())
     .refine((value) => value.length > 0, "책 제목을 적어 주세요.")
     .refine((value) => [...value].length <= BOOK_TITLE_MAX, `책 제목은 ${BOOK_TITLE_MAX}자까지 쓸 수 있어요.`),
-  memoryIds: z.array(z.uuid()).min(1, "책에 담을 기록을 골라 주세요.").max(1000),
 });
 export type NewBook = z.input<typeof newBookSchema>;
 
@@ -45,15 +43,6 @@ export async function bookMemories(supabase: Client, albumId: string): Promise<B
     all.push(...data);
     if (data.length < PAGE) return all;
   }
-}
-
-/** Names appear only when more than one person wrote. */
-export function draftMemories(memories: BookMemory[]): DraftMemory[] {
-  const several = new Set(memories.map((memory) => memory.author_id)).size > 1;
-  return memories.map(({ id, caption, occurred_on, author_name, photos }) => ({
-    id, caption, photos,
-    byline: [occurred_on && formatDay(occurred_on), several && author_name].filter(Boolean).join(" · "),
-  }));
 }
 
 export const usableIn = (memories: BookMemory[]) => ({
