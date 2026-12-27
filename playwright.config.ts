@@ -5,7 +5,7 @@ const PORT = 3100;
 const SUPABASE_PORT = 54399;
 export default defineConfig({
   testDir: "e2e",
-  workers: 3, // files run side by side; tests in one file share a book or an account store
+  workers: 3, // files run side by side; tests in one file share a book or fault switches
   timeout: 45_000,
   forbidOnly: !!process.env.CI,
   expect: { timeout: 5_000 },

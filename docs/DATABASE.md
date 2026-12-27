@@ -1,5 +1,5 @@
 # DATABASE — 도메인 및 RLS 설계
-2026-12-27 | 논리 모델, 실제 SQL migration 전
+2026-12-27 | 논리 모델. 실제 SQL은 supabase/migrations/ 기준이며 profiles, albums, album_members, assets, memories, memory_assets까지 작성(실제 Supabase 적용 전)
 
 ## 모델
 Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료는 UUID, 생성/수정 시각 UTC, 필요한 곳 revision 및 schema version. 삭제는 고지된 정책에 따라 처리. 사진과 편지는 DB binary/Base64 금지.
@@ -27,6 +27,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 | order_items | id, order_id, product_snapshot, quantity, unit_amount |
 | consent_events | id, memory_id, user_id, consent_scope, value, occurred_at, policy_version |
 
+- 현재 SQL과 표의 차이: memories에는 state·동의 열이 없고 memory_revisions도 없다. assets는 object_key 대신 `<asset id>/print.jpg, view.webp, thumb.webp` 고정 경로를 쓴다. 이유는 DECISIONS.md ADR-011.
 - 초기 SQL은 필요한 테이블부터 단계적으로 작성. 실제 테이블명 고정 후 DB generated TypeScript types 사용.
 - memberships는 owner 포함, owner transfer는 MVP 제외. book은 album에 종속. 기록 작성 권한과 책 제작/순서/확정 권한 분리.
 - 기록 조회/정렬은 album_id, occurred_on, created_at 인덱스. FK와 unique/check constraint로 상태·크기·권한 관련 무결성 강제.

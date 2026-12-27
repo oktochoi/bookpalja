@@ -31,6 +31,14 @@ function sniff(data: Buffer): "ok" | "heic" | "unsupported" {
   return "unsupported";
 }
 
+/** Smaller copies for screens; the JPEG itself is kept for print. */
+export async function screenSizes(data: Buffer) {
+  const fit = (side: number, quality: number) =>
+    sharp(data).resize(side, side, { fit: "inside", withoutEnlargement: true }).webp({ quality }).toBuffer();
+  const [view, thumb] = await Promise.all([fit(1800, 82), fit(800, 78)]);
+  return { view, thumb };
+}
+
 /** Upright sRGB JPEG without EXIF/GPS, no larger than print needs. */
 export async function processPhoto(input: Buffer) {
   if (input.length > MAX_UPLOAD_BYTES) throw new PhotoError("too-large");

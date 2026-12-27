@@ -29,9 +29,9 @@
 완료: 방장·승인·미승인·타 앨범 사용자별 URL/API/asset 권한 실패·성공 테스트, 쿠키 재접속 및 게스트 연결 후 데이터 유지.
 
 ## 4. 사진 기록 및 공동 앨범 / 3주차
-- [ ] private Storage, upload 검증·회전·EXIF·썸네일/인쇄 품질, asset/memory/memory_assets/revisions.
-- [ ] 사진 다중 추가, 날짜·캡션, 저장·재시도, 공개 및 별도 책 포함 동의, 자신의 기록 수정/삭제.
-- [ ] 앨범 날짜별 그리드, 새로운 공개 기록 갱신, lazy load/pagination.
+- [ ] private Storage, upload 검증·회전·EXIF·썸네일/인쇄 품질, asset/memory/memory_assets/revisions. (로컬 구현·테스트 완료, revisions 표와 실제 Supabase 확인 남음)
+- [ ] 사진 다중 추가, 날짜·캡션, 저장·재시도, 공개 및 별도 책 포함 동의, 자신의 기록 수정/삭제. (혼자 쓰는 범위 완료, 공개·책 포함 동의 남음)
+- [ ] 앨범 날짜별 그리드, 새로운 공개 기록 갱신, lazy load/pagination. (정렬 격자·더 보기 완료, 다른 사람 기록 갱신은 초대 이후)
 완료: 모바일 참여자가 작성→재접속→동료 공개 기록 보기. 다른 사람 수정 실패, 비공개 자산 직접 접근 실패, network fail 및 동시 revision 처리.
 
 ## 5. 포토북 편집·확정·PDF / 4~5주차

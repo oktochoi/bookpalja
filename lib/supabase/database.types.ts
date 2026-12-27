@@ -4,6 +4,19 @@ type Timestamps = { created_at: string; updated_at: string };
 type Purpose = "daily" | "club" | "travel" | "gift";
 type CoverColor = "cobalt" | "coral" | "butter" | "sage";
 
+type MemoryFeedRow = {
+  id: string;
+  album_id: string;
+  author_id: string;
+  author_name: string | null;
+  caption: string;
+  occurred_on: string | null;
+  visibility: "private" | "members";
+  revision: number;
+  created_at: string;
+  photos: { id: string; width: number; height: number }[];
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -40,9 +53,35 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      assets: {
+        Row: {
+          id: string;
+          album_id: string;
+          uploader_id: string;
+          width: number;
+          height: number;
+          byte_size: number;
+          status: "pending" | "ready";
+          created_at: string;
+        };
+        Insert: { id: string; album_id: string; width: number; height: number; byte_size: number };
+        Update: { status: "ready" };
+        Relationships: [];
+      };
+      memories: {
+        Row: Omit<MemoryFeedRow, "author_name" | "photos"> & { updated_at: string };
+        Insert: never;
+        Update: { caption?: string; occurred_on?: string | null };
+        Relationships: [];
+      };
     };
-    Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Views: { memory_feed: { Row: MemoryFeedRow; Relationships: [] } };
+    Functions: {
+      create_memory: {
+        Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[] };
+        Returns: undefined;
+      };
+    };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
   };

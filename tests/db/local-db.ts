@@ -6,7 +6,7 @@ const MIGRATIONS = "supabase/migrations";
 export type Claims = { sub: string; is_anonymous?: boolean };
 
 export async function openLocalDb() {
-  const db = await PGlite.create();
+  const db = await PGlite.create({ parsers: { 1082: (date: string) => date } }); // dates as text, like PostgREST
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
@@ -24,6 +24,19 @@ export async function openLocalDb() {
       $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as
       $$ select (auth.jwt() ->> 'sub')::uuid $$;
+    create schema storage;
+    grant usage on schema storage to anon, authenticated;
+    create table storage.buckets (
+      id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]
+    );
+    create table storage.objects (
+      id uuid primary key default gen_random_uuid(),
+      bucket_id text references storage.buckets (id),
+      name text not null,
+      unique (bucket_id, name)
+    );
+    alter table storage.objects enable row level security;
+    grant all on storage.objects to anon, authenticated;
   `);
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(`${MIGRATIONS}/${file}`, "utf8"));

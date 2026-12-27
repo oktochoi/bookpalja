@@ -1,34 +1,5 @@
-import { type Browser, type Page, expect, test } from "@playwright/test";
-
-const FAKE = "http://127.0.0.1:54399";
-const PASSWORD = "correct-horse-1";
-let count = 0;
-const newEmail = () => `user${Date.now()}-${++count}@example.com`;
-
-async function mailLink(page: Page, email: string): Promise<string | null> {
-  return (await (await page.request.get(`${FAKE}/test/mail?email=${encodeURIComponent(email)}`)).json()).link;
-}
-async function signUp(page: Page, name: string, start = "/signup") {
-  const email = newEmail();
-  await page.goto(start);
-  if (page.url().includes("/login")) await page.getByRole("link", { name: "처음이에요, 가입할게요" }).click();
-  await expect(page.getByRole("heading", { name: "우리의 추억을 시작해요." })).toBeVisible();
-  await page.getByLabel("이름").filter({ visible: true }).fill(name);
-  await page.getByLabel("이메일").filter({ visible: true }).fill(email);
-  await page.getByLabel("비밀번호").filter({ visible: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "가입하고 시작하기" }).click();
-  await expect(page.getByText("메일함을 확인해 주세요.")).toBeVisible();
-  await page.goto((await mailLink(page, email))!);
-  return email;
-}
-async function createAlbum(page: Page, title: string) {
-  await page.goto("/albums/new");
-  await page.getByLabel("앨범 이름").fill(title);
-  await page.getByRole("button", { name: "앨범 만들기" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  return page.url();
-}
-const someoneElse = async (browser: Browser) => (await browser.newContext()).newPage();
+import { expect, test } from "@playwright/test";
+import { FAKE, PASSWORD, createAlbum, mailLink, newEmail, signUp, someoneElse } from "./accounts";
 
 test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.goto("/");
@@ -53,7 +24,7 @@ test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.getByRole("button", { name: "앨범 만들기" }).click();
 
   await expect(page).toHaveURL(/\/albums\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("동아리·모임 · 아직 나만 있어요 · 2099년 1월 31일까지 기록")).toBeVisible();
+  await expect(page.getByText("동아리·모임 · 아직 나만 있어요 · 2099년 1월 31일 (토)까지 기록")).toBeVisible();
   await page.getByRole("link", { name: "← 내 책장" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("listitem")).toContainText("내가 만든 앨범");
@@ -141,18 +112,18 @@ test("email links work from the front page and explain themselves when they fail
 });
 
 test("a failing database is explained and loses no input", async ({ page }) => {
-  await signUp(page, "하린");
+  const email = await signUp(page, "하린");
   await page.goto("/albums/new");
   await page.getByLabel("앨범 이름").fill("겨울 산책");
-  await page.request.get(`${FAKE}/test/rest?down=1`);
+  await page.request.get(`${FAKE}/test/rest?down=${email}`);
   try {
     await page.getByRole("button", { name: "앨범 만들기" }).click();
     await expect(page.getByText("앨범을 만들지 못했어요.", { exact: false })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel("앨범 이름")).toHaveValue("겨울 산책");
     await page.goto("/library");
-    await expect(page.getByText("책장을 불러오지 못했어요.")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("책장을 불러오지 못했어요.").filter({ visible: true })).toBeVisible({ timeout: 15_000 });
   } finally {
-    await page.request.get(`${FAKE}/test/rest?down=0`);
+    await page.request.get(`${FAKE}/test/rest?down=`);
   }
 });
 
@@ -175,4 +146,19 @@ test("every page fits phone, tablet and PC without errors", async ({ page }) => 
   const album = await createAlbum(page, "아주아주긴이름도띄어쓰기없이잘들어가는지확인하는앨범이름입니다정말로요진짜");
   await check(["/library", "/albums/new", album]);
   expect(problems).toEqual([]);
+});
+
+test("a second album made without reloading is a new album", async ({ page }) => {
+  await signUp(page, "연속");
+  for (const title of ["첫째", "둘째"]) {
+    await page.getByRole("link", { name: /새 앨범/ }).filter({ visible: true }).first().click();
+    await expect(page.getByRole("heading", { name: "어떤 추억을 모을까요?" })).toBeVisible();
+    await expect(page.getByLabel("앨범 이름").filter({ visible: true })).toHaveValue("");
+    await page.getByLabel("앨범 이름").filter({ visible: true }).fill(title);
+    await page.getByRole("button", { name: "앨범 만들기" }).filter({ visible: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await page.getByRole("link", { name: "← 내 책장" }).filter({ visible: true }).click();
+    await expect(page.getByRole("heading", { name: "내 책장" })).toBeVisible();
+  }
+  await expect(page.getByRole("listitem").filter({ visible: true })).toHaveCount(2);
 });

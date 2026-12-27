@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -11,7 +10,7 @@ export const metadata: Metadata = { title: "새 앨범" };
 
 async function Form() {
   await requireUser("/albums/new");
-  return <NewAlbumForm id={randomUUID()} today={todayInKorea()} />;
+  return <NewAlbumForm today={todayInKorea()} />;
 }
 
 export default function NewAlbumPage() {

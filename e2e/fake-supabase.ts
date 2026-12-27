@@ -1,12 +1,12 @@
 // A stand-in for Supabase in browser tests. Data goes through the real
-// migrations and RLS on an in-memory Postgres; only sign-in and the small part
-// of the REST API that the app calls are imitated.
+// migrations and RLS on an in-memory Postgres; only sign-in, file bytes and
+// the small part of the REST API that the app calls are imitated.
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type Claims, addUser, openLocalDb, queryAs } from "../tests/db/local-db.ts";
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; name: string };
-type Reply = { status?: number; body?: unknown; headers?: Record<string, string> };
+type Reply = { status?: number; body?: unknown; headers?: Record<string, string>; raw?: { data: Buffer; type: string } };
 
 const db = await openLocalDb();
 const accounts = new Map<string, Account>();
@@ -14,7 +14,8 @@ const refreshTokens = new Map<string, Account>();
 const codes = new Map<string, { account: Account; challenge: string }>();
 /** What would have been emailed: address → link. */
 const mailbox = new Map<string, string>();
-let restDown = false;
+/** Address of the one account whose database calls fail. */
+let restDown: string | null = null;
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const sign = (text: string) => createHmac("sha256", "test-only").update(text).digest("base64url");
@@ -94,45 +95,108 @@ const name = (text: string) => {
   return `"${text}"`;
 };
 
-async function rest(table: string, request: IncomingMessage, url: URL, body: Record<string, unknown>): Promise<Reply> {
-  if (restDown) return { status: 503, body: { code: "PGRST000", message: "down" } };
+/** Turns PostgREST filters into SQL; throws on anything the app does not use. */
+function filters(url: URL, params: unknown[]) {
+  const where: string[] = [];
+  const order: string[] = [];
+  let limit = "";
+  for (const [key, value] of url.searchParams) {
+    if (key === "select" || key === "columns") continue;
+    if (key === "limit") limit = ` limit ${Number(value)}`;
+    else if (key === "order") {
+      for (const part of value.split(",")) {
+        const [column, direction, nulls] = part.split(".");
+        order.push(`${name(column)} ${direction === "desc" ? "desc" : "asc"}${nulls === "nullslast" ? " nulls last" : ""}`);
+      }
+    } else if (value.startsWith("eq.")) where.push(`${name(key)}::text = $${params.push(value.slice(3))}`);
+    else if (value.startsWith("in.(")) where.push(`${name(key)}::text = any ($${params.push(value.slice(4, -1).split(","))}::text[])`);
+    else throw new Error(`unsupported filter: ${key}=${value}`);
+  }
+  return { where: where.length ? ` where ${where.join(" and ")}` : "", tail: `${order.length ? ` order by ${order}` : ""}${limit}` };
+}
+
+async function rest(path: string, request: IncomingMessage, url: URL, body: Record<string, unknown>): Promise<Reply> {
   const claims = claimsOf(request);
+  if (claims && claims.email === restDown) return { status: 503, body: { code: "PGRST000", message: "down" } };
+  const keys = Object.keys(body);
+  const params: unknown[] = Object.values(body);
   try {
+    if (path.startsWith("rpc/")) {
+      await queryAs(db, claims, `select ${name(path.slice(4))}(${keys.map((key, i) => `${name(key)} => $${i + 1}`)})`, params);
+      return { status: 204 };
+    }
+    const table = name(path);
     if (request.method === "POST") {
-      const keys = Object.keys(body);
-      await queryAs(db, claims, `insert into ${name(table)} (${keys.map(name)}) values (${keys.map((_, i) => `$${i + 1}`)})`, Object.values(body));
+      await queryAs(db, claims, `insert into ${table} (${keys.map(name)}) values (${keys.map((_, i) => `$${i + 1}`)})`, params);
       return { status: 201 };
     }
-    const where: string[] = [];
-    const params: string[] = [];
-    let tail = "";
-    for (const [key, value] of url.searchParams) {
-      if (key === "select") continue;
-      if (key === "limit") tail += ` limit ${Number(value)}`;
-      else if (key === "order") tail = ` order by ${name(value.split(".")[0])} ${value.endsWith(".desc") ? "desc" : "asc"}${tail}`;
-      else if (value.startsWith("eq.")) where.push(`${name(key)}::text = $${params.push(value.slice(3))}`);
-      else throw new Error(`unsupported filter: ${key}=${value}`);
+    const selected = url.searchParams.get("select");
+    const { where, tail } = filters(url, params);
+    if (request.method === "PATCH" || request.method === "DELETE") {
+      if (!where) throw new Error("refusing to change every row");
+      const change = request.method === "PATCH" ? `update ${table} set ${keys.map((key, i) => `${name(key)} = $${i + 1}`)}` : `delete from ${table}`;
+      const { rows } = await queryAs(db, claims, `${change}${where}${selected ? ` returning ${selected.split(",").map(name)}` : ""}`, params);
+      return selected ? { body: rows } : { status: 204 };
     }
-    const columns = url.searchParams.get("select")!.split(",").map(name);
-    const { rows } = await queryAs(db, claims, `select ${columns} from ${name(table)}${where.length ? ` where ${where.join(" and ")}` : ""}${tail}`, params);
+    const { rows } = await queryAs(db, claims, `select ${selected!.split(",").map(name)} from ${table}${where}${tail}`, params);
     return { body: rows, headers: { "content-range": `0-${rows.length}/${rows.length}` } };
   } catch (error) {
     const { code = "TEST", message } = error as { code?: string; message: string };
+    if (code === "TEST") console.error(message);
     return { status: code === "23505" ? 409 : code === "42501" ? 403 : 400, body: { code, message } };
   }
+}
+
+const files = new Map<string, { data: Buffer; type: string; owner: string }>();
+let failingUploads = { email: "", left: 0 };
+
+/** Access goes through the real policies on storage.objects; the bytes stay in memory. */
+async function storage(path: string, request: IncomingMessage, data: Buffer, body: { prefixes?: string[] }): Promise<Reply> {
+  const claims = claimsOf(request);
+  const refused: Reply = { status: 400, body: { statusCode: "404", error: "not_found", message: "Object not found" } };
+  const file = decodeURIComponent(path.replace("object/photos", "").replace(/^\//, ""));
+  if (request.method === "GET") {
+    const { rows } = await queryAs(db, claims, "select name from storage.objects where bucket_id = 'photos' and name = $1", [file]);
+    return rows.length ? { raw: files.get(file)! } : refused;
+  }
+  if (request.method === "DELETE") {
+    const { rows } = await queryAs<{ name: string }>(db, claims, "delete from storage.objects where bucket_id = 'photos' and name = any ($1) returning name", [body.prefixes]);
+    for (const row of rows) files.delete(row.name);
+    return { body: rows };
+  }
+  if (claims?.email === failingUploads.email && failingUploads.left > 0) {
+    failingUploads.left--;
+    return { status: 500, body: { statusCode: "500", error: "down", message: "down" } };
+  }
+  try {
+    await queryAs(db, claims, "insert into storage.objects (bucket_id, name) values ('photos', $1) returning id", [file]);
+  } catch (error) {
+    return { status: 400, body: { statusCode: "403", error: "Unauthorized", message: (error as Error).message } };
+  }
+  files.set(file, { data, owner: claims!.sub, type: request.headers["content-type"] ?? "" });
+  return { body: { Id: randomUUID(), Key: `photos/${file}` } };
 }
 
 createServer(async (request: IncomingMessage, response: ServerResponse) => {
   const url = new URL(request.url!, "http://fake");
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
-  const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
+  const data = Buffer.concat(chunks);
+  const body = data.length && request.headers["content-type"]?.includes("json") ? JSON.parse(data.toString()) : {};
   let reply: Reply = fail(404, "not_found");
   if (url.pathname === "/health") reply = { body: "ok" };
   if (url.pathname === "/test/mail") reply = { body: { link: mailbox.get(url.searchParams.get("email")!) ?? null } };
-  if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down") === "1") } };
+  if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down")) } };
+  if (url.pathname === "/test/uploads") reply = { body: (failingUploads = { email: url.searchParams.get("email")!, left: 1 }) };
+  if (url.pathname === "/test/files") {
+    const owner = accounts.get(url.searchParams.get("email")!)!.id;
+    const { rows } = await db.query<{ id: string }>("select id from assets where uploader_id = $1", [owner]);
+    reply = { body: { files: [...files].filter(([, file]) => file.owner === owner).length, assets: rows.length } };
+  }
+  if (url.pathname.startsWith("/storage/v1/")) reply = await storage(url.pathname.slice(12), request, data, body);
   if (url.pathname.startsWith("/auth/v1/")) reply = await auth(url.pathname.slice(9), request, url, body);
   if (url.pathname.startsWith("/rest/v1/")) reply = await rest(url.pathname.slice(9), request, url, body);
+  if (reply.raw) return response.writeHead(200, { "content-type": reply.raw.type }).end(reply.raw.data);
   response.writeHead(reply.status ?? 200, { "content-type": "application/json", ...reply.headers });
   response.end(reply.body === undefined || request.method === "HEAD" ? undefined : JSON.stringify(reply.body));
 }).listen(Number(process.argv[2]), "127.0.0.1");

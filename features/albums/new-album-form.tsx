@@ -1,16 +1,25 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { BookCover, COVERS, type CoverColor } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { PURPOSES, TITLE_MAX } from "@/lib/albums";
+import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
 import { type AlbumState, createAlbum } from "./actions";
 
 const choice = "cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background";
 
-export function NewAlbumForm({ id, today }: { id: string; today: string }) {
+/** Next keeps a visited form alive when you leave; a new visit has to start empty. */
+export function NewAlbumForm({ today }: { today: string }) {
+  return <Form key={useRouter().bfcacheId} today={today} />;
+}
+
+function Form({ today }: { today: string }) {
+  // Kept across retries, so sending the same album twice creates it once.
+  const idRef = useRef<string | null>(null);
   const [state, run, pending] = useActionState<AlbumState, FormData>(createAlbum, {});
   const [title, setTitle] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -25,11 +34,11 @@ export function NewAlbumForm({ id, today }: { id: string; today: string }) {
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
+        data.set("id", (idRef.current ??= newId()));
         startTransition(() => run(data));
       }}
       noValidate
       className="grid gap-10 md:grid-cols-[minmax(0,480px)_1fr] md:gap-16">
-      <input type="hidden" name="id" value={id} />
       <div className="space-y-8">
         <TextField
           label="앨범 이름"

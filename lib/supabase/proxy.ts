@@ -62,6 +62,8 @@ export async function updateSession(request: NextRequest) {
     !isPublicPath(request.nextUrl.pathname) &&
     !isLabPath(request.nextUrl.pathname)
   ) {
+    // A fetch cannot use a login page; let it say that the session ended.
+    if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "signed-out" }, { status: 401 });
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/login";

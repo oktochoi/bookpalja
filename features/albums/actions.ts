@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { albumSchema, todayInKorea } from "@/lib/albums";
@@ -9,7 +10,7 @@ export type AlbumState = { error?: string; fields?: { title?: string; closes_on?
 
 export async function createAlbum(_: AlbumState, form: FormData): Promise<AlbumState> {
   const input = albumSchema(todayInKorea()).safeParse({
-    id: form.get("id"),
+    id: form.get("id") ?? randomUUID(),
     title: form.get("title"),
     purpose: form.get("purpose") || null,
     cover_color: form.get("cover_color"),
