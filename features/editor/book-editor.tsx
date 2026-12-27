@@ -3,8 +3,9 @@
 import { ArrowLeft, BookOpen, LayoutGrid, Eraser, Eye, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BookMenu } from "@/features/books/book-tools";
 import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canMoveSpread, canRemoveSheet, fillFrame, hasShortBleed, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread, textOnFold } from "@/lib/print/book";
 import { newId } from "@/lib/new-id";
 import { roundMm } from "@/lib/print/frame";
@@ -41,9 +42,6 @@ const UPLOAD_ERRORS: Record<string, string> = {
 };
 const PDF_ERRORS: Record<string, string> = {
   "missing-asset": "사진 파일을 찾을 수 없어요. 사진을 지우고 다시 올려 주세요.",
-  "not-allowed": "더 이상 책에 쓸 수 없는 사진이나 글이 있어요. 새로고침하면 그 부분이 빠져요.",
-  "no-print-consent": "친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요. 디지털 PDF로 받거나 친구에게 동의를 부탁해 주세요.",
-  "signed-out": "로그인이 풀렸어요. 새 탭에서 로그인한 다음 다시 눌러 주세요.",
 };
 const WARNING_TEXT: Record<PageWarning["code"], string> = {
   "low-resolution": "인쇄하면 흐릴 수 있어요",
@@ -83,7 +81,6 @@ export function BookEditor({
   bookId,
   pdfUrl,
   album,
-  extra,
 }: {
   initialBook: BookDocument;
   initialRevision: number;
@@ -92,11 +89,10 @@ export function BookEditor({
   initialNotice?: string;
   /** A real book, which saves by itself and is edited by everyone in the album; without it, the lab book. */
   bookId?: string;
-  pdfUrl: string;
+  /** Only the lab makes PDFs here, to compare them with the screen. In the service an order makes one, for admins. */
+  pdfUrl?: string;
   /** Where photos come from. `maker` is null for friends, who only edit. */
-  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; maker: { orderHref: string; shareHref: string } | null };
-  /** Shown at the end of the settings. */
-  extra?: ReactNode;
+  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; maker: { albumId: string; orderHref: string; shareHref: string } | null };
 }) {
   const router = useRouter();
   const { book, stored, setStored, moved, lost, change, undo, redo, canUndo, canRedo } = useBookHistory(initialBook);
@@ -126,6 +122,7 @@ export function BookEditor({
   /** The lab book was saved in another window. */
   const [conflict, setConflict] = useState(false);
   const [session] = useState(newId);
+  const renameRef = useRef<HTMLDialogElement>(null);
   const shared = useSharedBook({
     bookId: bookId ?? null,
     session,
@@ -412,7 +409,7 @@ export function BookEditor({
 
   const download = (format: "digital" | "print") =>
     run("PDF 만드는 중…", async () => {
-      const response = await fetch(pdfUrl, {
+      const response = await fetch(pdfUrl!, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ format, document: book }),
@@ -525,20 +522,13 @@ export function BookEditor({
         </label>
       </section>
 
-      {(!album || album.maker) && <section aria-label="PDF" className="border-t pt-5">
+      {pdfUrl && <section aria-label="PDF" className="border-t pt-5">
         <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄용 PDF</Button>
         </div>
       </section>}
-      {album?.maker && (
-        <section aria-label="인쇄 주문" className="border-t pt-5">
-          <h2 className="font-bold">종이책으로 받기</h2>
-          <Button asChild variant="outline" className="mt-2 h-11"><Link href={album.maker.orderHref} onClick={(event) => leave(event, album.maker!.orderHref)}>인쇄 주문하기</Link></Button>
-        </section>
-      )}
-      {extra}
     </div>
   );
 
@@ -547,7 +537,9 @@ export function BookEditor({
       <header className="flex h-[60px] lg:order-1 shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
         {album && <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
-          <h1 className="truncate font-bold">{title}</h1>
+          <h1 className="truncate font-bold">
+            {album?.maker ? <button type="button" title="제목 바꾸기" className="max-w-full cursor-pointer truncate rounded underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => renameRef.current?.showModal()}>{title}</button> : title}
+          </h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
         </div>
         {avatars("hidden md:flex")}
@@ -555,9 +547,8 @@ export function BookEditor({
         <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
         <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
         {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
-        {!bookId || shared.problem
-          ? <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>
-          : album?.maker && <Button asChild className="ml-1 h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유</Link></Button>}
+        {(!bookId || shared.problem) && <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
+        {bookId && album?.maker && <BookMenu book={{ id: bookId, albumId: album.maker.albumId, title }} editor={{ onLeave: leave, renameRef }} />}
       </header>
       {picking === "layout" && album && (
         <LayoutPicker
@@ -580,7 +571,12 @@ export function BookEditor({
         />
       )}
       {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)}
-        action={album?.maker && <Button asChild className="h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
+        action={album?.maker && (
+          <div className="flex gap-2">
+            <Button asChild variant="outline" className="h-11 px-5"><Link href={album.maker.orderHref} onClick={(event) => leave(event, album.maker!.orderHref)}>인쇄 주문하기</Link></Button>
+            <Button asChild className="h-11 px-5 font-bold"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>
+          </div>
+        )}
       />}
       {shown && (
         <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", shown.tone === "error" && "font-bold text-destructive")}>{shown.text}</p>

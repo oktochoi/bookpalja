@@ -1,17 +1,7 @@
 import { readFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { FAKE, createAlbum, signUp, someoneElse } from "./accounts";
-import { makeBook, put, visible, write } from "./book-steps";
-
-async function fillOrder(page: Page, quantity = "2") {
-  await page.getByLabel("몇 권").fill(quantity);
-  await page.getByLabel("받는 사람").fill("김하린");
-  await page.getByLabel("연락처").fill("010-1234-5678");
-  await page.getByLabel("우편번호").fill("37554");
-  await page.getByLabel("주소", { exact: true }).fill("포항시 북구 어딘가로 1");
-  await page.getByLabel("위 내용에 동의해요.").check();
-}
-const submit = (page: Page) => page.getByRole("button", { name: "주문 신청하기" }).click();
+import { fillOrder, makeBook, menu, put, submit, visible, write } from "./book-steps";
 
 test("a book is ordered, handled by an admin, and survives its book", async ({ page, browser }) => {
   test.slow();
@@ -23,7 +13,9 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   const book = await makeBook(page, album, "우리 바다");
   await put(page, { photo: 1 });
   // Ordering at once still takes the latest pages along.
-  await page.getByRole("link", { name: "인쇄 주문하기" }).filter({ visible: true }).click();
+  await expect(page.getByRole("link", { name: "인쇄 주문하기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "미리보기" }).click();
+  await page.getByRole("dialog", { name: "책 미리보기" }).getByRole("link", { name: "인쇄 주문하기" }).click();
   await expect(page.getByRole("heading", { name: "종이책으로 받아 볼까요?" })).toBeVisible();
 
   await submit(page);
@@ -48,7 +40,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
 
   // The order has its own file, so the book may go.
   await page.goto(book);
-  await page.getByRole("button", { name: "이 책 지우기" }).filter({ visible: true }).click();
+  await menu(page, "책 지우기");
   await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
   await expect(page).toHaveURL(`${album}?tab=books`);
   const link = admin.getByRole("link", { name: "인쇄용 PDF 받기" });
@@ -57,6 +49,9 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   expect(pdf).toContain("TrimBox");
   expect(pdf).toContain("/Subtype /Image");
   expect(download.suggestedFilename()).toContain("우리 바다_2권");
+
+  await admin.reload();
+  await expect(admin.getByRole("region", { name: "파일을 받은 기록" }).getByRole("listitem")).toHaveText(/^관리자 · /);
 
   await admin.getByLabel("진행 상태").selectOption("printing");
   await admin.getByLabel("금액 (원)").fill("39,800");
@@ -69,8 +64,9 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await expect(page.getByText("다음 주에 보낼게요.")).toBeVisible();
   await expect(page.getByRole("button", { name: /신청 취소/ })).toHaveCount(0);
 
-  // Nobody else reaches the order or its file.
+  // Nobody else reaches the file: not even the one who ordered it.
   const file = (await link.getAttribute("href"))!;
+  expect((await page.request.get(file)).status()).toBe(404);
   const stranger = await someoneElse(browser);
   expect((await stranger.request.get(file)).status()).toBe(401);
   await signUp(stranger, "손님");
@@ -109,6 +105,7 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   await admin.goto("/admin?status=requested");
   await admin.getByRole("link", { name: /취소할 책/ }).click();
   await expect(admin.getByLabel("진행 상태")).toBeVisible();
+  const file = (await admin.getByRole("link", { name: "인쇄용 PDF 받기" }).getAttribute("href"))!;
 
   await page.getByRole("button", { name: "취소할 책 신청 취소" }).click();
   await page.getByRole("button", { name: "주문 취소하기" }).click();
@@ -117,5 +114,8 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   await admin.getByLabel("진행 상태").selectOption("confirmed");
   await admin.getByRole("button", { name: "저장" }).click();
   await expect(admin.getByText("그사이 주문 상태가 바뀌었어요.", { exact: false })).toBeVisible();
+  expect((await admin.request.get(file)).status()).toBe(404);
+  await admin.reload();
+  await expect(admin.getByText("취소된 주문이라 책 파일을 받을 수 없어요.")).toBeVisible();
   await admin.context().close();
 });

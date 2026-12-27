@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { createAlbum, signUp, someoneElse } from "./accounts";
-import { makeBook, put, saved, visible, write } from "./book-steps";
+import { makeBook, menu, put, saved, visible, write } from "./book-steps";
 
 const reader = (page: Page) => page.getByRole("region", { name: "책 보기" });
 const drawn = (page: Page) => expect.poll(() => reader(page).locator("image").first().evaluate((image) => {
@@ -10,7 +10,7 @@ const drawn = (page: Page) => expect.poll(() => reader(page).locator("image").fi
   return probe.decode().then(() => probe.naturalWidth, () => 0);
 })).toBeGreaterThan(0);
 async function share(page: Page) {
-  await page.getByRole("link", { name: "공유", exact: true }).click();
+  await menu(page, "공유하기");
   await expect(page.getByRole("heading", { name: "누구에게 보여줄까요?" })).toBeVisible();
 }
 async function makeGift(page: Page) {
@@ -141,8 +141,10 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await friend.getByRole("link", { name: "함께 꾸미기" }).click();
   await expect(friend).toHaveURL(book);
   await expect(friend.getByTestId("book-canvas")).toBeVisible();
-  for (const name of ["공유", "인쇄 주문하기"]) await expect(friend.getByRole("link", { name, exact: true })).toHaveCount(0);
-  for (const name of ["디지털 PDF", "이 책 지우기", "제목 바꾸기"]) await expect(friend.getByRole("button", { name })).toHaveCount(0);
+  await friend.getByRole("button", { name: "미리보기" }).click();
+  for (const name of ["공유하기", "인쇄 주문하기"]) await expect(friend.getByRole("link", { name })).toHaveCount(0);
+  await friend.getByRole("button", { name: "닫기" }).click();
+  for (const name of ["더보기", /PDF/, "우리의 겨울"]) await expect(friend.getByRole("button", { name })).toHaveCount(0);
 
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "하린 내보내기" }).click();

@@ -1,5 +1,5 @@
 # DATABASE — 도메인 및 RLS 설계
-2026-12-27 | 논리 모델. 실제 SQL은 supabase/migrations/ 기준이며 profiles, albums, album_members, assets, memories, memory_assets, books, album_invites, print_orders, shared_books, gift_links, gift_readers, book_changes, text_locks까지 작성(books 이후는 실제 Supabase 적용 확인 전)
+2026-12-27 | 논리 모델. 실제 SQL은 supabase/migrations/ 기준이며 profiles, albums, album_members, assets, memories, memory_assets, books, album_invites, print_orders, print_file_opens, shared_books, gift_links, gift_readers, book_changes, text_locks까지 작성(books 이후는 실제 Supabase 적용 확인 전)
 
 ## 모델
 Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료는 UUID, 생성/수정 시각 UTC, 필요한 곳 revision 및 schema version. 삭제는 고지된 정책에 따라 처리. 사진과 편지는 DB binary/Base64 금지.
@@ -55,7 +55,8 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 | 책 초안 | 생성/구성/확정 | 권한이 부여된 초안 조회, 자기 페이지 내용만 수정 | 없음 | 없음 |
 | 확정본 | 인가된 열람 | 독자 정책에 따라 | 없음 | 유효한 별도 열람 권한만 |
 | assets/exports | 상위 객체의 권한을 따른다 | 동일 | 없음 | 확정본에 포함되고 승인된 파일만 |
-| orders | 본인 주문만 | 본인 주문만 | 없음 | 인증된 구매자만 |
+| orders | 본인 주문만. 인쇄 파일은 관리자만 | 본인 주문만 | 없음 | 인증된 구매자만 |
+| print_file_opens | 관리자만 | open_print_file만 | 없음 | 관리자가 파일을 받은 기록 |
 
 관리자 권한은 일반 profile의 임의 필드가 아닌 서버 관리 권한에서 검증. 담당 범위 내 주문 및 인쇄 파일에만 접근/감사 로그. 비공개 기록의 임의 열람 금지.
 - 책 제작 및 인쇄 포함은 기록 소유자가 명시적으로 동의한 scope에서만. 기억 원본의 비공개/권한 취소/동의 철회는 새 생성 및 미확정 책에서 즉시 제외 또는 재검수. 이미 전달한 PDF/책 회수는 불가능할 수 있으므로 고지; 기존 확정본의 온라인 접근 철회/보존/주문 처리 정책은 출시 전 확정.

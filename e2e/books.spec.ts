@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { createAlbum, signUp, someoneElse } from "./accounts";
-import { items, makeBook, pdf, put, saved, tool, visible, write } from "./book-steps";
+import { items, makeBook, menu, put, saved, tool, visible, write } from "./book-steps";
 
-test("an album becomes a book that saves itself and turns into a PDF", async ({ page, browser }) => {
+test("an album becomes a book that saves itself and keeps its PDF to itself", async ({ page, browser }) => {
   test.slow();
   await signUp(page, "옥토");
   const album = await createAlbum(page, "겨울 이야기");
@@ -55,10 +55,9 @@ test("an album becomes a book that saves itself and turns into a PDF", async ({ 
   await expect(items(page)).toHaveCount(3);
   await expect(page.getByTestId("book-canvas").getByText("바다, 고쳐 쓴 말")).toBeVisible();
 
-  const digital = await pdf(page, "디지털 PDF");
-  expect(digital.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(digital.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(8);
-  expect((await pdf(page, "인쇄용 PDF")).toString("latin1")).toContain("TrimBox");
+  // The PDF is not for the person who makes the book, whichever way they ask.
+  await expect(page.getByRole("button", { name: /PDF/ })).toHaveCount(0);
+  expect((await page.request.post(address.replace("/books/", "/api/books/").replace("/edit", "/pdf"), { data: { format: "digital" } })).status()).toBe(404);
 
   await page.goto("/library");
   await expect(page.getByRole("link", { name: /우리의 겨울/ })).toBeVisible();
@@ -70,20 +69,18 @@ test("an album becomes a book that saves itself and turns into a PDF", async ({ 
   await signUp(stranger, "손님");
   await stranger.goto(address);
   await expect(stranger.getByText("이 책을 볼 수 없어요.")).toBeVisible();
-  const document = { schemaVersion: 3, fontVersion: "pretendard-1.3.9", pageCount: 4, spreads: [{ id: "a", elements: [] }, { id: "b", elements: [] }] };
   expect((await stranger.request.get(`/api/books/${id}`)).status()).toBe(404);
   expect((await stranger.request.post(`/api/books/${id}`, { data: { changeId: crypto.randomUUID(), session: crypto.randomUUID(), since: 1, steps: [] } })).status()).toBe(404);
-  expect((await stranger.request.post(`/api/books/${id}/pdf`, { data: { format: "digital", document } })).status()).toBe(404);
   await stranger.context().close();
 
   await page.goto(address);
-  await page.getByRole("button", { name: "제목 바꾸기" }).filter({ visible: true }).click();
+  await page.getByRole("heading", { level: 1 }).getByRole("button").click();
   await page.getByLabel("새 제목").filter({ visible: true }).fill("겨울, 다시");
   await page.getByRole("button", { name: "바꾸기", exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "겨울, 다시" })).toBeVisible();
   await put(page, { photo: 1 }); // a new title is not a conflict
   await saved(page);
-  await page.getByRole("button", { name: "이 책 지우기" }).filter({ visible: true }).click();
+  await menu(page, "책 지우기");
   await page.getByRole("dialog", { name: "책 지우기" }).getByRole("button", { name: "지우기", exact: true }).click();
   await expect(page).toHaveURL(`${album}?tab=books`);
   await expect(visible(page, "모은 사진과 글을 A5 책으로 묶어 보세요.")).toBeVisible();

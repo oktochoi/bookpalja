@@ -149,6 +149,13 @@ export type Database = {
         Update: Partial<Pick<PrintOrderRow, "status" | "price_won" | "tracking" | "message">>;
         Relationships: [];
       };
+      /** Every time an admin got the PDF of an order; written by open_print_file. */
+      print_file_opens: {
+        Row: { id: number; order_id: string; opened_by: string | null; opener_name: string; opened_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       album_invites: {
         Row: { album_id: string; expires_at: string };
         Insert: never;
@@ -181,9 +188,10 @@ export type Database = {
       leave_album: { Args: { target_album: string }; Returns: boolean };
       am_i_admin: { Args: Record<never, never>; Returns: boolean };
       place_order: {
-        Args: { order_id: string; target_book: string } & Pick<PrintOrderRow, "quantity" | "recipient" | "phone" | "postcode" | "address" | "address_detail" | "request_note">;
+        Args: { order_id: string; target_book: string; print_file: string } & Pick<PrintOrderRow, "quantity" | "recipient" | "phone" | "postcode" | "address" | "address_detail" | "request_note">;
         Returns: undefined;
       };
+      open_print_file: { Args: { target_order: string }; Returns: string };
       cancel_order: { Args: { target_order: string }; Returns: boolean };
       publish_book: { Args: { target_book: string }; Returns: string };
       album_book_version: { Args: { target_book: string }; Returns: string | null };

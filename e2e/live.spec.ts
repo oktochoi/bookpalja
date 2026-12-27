@@ -98,7 +98,8 @@ test("a friend makes a book too, with what others allow", async ({ page, browser
   await friend.goto(theirs);
   await expect(friend.getByText("이 책을 볼 수 없어요.")).toBeVisible();
   await page.goto(theirs);
-  await expect(page.getByRole("link", { name: "공유", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "이 책 지우기" })).toBeVisible();
+  await page.getByRole("button", { name: "더보기" }).click();
+  await expect(page.getByRole("menuitem", { name: "공유하기" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "책 지우기" })).toBeVisible();
   await friend.context().close();
 });

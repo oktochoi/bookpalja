@@ -24,7 +24,7 @@ async function Orders({ search }: { search: Search }) {
     console.error("orders", error.code, error.message);
     return <Notice title="주문을 불러오지 못했어요." action={<ToLibrary />}>잠시 후 다시 시도해 주세요.</Notice>;
   }
-  if (!data.length) return <Notice title="아직 주문한 책이 없어요." action={<ToLibrary />}>책을 열어 ‘공유’를 누르면 종이책을 신청할 수 있어요.</Notice>;
+  if (!data.length) return <Notice title="아직 주문한 책이 없어요." action={<ToLibrary />}>책을 열어 ‘미리보기’를 누르면 종이책을 신청할 수 있어요.</Notice>;
   return (
     <>
       {data.some(({ id }) => id === added) && <p role="status" className="mt-6 break-keep rounded-[10px] bg-secondary px-5 py-4 font-bold text-primary">주문을 신청했어요. 확인하면 여기에 금액과 입금 방법이 보여요.</p>}

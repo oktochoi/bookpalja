@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { Notice } from "@/components/app-shell";
-import { BookTools } from "@/features/books/book-tools";
 import { BookEditor } from "@/features/editor/book-editor";
 import { withState } from "@/features/editor/book-state";
 import { editorFonts } from "@/features/editor/fonts";
@@ -40,13 +39,11 @@ async function Editor({ params }: { params: Params }) {
       initialRevision={state.revision}
       initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size])) }}
       initialNotice={state.lost ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${state.lost}개가 빠졌어요.` : undefined}
-      pdfUrl={`/api/books/${bookId}/pdf`}
       album={{
         href: mine ? `/albums/${albumId}?tab=books` : `/books/${bookId}`,
         title, photos: photosOf(choices), words,
-        maker: mine ? { orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` } : null,
+        maker: mine ? { albumId, orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` } : null,
       }}
-      extra={mine && <BookTools book={{ id: bookId, albumId, title }} />}
     />
   );
 }

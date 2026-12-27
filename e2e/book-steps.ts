@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { type Page, expect } from "@playwright/test";
 import { file, jpeg } from "./accounts";
 
@@ -16,9 +15,19 @@ export async function write(page: Page, album: string, colors: string[], caption
   await page.getByText("기록 남기기").click();
   await expect(page).toHaveURL(album);
 }
-export async function pdf(page: Page, name: string) {
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).filter({ visible: true }).click()]);
-  return readFileSync((await download.path())!);
+export async function fillOrder(page: Page, quantity = "2") {
+  await page.getByLabel("몇 권").fill(quantity);
+  await page.getByLabel("받는 사람").fill("김하린");
+  await page.getByLabel("연락처").fill("010-1234-5678");
+  await page.getByLabel("우편번호").fill("37554");
+  await page.getByLabel("주소", { exact: true }).fill("포항시 북구 어딘가로 1");
+  await page.getByLabel("위 내용에 동의해요.").check();
+}
+export const submit = (page: Page) => page.getByRole("button", { name: "주문 신청하기" }).click();
+/** Closes the editor's own menu as well, once something in it is pressed. */
+export async function menu(page: Page, name: string) {
+  await page.getByRole("button", { name: "더보기" }).click();
+  await page.getByRole("menuitem", { name }).click();
 }
 export const tool = (page: Page, name: string) => page.getByRole("toolbar").getByRole("button", { name }).click();
 /** From the album: a photo, or the words or date of a memory. */

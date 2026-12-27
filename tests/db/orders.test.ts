@@ -13,7 +13,7 @@ describe("print orders", () => {
 
   const addFile = (who: Who, name: string, anonymous = false) => as(who, "insert into storage.objects (bucket_id, name) values ('orders', $1)", [name], anonymous);
   const place = (who: Who, id: string, target = book, quantity = 1, phone = "01012345678", anonymous = false) =>
-    as(who, "select place_order($1, $2, $3, '하린', $4, '37554', '포항시', '', '')", [id, target, quantity, phone], anonymous);
+    as(who, "select place_order($1, $2, $3, '하린', $4, '37554', '포항시', '', '', $1)", [id, target, quantity, phone], anonymous);
   const order = async () => {
     const id = randomUUID();
     await addFile("maker", `${user.maker}/${id}.pdf`);
@@ -49,7 +49,7 @@ describe("print orders", () => {
     await expect(place("maker", id, book, 1, "01012345678", true)).rejects.toThrow("an account is needed");
     await expect(place("maker", id, book, 0)).rejects.toThrow(/check constraint/);
     await expect(place("maker", id, book, 1, "010-12")).rejects.toThrow(/check constraint/);
-    await expect(as(null, "select place_order($1, $2, 1, 'a', '01012345678', '37554', 'a', '', '')", [id, book])).rejects.toThrow(/permission denied/);
+    await expect(as(null, "select place_order($1, $2, 1, 'a', '01012345678', '37554', 'a', '', '', $1)", [id, book])).rejects.toThrow(/permission denied/);
     await expect(as("maker", "insert into print_orders (id) values ($1)", [id])).rejects.toThrow(/permission denied/);
     await place("maker", id);
     await expect(place("maker", id)).rejects.toThrow(/duplicate key/);
@@ -60,14 +60,31 @@ describe("print orders", () => {
     await expect(order()).rejects.toThrow("too many open orders");
   });
 
-  it("is seen by its orderer and admins only, file included", async () => {
+  it("is seen by its orderer and admins only; the file by admins, and never unrecorded", async () => {
     const id = await order();
     const seen = async (who: Who) => [
       (await as(who, "select id from print_orders where id = $1", [id])).rows.length,
       (await as(who, "select id from storage.objects where bucket_id = 'orders'")).rows.length,
     ];
-    expect(await seen("maker")).toEqual([1, 1]);
+    expect(await seen("maker")).toEqual([1, 0]);
+    expect(await seen("admin")).toEqual([1, 0]);
+    for (const who of ["maker", "other"] as const) await expect(as(who, "select open_print_file($1)", [id])).rejects.toThrow("not for you");
+    await expect(as(null, "select open_print_file($1)", [id])).rejects.toThrow(/permission denied/);
+    expect((await as("admin", "select open_print_file($1) as path", [id])).rows).toEqual([{ path: `${user.maker}/${id}.pdf` }]);
     expect(await seen("admin")).toEqual([1, 1]);
+    expect(await seen("maker")).toEqual([1, 0]);
+    const log = "select order_id, opened_by, opener_name from print_file_opens";
+    expect((await as("admin", log)).rows).toEqual([{ order_id: id, opened_by: user.admin, opener_name: "admin" }]);
+    expect((await as("maker", log)).rows).toEqual([]);
+    await expect(as("admin", "delete from print_file_opens")).rejects.toThrow(/permission denied/);
+    // Only for the file that was asked for, and only for a moment.
+    const second = await order();
+    expect(await seen("admin")).toEqual([1, 1]);
+    await db.query("update print_file_opens set opened_at = now() - interval '2 minutes'");
+    expect(await seen("admin")).toEqual([1, 0]);
+    // Nobody makes a canceled book, so nobody needs its file.
+    await as("maker", "select cancel_order($1)", [second]);
+    await expect(as("admin", "select open_print_file($1)", [second])).rejects.toThrow("not for you");
     expect(await seen("other")).toEqual([0, 0]);
     await expect(as(null, "select id from print_orders")).rejects.toThrow(/permission denied/);
     // The file cannot be swapped once the order stands.

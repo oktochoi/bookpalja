@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { Database, OrderStatus } from "@/lib/supabase/database.types";
 
 export const ORDER_BUCKET = "orders";
-export const orderFile = (userId: string, orderId: string) => `${userId}/${orderId}.pdf`;
+export const printFile = (userId: string, fileId: string) => `${userId}/${fileId}.pdf`;
+export const MAX_WAITING = 5;
 export const MAX_QUANTITY = 100;
 
 /** In the order things happen. `label` is for admins, `told` for the person who ordered. */

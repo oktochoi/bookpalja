@@ -5,12 +5,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
 import { bookMemories } from "@/lib/books";
-import { ORDER_BUCKET, type OrderField, handleSchema, isStatus, orderFile, orderSchema } from "@/lib/orders";
+import { MAX_WAITING, ORDER_BUCKET, type OrderField, handleSchema, isStatus, orderSchema, printFile } from "@/lib/orders";
 import { type PdfProblem, albumBookPdf } from "@/lib/print/album-pdf";
 import { readBook } from "@/lib/print/book";
 
 export type OrderState = { error?: string; fields?: Partial<Record<OrderField, string>> };
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
+const TOO_MANY = "확인을 기다리는 주문이 이미 5개 있어요. 확인된 다음 다시 신청해 주세요.";
 const FAILED = "주문을 신청하지 못했어요. 잠시 후 다시 시도해 주세요.";
 const PROBLEMS: Record<PdfProblem, string> = {
   "not-allowed": "더 이상 쓸 수 없는 사진이나 글이 책에 있어요. 책을 열면 그 부분이 빠져요. 확인한 다음 다시 신청해 주세요.",
@@ -30,6 +31,10 @@ export async function placeOrder(bookId: string, orderId: string, form: FormData
   const { data: earlier } = await supabase.from("print_orders").select("id").eq("id", orderId).maybeSingle();
   if (earlier) redirect(`/orders?new=${orderId}`);
 
+  // Asked before the file is made, since one that is not used cannot be taken away again.
+  const { data: waiting } = await supabase.from("print_orders").select("id").eq("orderer_id", userId).eq("status", "requested").limit(MAX_WAITING);
+  if (waiting && waiting.length >= MAX_WAITING) return { error: TOO_MANY };
+
   const { data: book } = await supabase.from("books").select("album_id,document").eq("id", bookId).maybeSingle();
   const document = readBook(book?.document);
   const memories = book && (await bookMemories(supabase, book.album_id));
@@ -38,21 +43,18 @@ export async function placeOrder(bookId: string, orderId: string, form: FormData
   const result = await albumBookPdf(supabase, document, memories, "print");
   if ("problem" in result) return { error: PROBLEMS[result.problem] };
 
-  const files = supabase.storage.from(ORDER_BUCKET);
-  const path = orderFile(userId, orderId);
-  // A try that broke off may have left a file of an older version of the book.
-  await files.remove([path]);
-  const upload = await files.upload(path, result.pdf, { contentType: "application/pdf" });
+  // The orderer hands the file in but can never read it back, so each try gets a new name.
+  const fileId = crypto.randomUUID();
+  const upload = await supabase.storage.from(ORDER_BUCKET).upload(printFile(userId, fileId), result.pdf, { contentType: "application/pdf" });
   if (upload.error) {
     console.error("placeOrder upload", upload.error.message);
     return { error: /size/i.test(upload.error.message) ? "책 파일이 너무 커서 신청하지 못했어요. 쪽을 나눠 두 권으로 만들어 주세요." : FAILED };
   }
   const { quantity, recipient, phone, postcode, address, address_detail, request_note } = parsed.data;
-  const { error } = await supabase.rpc("place_order", { order_id: orderId, target_book: bookId, quantity, recipient, phone, postcode, address, address_detail, request_note });
+  const { error } = await supabase.rpc("place_order", { order_id: orderId, target_book: bookId, quantity, recipient, phone, postcode, address, address_detail, request_note, print_file: fileId });
   if (error && error.code !== "23505") {
     console.error("placeOrder", error.code);
-    await files.remove([path]); // refused by the database once an order uses it
-    return { error: error.code === "54000" ? "확인을 기다리는 주문이 이미 5개 있어요. 확인된 다음 다시 신청해 주세요." : FAILED };
+    return { error: error.code === "54000" ? TOO_MANY : FAILED };
   }
   revalidatePath("/orders");
   revalidatePath("/admin", "layout");

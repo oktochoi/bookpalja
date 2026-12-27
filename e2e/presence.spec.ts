@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { FAKE, befriend, createAlbum, signUp } from "./accounts";
-import { items, makeBook, pdf, put, saved, visible, write } from "./book-steps";
+import { items, makeBook, put, saved, visible, write } from "./book-steps";
 
 const canvas = (page: Page) => page.getByTestId("book-canvas");
 const part = (page: Page, text: string) => canvas(page).getByRole("button", { name: `글 ${text}` });
@@ -58,12 +58,15 @@ test("people see who is there, where they look and what they hold", async ({ pag
   await expect(marks(page).getByText("하린", { exact: true })).toBeVisible();
   await part(page, "첫눈 온 날").focus();
   await expect(marks(friend).getByText("옥토", { exact: true })).toBeVisible();
-  // Nothing of it gets into the PDF.
-  const file = await pdf(page, "디지털 PDF");
+  // It is only on the screen: neither saved nor in the preview.
+  const { book: stored } = await (await page.request.get(`/api/books/${book.split("/").at(-2)}`)).json().then((state) => ({ book: JSON.stringify(state) }));
+  for (const word of ["옥토", "하린"]) expect(stored).not.toContain(word);
+  await page.getByRole("button", { name: "미리보기" }).click();
+  await expect(page.getByRole("dialog").getByText("하린", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await friend.goto(book.replace("/edit", ""));
   await expect(others(page)).toHaveCount(0);
   await expect(marks(page).locator("*")).toHaveCount(0);
-  expect((await pdf(page, "디지털 PDF")).length).toBe(file.length);
   await friend.goto(book);
 
   // On another spread: shown in the list, not on this paper; pressing goes there.

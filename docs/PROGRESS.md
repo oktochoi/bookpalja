@@ -183,3 +183,12 @@
 - 실기기/실물 검사: 없음. 세 사람이 있는 화면을 390/1440px에서 눈으로 확인(Chrome).
 - 미해결: 실제 Realtime의 지연·한도, 5명·10명 동시 접속, 휴대폰·카카오톡 확인. 드래그 중 미리보기와 새로고침 뒤 미저장 변경 복구 없음. 개인정보처리방침 등 정책 문서 없음.
 - 관련 결정 문서: DECISIONS.md ADR-019, COEDIT_DESIGN.md 27장.
+
+### 2026-12-27 | 편집기 개편 1단계: PDF 권한과 책 관리 자리 옮기기
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 1단계.
+- 실제 변경 파일: supabase/migrations/20261228030000_admin_only_pdf.sql(신규)과 rollback, features/orders/actions.ts, app/api/orders/, app/admin/orders/, features/books/book-tools.tsx, features/editor/book-editor.tsx, lib/, tests/db/orders.test.ts, e2e/, docs/. 삭제: app/api/books/[bookId]/pdf.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 나머지는 모의 서버): 책을 만든 사람과 주문한 사람이 화면·API·Storage 어느 쪽으로도 PDF를 받지 못함. 관리자는 기록이 남은 뒤에만 파일을 읽음. 취소된 주문은 관리자도 받지 못함. SQL을 되돌렸다가 다시 적용해도 오류 없음.
+- 실행한 명령과 결과: lint, typecheck 통과. `npm test` 169개 통과. e2e는 책·친구·주문·공유·실시간·접속자·편집·계정 파일을 나눠 실행해 모두 통과.
+- 실기기/실물 검사: 없음. 열 번째 migration은 실제 Supabase에 적용 전.
+- 미해결: 실패한 주문이 남긴 파일은 관리자가 직접 지워야 함(ADMIN.md). 사용자가 책을 파일로 보관할 방법이 없음.
+- 관련 결정 문서: DECISIONS.md ADR-020.

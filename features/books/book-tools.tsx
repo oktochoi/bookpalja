@@ -2,7 +2,7 @@
 
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, type RefObject, useRef, useState, useTransition } from "react";
+import { type FormEvent, type MouseEvent, type RefObject, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TextField } from "@/components/ui/text-field";
@@ -62,40 +62,38 @@ function DeleteDialog({ book, dialogRef, leave }: DialogProps & { leave: boolean
   );
 }
 
-/** The "⋯" next to a book on a shelf. */
-export function BookMenu({ book }: { book: Book }) {
-  const renameRef = useRef<HTMLDialogElement>(null);
+const item = "min-h-11 cursor-pointer text-base";
+
+/** The "⋯" of a book its maker takes care of: next to it on a shelf, and in the editor with `editor`. */
+export function BookMenu({ book, editor }: {
+  book: Book;
+  editor?: {
+    /** Saves before going to another page. */
+    onLeave: (event: MouseEvent, href: string) => void;
+    /** Opened by pressing the title as well. */
+    renameRef: RefObject<HTMLDialogElement | null>;
+  };
+}) {
+  const ownRef = useRef<HTMLDialogElement>(null);
+  const renameRef = editor?.renameRef ?? ownRef;
   const deleteRef = useRef<HTMLDialogElement>(null);
+  const [share, order] = [`/books/${book.id}/share`, `/books/${book.id}/order`];
   return (
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="-mr-2 size-11 shrink-0" aria-label={`${book.title} 관리`}><MoreHorizontal /></Button>
+          <Button variant="ghost" size="icon" className="-mr-2 size-11 shrink-0" aria-label={editor ? "더보기" : `${book.title} 관리`}><MoreHorizontal /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44 text-foreground">
-          <DropdownMenuItem className="min-h-11 cursor-pointer text-base" onSelect={() => renameRef.current?.showModal()}>제목 바꾸기</DropdownMenuItem>
-          <DropdownMenuItem asChild className="min-h-11 cursor-pointer text-base"><Link href={`/books/${book.id}/share`}>공유하기</Link></DropdownMenuItem>
-          <DropdownMenuItem asChild className="min-h-11 cursor-pointer text-base"><Link href={`/books/${book.id}/order`}>인쇄 주문하기</Link></DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11 cursor-pointer text-base text-destructive focus:text-destructive" onSelect={() => deleteRef.current?.showModal()}>책 지우기</DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={() => renameRef.current?.showModal()}>제목 바꾸기</DropdownMenuItem>
+          <DropdownMenuItem asChild className={item}><Link href={share} onClick={(event) => editor?.onLeave(event, share)}>공유하기</Link></DropdownMenuItem>
+          {/* While decorating, ordering waits in the preview. */}
+          {!editor && <DropdownMenuItem asChild className={item}><Link href={order}>인쇄 주문하기</Link></DropdownMenuItem>}
+          <DropdownMenuItem className={`${item} text-destructive focus:text-destructive`} onSelect={() => deleteRef.current?.showModal()}>책 지우기</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <RenameDialog key={book.title} book={book} dialogRef={renameRef} />
-      <DeleteDialog book={book} dialogRef={deleteRef} leave={false} />
+      <DeleteDialog book={book} dialogRef={deleteRef} leave={!!editor} />
     </>
-  );
-}
-
-/** The same at the end of the editor's settings. */
-export function BookTools({ book }: { book: Book }) {
-  const renameRef = useRef<HTMLDialogElement>(null);
-  const deleteRef = useRef<HTMLDialogElement>(null);
-  const link = "min-h-11 cursor-pointer underline underline-offset-4";
-  return (
-    <section aria-label="책 관리" className="flex flex-wrap gap-x-5 border-t pt-5">
-      <button type="button" className={link} onClick={() => renameRef.current?.showModal()}>제목 바꾸기</button>
-      <button type="button" className={`${link} text-destructive`} onClick={() => deleteRef.current?.showModal()}>이 책 지우기</button>
-      <RenameDialog key={book.title} book={book} dialogRef={renameRef} />
-      <DeleteDialog book={book} dialogRef={deleteRef} leave />
-    </section>
   );
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PASSWORD, createAlbum, mailLink, newEmail, signUp, someoneElse } from "./accounts";
-import { makeBook, pdf, put, saved, visible, write } from "./book-steps";
+import { fillOrder, makeBook, put, saved, submit, visible, write } from "./book-steps";
 
 test("friends join by link, share memories, and leave the book when they say so", async ({ page, browser }) => {
   test.slow();
@@ -71,8 +71,9 @@ test("friends join by link, share memories, and leave the book when they say so"
   await put(page, { words: "하린의 사진", date: true });
   await expect(page.getByTestId("book-canvas").getByText("하린의 사진")).toBeVisible();
   await saved(page);
-  await pdf(page, "디지털 PDF");
-  await page.getByRole("button", { name: "인쇄용 PDF" }).filter({ visible: true }).click();
+  await page.goto(address.replace("/edit", "/order"));
+  await fillOrder(page);
+  await submit(page);
   await expect(page.getByText("친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요.", { exact: false })).toBeVisible();
 
   await friend.goto(album);
@@ -81,9 +82,9 @@ test("friends join by link, share memories, and leave the book when they say so"
   await friend.getByLabel("디지털 책에 담아도 좋아요.").uncheck();
   await friend.getByRole("button", { name: "저장" }).click();
   await expect(visible(friend, "책에 담기: 동의 안 함")).toBeVisible();
-  // Also for a book that is already open.
-  await page.getByRole("button", { name: "디지털 PDF" }).filter({ visible: true }).click();
-  await expect(page.getByText("더 이상 책에 쓸 수 없는 사진이나 글이 있어요.", { exact: false })).toBeVisible();
+  // Also for an order that was being filled in.
+  await submit(page);
+  await expect(page.getByText("더 이상 쓸 수 없는 사진이나 글이 책에 있어요.", { exact: false })).toBeVisible();
   await page.goto(address);
   await expect(page.getByText("동의가 거두어진 부분 3개가 빠졌어요.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("book-canvas").getByText("하린의 사진")).toHaveCount(0);

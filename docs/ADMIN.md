@@ -17,7 +17,8 @@
    - 바꾸기 전 책은 `private.books_before_v3`에 남는다. 책들이 잘 열리는지 확인한 다음 `drop table private.books_before_v3;`로 지운다. 지운 글과 사진 정보가 그 안에 남아 있으므로 오래 두지 않는다.
    - 문제가 있어 이전 앱으로 돌아가야 하면 `supabase/rollback/20261227235000_shared_editing.sql`을 실행한다. 그동안 고친 내용은 남는다.
 8. 이어서 `supabase/migrations/20261228000000_presence.sql`을 실행한다. 접속자·커서 표시와 글상자 잠금에 필요하다. 없으면 새 앱에서 책이 저장되지 않는다. 되돌릴 때는 이 SQL의 rollback을 7번보다 먼저 실행한다.
-9. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
+9. 이어서 `supabase/migrations/20261228030000_admin_only_pdf.sql`을 실행한다. PDF를 관리자만 받게 한다. 새 앱 코드와 같은 때에 적용한다. 둘 중 하나만 바뀌면 주문 신청이 실패한다. 되돌릴 때는 이 SQL의 rollback을 가장 먼저 실행한다.
+10. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
 
 ## 2. 주문이 흐르는 순서
 | 상태 | 누가 | 하는 일 |
@@ -31,10 +32,18 @@
 온라인 결제, 자동 발주, 알림 메일은 없다. 관리자가 `/admin`을 직접 확인하고, 주문한 사람은 ‘내 주문’에서 안내를 본다.
 
 ## 3. 권한과 개인정보
+- PDF는 관리자만 받는다. 받을 때마다 이름과 시각이 주문 화면의 ‘파일을 받은 기록’에 남고, 취소된 주문의 PDF는 받을 수 없다. 주문한 사람은 자기 주문의 파일도 받을 수 없다.
 - 관리자는 주문과 주문에 딸린 PDF만 본다. 앨범, 기록, 책은 열 수 없다. 데이터베이스 권한(RLS)으로 막는다.
 - 주문한 순간의 PDF를 따로 보관하므로, 뒤에 책을 고치거나 지워도 주문은 그대로다.
 - 친구가 인쇄에 동의하지 않은 사진·글이 있으면 신청이 막힌다. 신청한 뒤에 동의를 거두어도 이미 만든 PDF에서는 빠지지 않는다. 이때는 관리자가 주문을 취소하고 새로 받는다.
 - 받는 사람, 연락처, 주소를 저장한다. **실제 주문을 받기 전에 정할 것:** 보관 기간과 삭제 방법, 개인정보 처리방침, 환불·교환 기준.
+
+- 주문을 신청하다 마지막에 실패하면 쓰이지 않는 파일이 `orders` 버킷에 남는다. 가끔 아래 SQL로 찾아 Supabase의 Storage 화면에서 지운다.
+  ```sql
+  select name, created_at from storage.objects o
+  where bucket_id = 'orders' and created_at < now() - interval '1 day'
+    and not exists (select 1 from public.print_orders p where p.file_path = o.name);
+  ```
 
 ## 4. 다음 단계 (아직 없음)
 1. 새 주문 알림(메일 등)과 배송 정보 삭제

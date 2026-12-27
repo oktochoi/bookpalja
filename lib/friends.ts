@@ -6,3 +6,7 @@ export function formatShortDay(time: string) {
   const korea = new Date(new Date(time).getTime() + 9 * 60 * 60 * 1000);
   return `${korea.getUTCMonth() + 1}월 ${korea.getUTCDate()}일`;
 }
+export function formatMoment(time: string) {
+  const korea = new Date(new Date(time).getTime() + 9 * 60 * 60 * 1000);
+  return `${formatShortDay(time)} ${korea.getUTCHours()}시 ${String(korea.getUTCMinutes()).padStart(2, "0")}분`;
+}

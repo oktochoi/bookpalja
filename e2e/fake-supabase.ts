@@ -184,7 +184,7 @@ async function storage(path: string, request: IncomingMessage, data: Buffer, bod
     return { status: 500, body: { statusCode: "500", error: "down", message: "down" } };
   }
   try {
-    await queryAs(db, claims, "insert into storage.objects (bucket_id, name) values ($1, $2) returning id", [bucket, file]);
+    await queryAs(db, claims, "insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, file]);
   } catch (error) {
     return { status: 400, body: { statusCode: "403", error: "Unauthorized", message: (error as Error).message } };
   }
