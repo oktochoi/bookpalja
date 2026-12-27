@@ -1,17 +1,41 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# 책팔자. — AI 개발 공통 지침 v2.0
+2026-12-27 | 사진 중심 공동 기록 및 포토북 MVP
 
-## This is NOT the Next.js you know
+## 제품의 본질
+- 우리 목표는 책 편집 도구가 아니라 함께 찍은 사진을 통해 기억을 다시 만나고, 그 기록을 실물 포토북으로 남기는 경험이다.
+- 한 문장: 친구들과 사진과 짧은 이야기를 모아, 감각적인 포토북으로 간직하는 서비스.
+- 핵심: 비공개 공동 공간 + 사진 중심 기록 + 템플릿 + 웹 북/PDF/실물 배송. 초기 대상은 한동대 슬기짜기, 새새, 동아리. 여행, 게임(롤), 커플, 신앙은 이후 확장 사례다.
+- 새 기능은 사진 기록·공동 참여·포토북 완성 중 적어도 하나에 기여해야 한다. 이유 없이 기능을 증설하지 않는다.
+- 사용자 경험의 기본 순서: 공동 공간 생성 → 초대/승인 → 사진 선택 → 짧은 기억 기록 → 함께 보기 → 포토북에 담기 → 템플릿/선택적 꾸미기 → 미리보기·확정 → 웹 북/PDF/주문.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+## 문서 지도
+| 문서 | 역할 |
+|---|---|
+| [docs/PRODUCT.md](docs/PRODUCT.md) | 제품 범위, 가설, 정책, 성공 지표 |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | 시각 디자인, 토큰, 컴포넌트 |
+| [docs/UX_FLOW.md](docs/UX_FLOW.md) | 화면별 요구사항, UX·경로 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 폴더, API, 렌더러 |
+| [docs/DATABASE.md](docs/DATABASE.md) | 데이터 모델, 상태, RLS |
+| [docs/SECURITY_STORAGE.md](docs/SECURITY_STORAGE.md) | 쿠키, 초대, 파일, 개인정보 |
+| [docs/PRINT_SPEC.md](docs/PRINT_SPEC.md) | 판형, PDF, 제본 및 수동 주문 |
+| [docs/MVP_ROADMAP.md](docs/MVP_ROADMAP.md) | 단계·완료 조건·테스트 |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | 결정과 검증 필요 항목 |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | 실제 진행 기록 및 다음 작업 |
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## 개발 규칙
+1. 작업 전 저장소 구조, package.json, lockfile, 현재 diff, 관련 문서를 읽는다. 기존 Supabase/Next.js 스타터가 있다면 유지하고 불필요하게 재초기화하지 않는다. 현재 구현이 문서와 다르면 차이를 설명하고 사용자 결정이 필요한 부분을 질문한다.
+2. 요청된 단계만 구현한다. 간단한 계획 → 테스트 → 최소 구현 → 검사 → 결과 보고. DB 변경은 SQL migration과 타입 갱신을 포함한다. 테스트 없이 완료했다고 주장하지 않는다.
+3. Next.js App Router + TypeScript + Supabase 기준. 설치 버전과 공식 API를 확인한다(Next.js는 `node_modules/next/dist/docs/`의 설치 버전 문서 우선). 서버 컴포넌트 기본, 브라우저 상호작용만 Client Component. 서비스 키/토큰/개인 파일을 클라이언트 번들·로그·Git에 넣지 않는다.
+4. UI를 위한 구조와 영구 데이터 모델, PDF renderer는 분리한다. 사진 원본/인쇄 적합 품질 및 썸네일은 Storage, 구성·텍스트는 DB, 손글씨 좌표/벡터, 공용 스티커 SVG, 완성본 PDF. 사진을 SVG나 Base64로 변환 저장하지 않는다.
+5. 모든 책·기록·파일은 기본 비공개. 서버 검증된 세션+승인 멤버십과 RLS로 접근 통제. 초대 링크만으로 내용을 볼 수 없으며, 작성자만 자신의 원본 기록을 수정한다. 인쇄 포함은 별도 명시적 동의. 권한 검증은 UI 표시만으로 대체하지 않는다.
+6. 게스트는 브라우저별 계정으로 재접속하되 장기 보존은 인증 연결을 권장. 카카오 인앱 브라우저 외부 전환은 시도/버튼/복사 fallback 모두, 실제 기기 확인. 인증 세션을 URL로 보내지 않는다.
+7. 템플릿은 기본으로 제공. 사진 선택 후 짧은 기록이 첫 화면, 캔버스 자유 편집은 선택 기능. 모바일 우선, 태블릿 펜·PC 대응, 접근성·실패/빈/로딩 상태 고려.
+8. 브랜드는 Playful Editorial, 따뜻한 아이보리·코발트. 실제 사진과 종이 질감을 중심으로; 과한 카드·그라데이션·장식·복잡한 대시보드를 피하고 레퍼런스를 복제하지 않는다.
+9. 새 라이브러리는 이유/대안/라이선스 확인, 불필요한 기능 및 과잉 추상화 금지. 환경변수 예시만 커밋. 프로덕션 변경, 결제, destructive migration, 외부 데이터 전송은 사용자 승인 없이 실행하지 않는다.
+10. 사실은 출처와 확인 시점, 가설·추정은 명시한다. 임의 시장 점수 금지. 실제 측정하지 않은 비용 절감/성능/인쇄 결과를 보장하지 않는다.
+11. 작업 종료 시 변경 파일, 실행한 테스트와 결과, 남은 한계, 다음 작업을 보고하고 PROGRESS.md를 갱신한다. 설계 변경은 DECISIONS.md와 해당 문서도 갱신한다. 사용자 작업을 덮어쓰거나 임의 커밋/푸시하지 않는다.
 
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
+## 현재 기준
+- v1.0의 책 우선 UX를 v2.0 사진 우선 UX로 교체. 이전 버전의 인증·프라이버시·저장·디자인·인쇄 정책은 상세 문서로 유지되며 여기와 충돌하면 v2.0 우선.
+- 아직 앱 구현·실기기·인쇄·사용자 검증은 확인되지 않았다. 상세 스택, 가격, 일정은 후보/가설이다.
+- 다음은 로컬 프로젝트 조사 및 A5 사진·텍스트·손글씨 → JSON → PDF 기술 검증. 실제 코드가 이미 있다면 현 상태부터 검토한다.

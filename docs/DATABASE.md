@@ -1,0 +1,60 @@
+# DATABASE — 도메인 및 RLS 설계
+2026-12-27 | 논리 모델, 실제 SQL migration 전
+
+## 모델
+Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료는 UUID, 생성/수정 시각 UTC, 필요한 곳 revision 및 schema version. 삭제는 고지된 정책에 따라 처리. 사진과 편지는 DB binary/Base64 금지.
+
+| 테이블 | 핵심 필드 / 관계 |
+|---|---|
+| profiles | id(FK auth.users), display_name, avatar_asset_id nullable |
+| albums | id, owner_id, title, cover_asset_id, purpose, status, optional_closes_at |
+| album_members | album_id, user_id, role(owner/member), status(pending/approved/rejected/revoked), approved_at, unique(album_id,user_id) |
+| album_invites | id, album_id, token_hash unique, expires_at, revoked_at, max_uses, used_count |
+| memories | id, album_id, author_id, caption, occurred_on(date nullable), visibility(private/members), state(draft/published/deleted), revision, digital_consent, print_consent |
+| memory_revisions | id, memory_id, revision, immutable caption/date/visibility/asset references; consent 변경은 현재 적용 정책과 별도 기록 |
+| assets | id, album_id, uploader_id, object_key, thumbnail_key, mime, byte_size, width, height, sha256 optional, status |
+| memory_assets | memory_id, asset_id, position, unique(memory_id,position); same album 제약 |
+| books | id, album_id, creator_id, title, cover_spec jsonb, state, current_version_id nullable |
+| pages | id, book_id, sort_order, author_id, template_version_id, layout jsonb, revision |
+| page_sources | page_id, memory_revision_id, position; 동일 album의 consented 기록만 |
+| page_revisions | id, page_id, revision, layout jsonb |
+| templates / template_versions | id, key, content_schema, version, layout_schema, active |
+| themes / theme_versions | id, key, version, style_tokens, active |
+| book_versions | id, book_id, version_no, frozen_manifest jsonb, print_spec_version, created_by, created_at |
+| exports | id, book_version_id, format(digital/print_interior/print_cover), spec_version, object_key, status, byte_size, error_code, unique(version,format,spec) |
+| gift_links | id, book_version_id, token_hash, expiry, revoked_at, optional verified recipient binding |
+| orders | id, buyer_id, book_version_id, status, currency, total_amount, delivery_fields restricted, tracking_no nullable |
+| order_items | id, order_id, product_snapshot, quantity, unit_amount |
+| consent_events | id, memory_id, user_id, consent_scope, value, occurred_at, policy_version |
+
+- 초기 SQL은 필요한 테이블부터 단계적으로 작성. 실제 테이블명 고정 후 DB generated TypeScript types 사용.
+- memberships는 owner 포함, owner transfer는 MVP 제외. book은 album에 종속. 기록 작성 권한과 책 제작/순서/확정 권한 분리.
+- 기록 조회/정렬은 album_id, occurred_on, created_at 인덱스. FK와 unique/check constraint로 상태·크기·권한 관련 무결성 강제.
+- RLS 정책만으로 참조 무결성과 동의가 완전하지 않으므로 privileged 서버 트랜잭션 또는 안전한 DB 함수로 확정. security definer 함수는 search_path 고정, 최소 권한, 호출자 확인, 필요 없는 execute 권한 회수.
+
+## 상태
+- album: OPEN / CLOSED / ARCHIVED (책 확정과 독립)
+- member: pending → approved/rejected; approved → revoked
+- memory: draft → published → deleted; visibility separate. 공개 기록 수정은 새 revision.
+- book: DRAFT → FINALIZED / ARCHIVED. 확정 버전은 고정; 새 제작·수정은 새 draft/version. 출력 실패가 확정을 되돌리지 않음.
+- export: pending → processing → ready/failed, failed → retry
+- order: PENDING → PAID → PRINTING → PACKED → SHIPPED → DELIVERED, 취소/실패/환불 분기. 현재 payment 상태는 서버 검증.
+
+## RLS 매트릭스
+| 데이터 | 방장(승인) | 승인 기여자 | 미승인/외부인 | 수신자 |
+|---|---|---|---|---|
+| 앨범 | 조회/수정 | 조회 | 제한 초대 정보만 | 없음 |
+| 기록 공개 | 조회/자기 것 수정 | 조회/자기 것 수정 | 없음 | 없음 |
+| 비공개/초안 | 본인의 것만 | 본인의 것만 | 없음 | 없음 |
+| 멤버/초대 | 승인/폐기 | 본인 상태, 필요한 공개 명단 | 본인 요청 | 없음 |
+| 책 초안 | 생성/구성/확정 | 권한이 부여된 초안 조회, 자기 페이지 내용만 수정 | 없음 | 없음 |
+| 확정본 | 인가된 열람 | 독자 정책에 따라 | 없음 | 유효한 별도 열람 권한만 |
+| assets/exports | 상위 객체의 권한을 따른다 | 동일 | 없음 | 확정본에 포함되고 승인된 파일만 |
+| orders | 본인 주문만 | 본인 주문만 | 없음 | 인증된 구매자만 |
+
+관리자 권한은 일반 profile의 임의 필드가 아닌 서버 관리 권한에서 검증. 담당 범위 내 주문 및 인쇄 파일에만 접근/감사 로그. 비공개 기록의 임의 열람 금지.
+- 책 제작 및 인쇄 포함은 기록 소유자가 명시적으로 동의한 scope에서만. 기억 원본의 비공개/권한 취소/동의 철회는 새 생성 및 미확정 책에서 즉시 제외 또는 재검수. 이미 전달한 PDF/책 회수는 불가능할 수 있으므로 고지; 기존 확정본의 온라인 접근 철회/보존/주문 처리 정책은 출시 전 확정.
+- 자산 URL은 임의 asset_id 요청이 아니라 현재 상위 권한과 연결된 컨텍스트로 제공. 서명 URL 발급 후 TTL 동안의 접근 한계 고지 및 짧은 TTL 사용.
+
+## 테스트
+방장 A, 승인 B, 미승인 C, 다른 앨범 D, 수신자 E, 운영자 F. 직조회/REST/Storage signed URL 경로 모두 검증. B의 A기록 수정 실패, C/D의 조회/자산 실패, E의 원본 앨범 접근 실패, 비공개 기록/동의 누락 페이지 출력 차단, revoke 후 새로운 URL 발급 차단, revision conflict, 초대 max use race, 확정 snapshot 불변, 주문 가격 조작 실패. 성공 경로도 테스트한다.

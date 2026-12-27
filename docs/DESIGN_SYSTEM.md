@@ -1,0 +1,61 @@
+# DESIGN SYSTEM — Playful Editorial
+2026-12-27 | 시각 디자인 기준, 테스트 전
+
+## 아트 디렉션
+사진의 감정과 종이의 따뜻함이 중심. 독립서점/인쇄 브랜드 + 창작의 재미. 서비스의 조작부는 깔끔하고 기록·포토북 자체는 개성 있게. 빈 공간, 좋은 타이포, 실물 샘플 사진. 과한 SaaS 대시보드, 글래스, 카드 안 카드, 과도한 동그라미·배지·그라데이션 금지. 실제 제품 사진을 우선 사용하며 아직 없다면 예시임을 표시한다. 업로드 사진을 AI로 자동 변경하지 않는다.
+
+## 색상 (CSS semantic tokens)
+| 변수 | 값 | 역할 |
+|---|---|---|
+| --background | #F7F5EF | Paper, 기본 배경 |
+| --foreground | #22241F | Ink, 본문 |
+| --surface | #FFFFFF | 입력/모달/작업 영역 |
+| --primary | #3248BE | Cobalt, 주 CTA |
+| --primary-hover | #263A9F | hover/pressed |
+| --primary-light | #E5E9FA | selected background |
+| --primary-foreground | #FFFFFF | CTA 글자 |
+| --muted-foreground | #686A63 | 보조 글자 |
+| --border | #E4E1D9 | 구분선 |
+| --coral | #EBA89C | 감성적 포인트 |
+| --butter | #F4C86B | 따뜻한 포인트 |
+| --sage | #9CAB91 | 차분한 포인트 |
+| --success | #397451 | 저장/완료 |
+| --warning | #9A6700 | 주의 |
+| --error | #B42318 | 오류 |
+- 보조색은 책 디자인/작은 장식 위주. 밝은 색 배경에 흰색 본문 금지. 상태는 텍스트·아이콘 함께. focus ring과 대비(WCAG AA 목표) 실측.
+
+## 글꼴
+UI Pretendard, 편집 제목 마루부리, 영문 포인트 Cormorant Garamond 후보. 실제 파일 라이선스와 웹 배포/PDF 임베딩 확인. 시스템 폰트 fallback.
+| 역할 | 데스크톱 / 모바일 |
+|---|---|
+| Hero | 56–72px / 32–40px |
+| Page title | 28–36px / 24–28px |
+| Section | 20–24px / 20px |
+| Body | 15–16px / 15–16px |
+| Caption | 12–14px |
+| Button | 15–16px |
+본문 line-height 1.5~1.7, 제목 1.15~1.3부터 검토. 방대한 문구 대신 실제 내용을 보여준다.
+
+## 레이아웃 및 상태
+- 4px 그리드, 여백 8/12/16/24/32/48/64px. 버튼/입력 높이 48px, 터치 타깃 최소 44px 목표. 버튼 radius 10, 카드 12, 모달 20, 종이 2~4px.
+- 모바일 좌우 20px, PC max-width 1280px, 1/2/3열은 화면 크기와 사진 비율 기준. 390px 모바일, 768px 태블릿, 1440px PC로 리뷰.
+- 주 CTA 화면당 하나를 기본으로. 흰 배경에 명확한 secondary, destructive는 오류색과 확인 단계. 로딩 skeleton, 빈 상태, 오류 retry, 비활성 reason, 저장중/저장됨/실패 표시.
+- 아이콘 Lucide 후보 20~24px, 의미 있는 라벨. 호버 외에도 터치/키보드 가능. 일반 모션 150~250ms, 책 넘김·기록 추가만 특별한 모션, prefers-reduced-motion.
+- 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시.
+- 랜딩: 사진/실물 포토북 hero, 짧은 한 줄, CTA '우리의 추억 모으기'. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
+- 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 좌우 도구/중앙 종이. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
+- 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
+
+## 테마 및 템플릿
+기본 3종: 인생샷(사진1+한줄), 추억 네컷(사진4), 그때 못했던 말(편지). 출시 확대 5종: 우정 상장, 추억 인터뷰, 너의 프로필, 내가 그린 너, 10년 뒤 우리. 필름로그(필름/아이보리), 하이틴(코발트/핑크/버터), 문학책(세리프/여백)의 3테마를 레이아웃과 분리. 8×3 최대 24조합은 품질 검증 후 노출.
+- 기본 사진 선택/텍스트 슬롯 작성, 나중에 스티커·손글씨·배경·이동/회전/크기 조절. 템플릿 변경으로 내용 손실되면 확인.
+- A5 비율, 넘침/안전 영역 표시. 원본 텍스트와 스타일 ID 및 글꼴 버전으로 PDF와 동일 렌더링.
+- 기본 스티커는 자체 또는 허락된 자산; 저작권이 있는 캐릭터·게임 로고 임의 복제 금지.
+
+## 레퍼런스 (영감, 복제 금지)
+- Artifact Uprising https://www.artifactuprising.com/ — 제품 사진, 여백, 실물책
+- OIMU https://oimu-seoul.com/ — 독립 출판·인쇄물 감각
+- Canva https://www.canva.com/ — 템플릿 탐색 및 편집
+- Zinnia https://www.pixiteapps.com/ — 스티커와 손글씨 경험
+- Kudoboard https://www.kudoboard.com/ — 공동 참여와 선물
+현재 참고 대상이며 직접적인 UX 효과를 검증한 자료는 아님.
