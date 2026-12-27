@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit"],
   // AGENTS.md is maintained by hand; keep `next dev` from rewriting it.
   agentRules: false,
+  // The badge covers bottom toolbars at phone sizes; errors still show.
+  devIndicators: false,
   experimental: { agentUpgrade: false },
 };
 
