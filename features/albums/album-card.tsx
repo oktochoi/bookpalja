@@ -4,7 +4,7 @@ import { PhotoImage } from "@/features/memories/photo";
 import type { Cover } from "@/lib/albums";
 import type { Photo } from "@/lib/memories";
 import { cn } from "@/lib/utils";
-import { photoAddresses } from "./covers";
+import { photoAddresses } from "./photo-addresses";
 
 /** An album by its cover, the way it was made, next to its latest photos. */
 export function AlbumCard({ album, cover, photos, note }: { album: { id: string; title: string; cover_color: CoverColor }; cover: Cover; photos: Photo[]; note: string }) {

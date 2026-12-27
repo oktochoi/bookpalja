@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
-import { NewAlbumForm } from "@/features/albums/new-album-form";
+import { AlbumForm } from "@/features/albums/album-form";
 import { todayInKorea } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
 
@@ -15,7 +15,7 @@ async function Form() {
   const { data: styles, error } = await supabase.rpc("album_cover_styles");
   // Without its SQL only what the database can hold is offered.
   if (error) console.error("cover styles", error.code, error.message);
-  return <NewAlbumForm today={todayInKorea()} styles={styles ?? []} />;
+  return <AlbumForm today={todayInKorea()} styles={styles ?? []} />;
 }
 
 export default function NewAlbumPage() {

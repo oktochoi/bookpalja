@@ -12,5 +12,3 @@ export async function albumCovers(supabase: Awaited<ReturnType<typeof createClie
   const covers = new Map(data?.map((album) => [album.id, { style: album.cover_style, layout: album.cover_layout, photos: album.cover_photos, custom: album.custom_category }]));
   return (id: string) => covers.get(id) ?? PLAIN;
 }
-
-export const photoAddresses = (ids: string[]) => ids.map((id) => `/api/photos/${id}/view`);

@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect, test } from "@playwright/test";
-import { FAKE, befriend, file, jpeg, openMenu, signUp, someoneElse } from "./accounts";
+import { FAKE, befriend, createAlbum, file, jpeg, openMenu, signUp, someoneElse } from "./accounts";
 
-const input = (page: Page) => page.locator('input[type="file"]');
+const input = (page: Page) => page.locator('input[type="file"]').filter({ visible: true });
 const pick = (page: Page, name: string) => page.getByRole("radio", { name, exact: true }).locator("..").click();
 const submit = (page: Page) => page.getByRole("button", { name: "앨범 만들기" }).click();
 const preview = (page: Page) => page.locator("form > div [style], form > div > div > div").first();
@@ -97,6 +97,25 @@ test("a photo that does not arrive keeps everything, and one album comes of it",
   await expect(page.getByRole("listitem")).toContainText("고친 이름");
 });
 
+test("photos that were sent and then left out are deleted", async ({ page }) => {
+  const photos = await Promise.all(["#c33", "#3c3", "#33c"].map(async (color, i) => file(`p${i}.jpg`, await jpeg(900, 600, color))));
+  const email = await signUp(page, "유나");
+  await page.goto("/albums/new");
+  await page.getByLabel("앨범 이름").fill("바꾼 사진");
+  await pick(page, "콜라주");
+  await input(page).setInputFiles(photos.slice(0, 2));
+  // The first photo arrives, the second does not.
+  let sent = 0;
+  await page.route("**/api/albums/*/photos", (route) => (++sent === 2 ? route.abort() : route.continue()));
+  await submit(page);
+  await expect(page.getByRole("alert").filter({ hasText: "p1.jpg: 연결이 끊겼어요" })).toBeVisible();
+  await page.getByRole("button", { name: "대표 사진 1 빼기" }).click();
+  await input(page).setInputFiles([photos[2]]);
+  await submit(page);
+  await expect(page.getByRole("heading", { level: 1, name: "바꾼 사진" })).toBeVisible();
+  expect(await (await page.request.get(`${FAKE}/test/files?email=${email}`)).json()).toEqual({ files: 6, assets: 2 });
+});
+
 test("before the SQL was run, only what can be saved is offered", async ({ page }) => {
   await signUp(page, "지우");
   await page.request.get(`${FAKE}/test/missing?rpc=album_cover_styles`);
@@ -125,4 +144,53 @@ test("the cover's help and your own menu work by keyboard", async ({ page }) => 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/orders$/);
+});
+
+test("an album is changed later by its owner only, and photos left out are deleted", async ({ page, browser }) => {
+  const [red, blue] = await Promise.all(["#c33", "#33c"].map(async (color, i) => file(`p${i}.jpg`, await jpeg(900, 600, color))));
+  const email = await signUp(page, "옥토");
+  const stored = async () => (await page.request.get(`${FAKE}/test/files?email=${email}`)).json();
+  const save = () => page.getByRole("button", { name: "저장하기" }).click();
+  const album = await createAlbum(page, "처음 이름");
+  await page.getByRole("link", { name: "앨범 꾸미기" }).click();
+  await expect(page).toHaveURL(`${album}/edit`);
+  await input(page).setInputFiles([red]);
+  await pick(page, "와인");
+  await pick(page, "게임");
+  await save();
+  await expect(page).toHaveURL(album);
+  await expect(page.getByText("아직 나만 있어요 · 게임")).toBeVisible();
+  expect(await stored()).toEqual({ files: 3, assets: 1 });
+
+  // What was saved is what the form starts from, and the photo stays where it is.
+  await page.goto(`${album}/edit`);
+  await expect(page.getByLabel("앨범 이름")).toHaveValue("처음 이름");
+  for (const name of ["사진형", "와인", "게임"]) await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
+  await expect.poll(() => loaded(preview(page).locator("img"))).toEqual([true]);
+  await page.getByLabel("앨범 이름").fill("고친 이름");
+  await pick(page, "풀커버");
+  await save();
+  await expect(page.getByRole("heading", { level: 1, name: "고친 이름" })).toBeVisible();
+  expect(await stored()).toEqual({ files: 3, assets: 1 });
+
+  await page.goto(`${album}/edit`);
+  await pick(page, "콜라주");
+  await input(page).setInputFiles([blue]);
+  await save();
+  await expect(page).toHaveURL(album);
+  expect(await stored()).toEqual({ files: 6, assets: 2 });
+  const friend = await befriend(page, browser, album, "민서");
+  await page.goto(`${album}/edit`);
+  await pick(page, "클래식");
+  await save();
+  await expect(page).toHaveURL(album);
+  expect(await stored()).toEqual({ files: 0, assets: 0 });
+
+  await friend.goto(album);
+  await expect(friend.getByRole("heading", { level: 1, name: "고친 이름" })).toBeVisible();
+  await expect(friend.getByRole("link", { name: "앨범 꾸미기" })).toHaveCount(0);
+  await friend.goto(`${album}/edit`);
+  await expect(friend.getByText("앨범을 만든 사람만 바꿀 수 있어요.")).toBeVisible();
+  await expect(friend.getByRole("button", { name: "저장하기" })).toHaveCount(0);
+  await friend.context().close();
 });

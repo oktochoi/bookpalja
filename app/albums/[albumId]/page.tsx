@@ -1,4 +1,4 @@
-import { BookOpen, ImagePlus, UserPlus } from "lucide-react";
+import { BookOpen, ImagePlus, Palette, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -11,7 +11,8 @@ import { ShareAllMine } from "@/features/friends/member-actions";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { MemoryCard } from "@/features/memories/memory-card";
 import { BookCover } from "@/components/book-cover";
-import { albumCovers, photoAddresses } from "@/features/albums/covers";
+import { albumCovers } from "@/features/albums/covers";
+import { photoAddresses } from "@/features/albums/photo-addresses";
 import { purposeName } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
 import { MEMORY_COLUMNS, formatDay } from "@/lib/memories";
@@ -80,10 +81,13 @@ async function Album({ params, searchParams }: Props) {
           <div aria-hidden className="w-[76px] shrink-0 md:w-24"><BookCover title={title} color={cover_color} style={cover.style} layout={cover.layout} photos={photoAddresses(cover.photos)} /></div>
           <div className="min-w-0">
             <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
-            <Link href={friendsHref} className="mt-3 inline-flex min-h-11 items-center gap-3 text-sm">
-              <Avatars names={approved.map((id) => nameOf.get(id) ?? "?")} />
-              <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purposeName(purpose, cover.custom), closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
-            </Link>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5">
+              <Link href={friendsHref} className="inline-flex min-w-0 min-h-11 items-center gap-3 text-sm">
+                <Avatars names={approved.map((id) => nameOf.get(id) ?? "?")} />
+                <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purposeName(purpose, cover.custom), closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
+              </Link>
+              {isOwner && <Link href={`/albums/${albumId}/edit`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary"><Palette aria-hidden className="size-4" />앨범 꾸미기</Link>}
+            </div>
           </div>
         </div>
         <div className="flex w-full gap-2 md:w-auto">

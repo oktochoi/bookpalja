@@ -2,17 +2,18 @@
 
 import { Cake, Check, ChevronDown, Church, CircleHelp, Gamepad2, Gift, GraduationCap, Heart, ImagePlus, type LucideIcon, NotebookPen, Pencil, Plane, Sun, Tent, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ComponentProps, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type FormEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { BookCover, COVERS, COVER_STYLES, type CoverColor } from "@/components/book-cover";
 import { Button, IconButton } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { preparePhoto } from "@/features/memories/prepare-photo";
 import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "@/features/memories/upload-photo";
-import { CATEGORY_MAX, COVER_PHOTOS_MAX, type CoverStyle, DEFAULT_LAYOUT, FIRST_COLORS, FIRST_PURPOSES, PURPOSES, type Purpose, TITLE_MAX, coverPhotos } from "@/lib/albums";
+import { CATEGORY_MAX, COVER_PHOTOS_MAX, type Cover, type CoverStyle, DEFAULT_LAYOUT, FIRST_COLORS, FIRST_PURPOSES, PURPOSES, type Purpose, TITLE_MAX, coverPhotos } from "@/lib/albums";
 import { newId } from "@/lib/new-id";
 import type { CoverLayout } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
-import { type AlbumState, createAlbum, setAlbumCover } from "./actions";
+import { type AlbumState, changeAlbum, createAlbum, setAlbumCover } from "./actions";
+import { photoAddresses } from "./photo-addresses";
 import { CoverHelp } from "./cover-help";
 
 const ICONS: Record<Purpose, LucideIcon> = {
@@ -25,11 +26,13 @@ const LAYOUTS = {
   align: ["이름 정렬", { left: "왼쪽", center: "가운데" }],
 } as const;
 
-type Item = { key: string; name: string; blob: Blob; url: string; assetId?: string };
-type Props = { today: string; /** Designs the database can hold; none before its SQL was run. */ styles: CoverStyle[] };
+/** `blob` until it is sent; one that is on the cover already has only its asset. */
+type Item = { key: string; name: string; blob?: Blob; url: string; assetId?: string };
+export type SavedAlbum = { id: string; title: string; purpose: Purpose | null; custom: string | null; color: CoverColor; closesOn: string | null; cover: Cover };
+type Props = { today: string; /** Designs the database can hold; none before its SQL was run. */ styles: CoverStyle[]; /** The album to change; a new one without it. */ album?: SavedAlbum };
 
 /** Next keeps a visited form alive when you leave; a new visit has to start empty. */
-export function NewAlbumForm(props: Props) {
+export function AlbumForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
@@ -49,19 +52,21 @@ const Choice = ({ className, children, ...input }: ComponentProps<"input">) => (
 const chip = (on: boolean) => cn("flex min-h-11 items-center gap-2 rounded-[10px] border px-3.5 text-sm [&_svg]:size-[18px]", on ? "border-primary bg-secondary font-bold text-primary" : "bg-card hover:border-foreground/30");
 const Chosen = ({ className }: { className?: string }) => <span aria-hidden className={cn("grid size-6 place-items-center rounded-full bg-primary text-white ring-2 ring-background", className)}><Check className="size-3.5" strokeWidth={3} /></span>;
 
-function Form({ today, styles }: Props) {
+function Form({ today, styles, album }: Props) {
   const router = useRouter();
   // Kept across retries, so sending the same album twice creates it once.
-  const idRef = useRef<string | null>(null);
-  const [title, setTitle] = useState("");
-  const [purpose, setPurpose] = useState<Purpose | null>(null);
-  const [custom, setCustom] = useState("");
-  const [closesOn, setClosesOn] = useState("");
-  const [more, setMore] = useState(false);
-  const [color, setColor] = useState<CoverColor>("cobalt");
-  const [style, setStyle] = useState<CoverStyle>("classic");
-  const [layout, setLayout] = useState<CoverLayout>(DEFAULT_LAYOUT);
-  const [items, setItems] = useState<Item[]>([]);
+  const idRef = useRef<string | null>(album?.id ?? null);
+  /** Everything sent from here, so that what is not on the cover in the end can be deleted. */
+  const sentRef = useRef<string[]>([]);
+  const [title, setTitle] = useState(album?.title ?? "");
+  const [purpose, setPurpose] = useState<Purpose | null>(album?.purpose ?? null);
+  const [custom, setCustom] = useState(album?.custom ?? "");
+  const [closesOn, setClosesOn] = useState(album?.closesOn ?? "");
+  const [more, setMore] = useState(!!album?.closesOn);
+  const [color, setColor] = useState<CoverColor>(album?.color ?? "cobalt");
+  const [style, setStyle] = useState<CoverStyle>(album?.cover.style ?? "classic");
+  const [layout, setLayout] = useState<CoverLayout>(album?.cover.layout ?? DEFAULT_LAYOUT);
+  const [items, setItems] = useState<Item[]>(() => photoAddresses(album?.cover.photos ?? []).map((url, i) => ({ key: url, name: `사진 ${i + 1}`, url, assetId: album!.cover.photos[i] })));
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [state, setState] = useState<AlbumState>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -116,6 +121,11 @@ function Form({ today, styles }: Props) {
     if (style === "classic") setStyle("photo");
     if (style === "custom" && layout.photo === "none") setLayout({ ...layout, photo: "window" });
   }
+  // A photo chosen on a slow connection before this code was running.
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pickEarly = useEffectEvent(() => { if (inputRef.current?.files?.length) void pick(inputRef.current); });
+  useEffect(() => pickEarly(), []);
+
   function remove(item: Item) {
     URL.revokeObjectURL(item.url);
     setItems(items.filter((other) => other.key !== item.key));
@@ -131,8 +141,8 @@ function Form({ today, styles }: Props) {
     }
     const id = (idRef.current ??= newId());
     try {
-      setBusy("만드는 중…");
-      const result = await createAlbum({ id, title, purpose, ...(full && { custom_category: custom }), cover_color: color, closes_on: closesOn || null });
+      setBusy(album ? "저장하는 중…" : "만드는 중…");
+      const result = await (album ? changeAlbum : createAlbum)({ id, title, purpose, ...(full && { custom_category: custom }), cover_color: color, closes_on: closesOn || null });
       if (result.fields?.closes_on) setMore(true);
       if (result.error || result.fields) return setState(result);
       if (full) {
@@ -140,13 +150,14 @@ function Form({ today, styles }: Props) {
         for (const [i, item] of shown.entries()) {
           setBusy(shown.length > 1 ? `사진 올리는 중 ${i + 1}/${shown.length}` : "사진 올리는 중…");
           // Photos that already arrived are not sent again after a retry.
-          const sent = item.assetId ? { assetId: item.assetId } : await uploadPhoto(id, item.blob);
+          const sent = item.assetId ? { assetId: item.assetId } : await uploadPhoto(id, item.blob!);
           if (!sent.assetId) return setPhotoError(`${item.name}: ${sent.error}. 다시 시도하거나 다른 사진을 골라 주세요.`);
           photos.push(sent.assetId);
+          sentRef.current.push(sent.assetId);
           setItems((all) => all.map((other) => (other.key === item.key ? { ...other, assetId: sent.assetId } : other)));
         }
-        setBusy("표지 만드는 중…");
-        const dressed = await setAlbumCover({ albumId: id, style, layout: cover.layout, photos });
+        setBusy("표지 저장하는 중…");
+        const dressed = await setAlbumCover({ albumId: id, style, layout: cover.layout, photos, unused: sentRef.current.filter((asset) => !photos.includes(asset)) });
         if (dressed.error) return setState(dressed);
       }
       setDone(true);
@@ -171,7 +182,7 @@ function Form({ today, styles }: Props) {
         {(room === 1 || shown.length < room) && (
           <label className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border bg-card px-4 text-sm font-bold text-primary focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background hover:border-primary", shown.length ? "h-11" : "h-20 border-dashed border-input px-7", locked && "pointer-events-none opacity-50")}>
             <ImagePlus className="size-5" />{room === 1 && shown.length ? "사진 바꾸기" : shown.length ? "더 넣기" : "사진 추가"}
-            <input type="file" multiple={room > 1} accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className="sr-only" />
+            <input ref={inputRef} type="file" multiple={room > 1} accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className="sr-only" />
           </label>
         )}
       </div>
@@ -187,7 +198,7 @@ function Form({ today, styles }: Props) {
         </div>
       </div>
 
-      <fieldset disabled={locked} aria-label="앨범 만들기" className="min-w-0 space-y-9">
+      <fieldset disabled={locked} aria-label={album ? "앨범 꾸미기" : "앨범 만들기"} className="min-w-0 space-y-9">
         <TextField
           label="앨범 이름"
           autoComplete="off"
@@ -263,7 +274,7 @@ function Form({ today, styles }: Props) {
         <div className="space-y-4">
           <p className="break-keep text-sm leading-relaxed text-muted-foreground">앨범은 비공개예요. 내가 승인한 사람만 볼 수 있어요.</p>
           {state.error && <p role="alert" className="break-keep font-bold text-destructive">{state.error}</p>}
-          <Button size="lg" className="w-full md:w-auto md:px-10"><span aria-live="polite">{busy ?? "앨범 만들기"}</span></Button>
+          <Button size="lg" className="w-full md:w-auto md:px-10"><span aria-live="polite">{busy ?? (album ? "저장하기" : "앨범 만들기")}</span></Button>
         </div>
       </fieldset>
       {help && <CoverHelp onClose={() => setHelp(false)} />}
