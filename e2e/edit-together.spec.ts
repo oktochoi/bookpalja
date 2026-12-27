@@ -83,7 +83,7 @@ test("two people edit the same book at once", async ({ page, browser }) => {
 
   // The page on screen stays the same spread when a friend moves it.
   await expect(spreadName(page)).toHaveText(/2.*3/);
-  await friend.getByRole("button", { name: "↓ 뒤로" }).click();
+  await friend.getByRole("button", { name: "뒤로", exact: true }).click();
   await expect(spreadName(page)).toHaveText(/4.*5/);
   await expect(items(page)).toHaveCount(2);
   for (const window of [page, friend]) expect(await stayed(window)).toBe(true);
@@ -135,7 +135,7 @@ test("work done without a connection is kept and put together later", async ({ p
   await page.request.get(`${FAKE}/test/signals?lost=1`);
   try {
     await friend.context().setOffline(true);
-    await tool(friend, "글");
+    await tool(friend, "텍스트");
     await friend.keyboard.type("끊긴 동안 쓴 글");
     await expect(friend.getByText("연결하지 못했어요.", { exact: false })).toBeVisible();
     await put(page, { words: "떡볶이 먹은 날" });

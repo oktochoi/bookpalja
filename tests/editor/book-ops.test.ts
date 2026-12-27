@@ -38,7 +38,7 @@ describe("steps", () => {
       return [
         () => add(book, at, words(`n${n++}`)), () => add(book, at, photo(`n${n++}`)), () => drop(book, id),
         () => edit(book, id, { x: random(100) }), () => edit(book, id, { zIndex: random(9) }),
-        () => moveSpread(book, at, random(2) ? 1 : -1), () => (book.pageCount < 40 ? addSheet(book) : book),
+        () => moveSpread(book, at, random(book.spreads.length)), () => (book.pageCount < 40 ? addSheet(book) : book),
         () => takeOutSpread(book, at), () => (book.pageCount > 8 && !book.spreads.slice(-2).some((s) => s.elements.length) ? removeSheet(book) : book),
       ][random(9)]();
     };
@@ -130,7 +130,7 @@ describe("undo while others edit", () => {
     expect(state.present).toBe(state.stored);
   });
   it("tells where spreads went", () => {
-    const state = theirs(startHistory(start()), (b) => moveSpread(b, 1, 1));
+    const state = theirs(startHistory(start()), (b) => moveSpread(b, 1, 2));
     expect(state.moved).toEqual({ from: ["s0", "s1", "s2", "s3"], to: ["s0", "s2", "s1", "s3"] });
   });
 });

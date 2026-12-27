@@ -43,7 +43,7 @@ UI Pretendard, 편집 제목 마루부리, 영문 포인트 Cormorant Garamond �
 - 아이콘 Lucide 후보 20~24px, 의미 있는 라벨. 호버 외에도 터치/키보드 가능. 일반 모션 150~250ms, 책 넘김·기록 추가만 특별한 모션, prefers-reduced-motion.
 - 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시.
 - 랜딩: 사진/실물 포토북 hero, 짧은 한 줄, CTA '우리의 추억 모으기'. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
-- 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 좌우 도구/중앙 종이. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
+- 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
 
 ## 테마 및 템플릿

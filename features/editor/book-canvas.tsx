@@ -45,6 +45,7 @@ export function BookCanvas({
   pen,
   selectedId,
   hiddenId,
+  scrolls,
   showGuides,
   nextElement,
   onSelect,
@@ -66,6 +67,8 @@ export function BookCanvas({
   selectedId: string | null;
   /** Being typed on the paper itself, so not drawn here. */
   hiddenId: string | null;
+  /** Drawn larger than its place, so a finger moves it both ways. */
+  scrolls: boolean;
   showGuides: boolean;
   nextElement: () => { id: string; zIndex: number };
   onSelect: (id: string | null) => void;
@@ -211,7 +214,7 @@ export function BookCanvas({
       data-testid="book-canvas"
       viewBox={`${viewX} 0 ${viewWidth} ${PAGE_HEIGHT_MM}`}
       className="absolute inset-0 h-full w-full overflow-visible"
-      style={{ touchAction: drawing ? "none" : "pan-y", cursor: drawing ? "crosshair" : "default" }}
+      style={{ touchAction: drawing ? "none" : scrolls ? "pan-x pan-y" : "pan-y", cursor: drawing ? "crosshair" : "default" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}

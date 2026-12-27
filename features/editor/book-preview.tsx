@@ -9,7 +9,7 @@ import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-sche
 import { cn } from "@/lib/utils";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 import { pageEdges } from "./open-book";
-import { pageName } from "./spread-thumbnails";
+import { pageName } from "./spread-strip";
 
 export type Shown = { book: BookDocument; photoUrl: PhotoUrl };
 

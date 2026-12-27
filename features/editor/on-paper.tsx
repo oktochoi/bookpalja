@@ -65,7 +65,7 @@ export function PaperTextEditor({ element, onlyPage, onText, onDone }: Typing & 
 /** On phones and tablets the paper is small and the keyboard covers it, so typing happens above. */
 export function TextStrip({ element, onText, onDone }: Typing) {
   return (
-    <div className="flex shrink-0 items-end gap-2 border-b bg-card p-3 lg:order-3">
+    <div className="flex shrink-0 items-end gap-2 border-b bg-card p-3">
       <textarea ref={toEnd} aria-label="글 내용" placeholder={PLACEHOLDER} rows={3} maxLength={5000} value={element.text} onChange={(event) => onText(event.target.value)} onKeyDown={keys(onDone)} className="min-w-0 flex-1 resize-none rounded-[10px] border bg-background p-3 text-base leading-relaxed" />
       <Button className="h-11 px-5 font-bold" onClick={onDone}>완료</Button>
     </div>

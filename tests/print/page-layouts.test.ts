@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMoveSpread, createBook, isOneSheet, moveSpread, takeOutSpread } from "@/lib/print/book";
+import { type BookDocument, canCopySpread, canMoveSpread, copySpread, createBook, isOneSheet, moveSpread, takeOutSpread } from "@/lib/print/book";
 import { photoFrames } from "@/lib/print/page-layouts";
 import type { PageElement } from "@/lib/print/page-schema";
 
@@ -29,9 +29,9 @@ describe("moving spreads", () => {
   book.spreads.forEach((spread, i) => spread.elements.push({ id: `el-${i}` } as PageElement));
   const order = (b: typeof book) => b.spreads.map((spread) => spread.elements[0]?.id.slice(3) ?? "-").join("");
   it("trades neighbours but leaves the cover outside", () => {
-    expect(order(moveSpread(book, 1, 1))).toBe("0213");
-    expect(order(moveSpread(book, 1, -1))).toBe("0123");
-    expect(order(moveSpread(book, 3, 1))).toBe("0123");
+    expect(order(moveSpread(book, 1, 2))).toBe("0213");
+    expect(order(moveSpread(book, 1, 0))).toBe("0123");
+    expect(order(moveSpread(book, 3, 4))).toBe("0123");
     expect(canMoveSpread(book, 0, 1)).toBe(false);
   });
   it("fills up the end after taking one out, so the paper still folds", () => {
@@ -40,5 +40,28 @@ describe("moving spreads", () => {
     expect(next.pageCount).toBe(8);
     expect(isOneSheet([4, 5], next.pageCount)).toBe(true);
     expect(order(takeOutSpread(book, 0))).toBe("0123");
+  });
+});
+
+describe("copying a spread", () => {
+  const ids = { spread: "copy", blank: "blank", element: (id: string) => `${id}-copy` };
+  const filled = (all: boolean): BookDocument => {
+    const book = createBook(8);
+    return { ...book, spreads: book.spreads.map((spread, i) => ({ id: `s${i}`, elements: all || i < 3 ? [{ type: "stroke", id: `e${i}`, x: 0, y: 0, w: 1, h: 1, rotation: 0, zIndex: 0, points: [[0, 0, 1]], pressureSource: "pen", widthMm: 1, color: "#000000" }] : [] })) };
+  };
+  const names = (book: BookDocument) => book.spreads.map((spread) => `${spread.id}:${spread.elements.map((el) => el.id)}`);
+  it("goes right after it and uses the blank spread at the end", () => {
+    const copy = copySpread(filled(false), 1, ids);
+    expect(names(copy)).toEqual(["s0:e0", "s1:e1", "copy:e1-copy", "s2:e2"]);
+    expect(copy.pageCount).toBe(8);
+  });
+  it("adds a sheet when there is no blank one, while the book has room", () => {
+    const copy = copySpread(filled(true), 3, ids);
+    expect(names(copy).slice(3)).toEqual(["s3:e3", "copy:e3-copy", "blank:"]);
+    expect(copy.pageCount).toBe(12);
+    const full = createBook(64);
+    const last = { ...full, spreads: full.spreads.map((spread, i) => (i === 31 ? { ...filled(true).spreads[0], id: spread.id } : spread)) };
+    expect(canCopySpread(last)).toBe(false);
+    expect(copySpread(last, 1, ids)).toBe(last);
   });
 });

@@ -114,14 +114,14 @@ test("spreads move and leave, and ready-made layouts place chosen photos", async
   const album = await createAlbum(page, "배치 앨범");
   await write(page, album, ["#c0392b", "#3248be", "#f4c86b", "#9cab91"], "네 장", "2026-12-18");
   await makeBook(page, album, "배치 책");
-  await tool(page, "배치");
+  await tool(page, "템플릿");
   const dialog = page.getByRole("dialog", { name: "쪽 배치 고르기" });
   await expect(dialog.getByRole("button", { name: "사진 놓기" })).toBeDisabled();
   await dialog.getByText("네 컷").click();
   for (const n of [1, 2, 3, 4]) await dialog.getByRole("button", { name: `사진 ${n} 고르기` }).click();
   await dialog.getByRole("button", { name: "사진 놓기" }).click();
   await expect(items(page)).toHaveCount(4);
-  await tool(page, "배치"); // offers the side that is still blank
+  await tool(page, "템플릿"); // offers the side that is still blank
   await expect(dialog.getByRole("radio", { name: "2쪽" })).toBeChecked();
   await dialog.getByText("편지", { exact: true }).click();
   await dialog.getByRole("button", { name: "편지 쓰기" }).click();
@@ -130,10 +130,10 @@ test("spreads move and leave, and ready-made layouts place chosen photos", async
   await expect(items(page)).toHaveCount(5);
 
   const place = page.getByText(/^\d+–\d+쪽$/).and(page.locator("[aria-live]"));
-  await page.getByRole("button", { name: "↓ 뒤로" }).click();
+  await page.getByRole("button", { name: "뒤로", exact: true }).click();
   await expect(place).toHaveText("4–5쪽");
   await expect(items(page)).toHaveCount(5);
-  await page.getByRole("button", { name: "이 면 빼기" }).click();
+  await page.getByRole("button", { name: "빼기", exact: true }).click();
   await expect(items(page)).toHaveCount(0);
   await page.getByRole("button", { name: "실행 취소" }).click();
   await expect(items(page)).toHaveCount(5);
@@ -141,6 +141,46 @@ test("spreads move and leave, and ready-made layouts place chosen photos", async
   await page.reload();
   await page.getByRole("button", { name: "뒤로 넘기기" }).click();
   await expect(items(page)).toHaveCount(5);
+});
+
+test("spreads are copied and dragged into another order, and the paper is looked at closely", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signUp(page, "순서");
+  const album = await createAlbum(page, "순서 앨범");
+  await write(page, album, ["#c0392b"], "빨간 날", "2026-12-18");
+  await makeBook(page, album, "순서 책");
+  await put(page, { photo: 1 });
+  await put(page, { words: "빨간 날" });
+  const strip = page.getByRole("navigation", { name: "쪽 목록" });
+  const filled = () => strip.getByRole("listitem").evaluateAll((all) => all.map((li) => li.querySelectorAll("image").length).join(""));
+  const place = page.getByText(/^\d+–\d+쪽$/).and(page.locator("[aria-live]"));
+
+  await strip.getByRole("button", { name: "복제" }).click();
+  await expect(place).toHaveText("4–5쪽");
+  await expect(items(page)).toHaveCount(2);
+  expect(await filled()).toBe("0110"); // a blank spread made room, so no paper was added
+  await page.locator('[data-element-type="image"]').focus();
+  await page.keyboard.press("Delete"); // the copy only
+  expect(await filled()).toBe("0100");
+  await page.keyboard.press("ControlOrMeta+z");
+
+  await strip.getByRole("listitem").nth(1).dragTo(strip.getByRole("listitem").nth(3));
+  await expect(place).toHaveText("6–7쪽");
+  expect(await filled()).toBe("0101");
+  await strip.getByRole("listitem").nth(1).dragTo(strip.getByRole("listitem").nth(0)); // the cover stays
+  expect(await filled()).toBe("0101");
+  await saved(page);
+  await page.reload();
+  await expect.poll(filled).toBe("0101");
+
+  const width = async () => (await page.getByTestId("book-canvas").boundingBox())!.width;
+  const fits = await width();
+  await page.getByRole("button", { name: "크게 보기" }).click();
+  expect(await width()).toBeCloseTo(fits * 1.25, -1);
+  await page.getByRole("button", { name: "화면에 맞추기" }).click();
+  expect(await width()).toBeCloseTo(fits, -1);
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "설정" })).toHaveCount(0);
 });
 
 test("a photo picked for the cover fills it and stays an ordinary photo", async ({ page }) => {

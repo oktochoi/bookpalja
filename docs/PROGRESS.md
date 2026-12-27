@@ -192,3 +192,10 @@
 - 실기기/실물 검사: 없음. 열 번째 migration은 실제 Supabase에 적용 전.
 - 미해결: 실패한 주문이 남긴 파일은 관리자가 직접 지워야 함(ADMIN.md). 사용자가 책을 파일로 보관할 방법이 없음.
 - 관련 결정 문서: DECISIONS.md ADR-020.
+
+### 2026-12-27 | 편집기 개편 2단계: 화면 배치
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 2단계.
+- 실제 변경 파일: features/editor/(editor-tools·print-check 신규, spread-strip은 spread-thumbnails 대체, book-editor, book-canvas), lib/print/book.ts(면 복제, 원하는 자리로 옮기기), tests/print/page-layouts.test.ts, e2e/, docs/.
+- 동작: 왼쪽 도구, 아래쪽 펼침면 목록(끌어서 순서 바꾸기, 복제, 빼기, 4쪽 추가), 고른 것에 맞는 오른쪽 속성, 300%까지 확대, 접히는 속성 패널, 휴대폰 시트. Esc로 선택을 푼다.
+- 실행한 명령과 결과: lint, typecheck 통과. `npm test` 170개 통과. e2e는 나눠 실행해 모두 통과했으나, 네 묶음을 동시에 돌렸을 때 두 테스트가 첫 저장을 5초 안에 마치지 못해 실패했고 두 묶음으로 다시 실행해 통과. 원인은 개발 서버의 첫 컴파일로 추정하며 확정하지 않음.
+- 실기기/실물 검사: 없음.

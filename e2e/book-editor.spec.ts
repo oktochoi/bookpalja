@@ -33,7 +33,7 @@ async function save(page: Page) {
 const tool = (page: Page, name: string) => page.getByRole("toolbar").getByRole("button", { name, exact: true }).click();
 /** Adds a text, types in it and stops typing, so that it can be moved. */
 async function addText(page: Page, text = "그때 어떤 일이 있었나요?") {
-  await tool(page, "글");
+  await tool(page, "텍스트");
   await page.getByLabel("글 내용").fill(text);
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("글 내용")).toHaveCount(0);
@@ -146,7 +146,7 @@ test("previews the bound book and the printed sheets", async ({ page }) => {
     await expect(page.getByTestId("fold-line")).toHaveCount(1);
     await expect(page.getByText("서로 다른 종이라")).toBeVisible();
     await addPhoto(page, await photo(2400, 1800));
-    if (width < 1024) await page.getByRole("button", { name: "설정", exact: true }).click();
+    if (width < 768) await page.getByRole("button", { name: "설정", exact: true }).click();
     await page.getByRole("button", { name: "양쪽 가득" }).filter({ visible: true }).click();
 
     await page.getByRole("button", { name: "미리보기", exact: true }).click();
@@ -175,7 +175,7 @@ test("words are typed on the paper, changed again and thrown away", async ({ pag
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     const typing = page.getByLabel("글 내용");
-    await tool(page, "글");
+    await tool(page, "텍스트");
     await expect(typing).toBeFocused();
     await page.keyboard.type("Hello");
     await page.keyboard.press("Backspace"); // takes a letter, not the whole text
@@ -209,7 +209,7 @@ test("words are typed on the paper, changed again and thrown away", async ({ pag
     await page.keyboard.press("Delete");
     await expect(items(page)).toHaveCount(0);
 
-    await tool(page, "글"); // nothing typed: no invisible box stays
+    await tool(page, "텍스트"); // nothing typed: no invisible box stays
     await page.keyboard.press("Escape");
     await expect(items(page)).toHaveCount(0);
   }
@@ -218,7 +218,7 @@ test("words are typed on the paper, changed again and thrown away", async ({ pag
 test("typed words sit where they are printed", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  await tool(page, "글");
+  await tool(page, "텍스트");
   await page.getByLabel("글 내용").fill("띄어쓰기가 있는 긴 문장은 종이 위에서 고칠 때와 다 쓴 뒤에 줄이 같은 자리에서 바뀌어야 해요. 그래야 믿고 쓸 수 있으니까요. The same goes for English words.");
   await page.evaluate(() => document.fonts.ready);
   const typed = await page.getByLabel("글 내용").evaluate((field) => ({ box: field.getBoundingClientRect().toJSON(), text: field.scrollHeight }));

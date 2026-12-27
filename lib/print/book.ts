@@ -148,14 +148,24 @@ export const canRemoveSheet = (book: BookDocument) =>
   book.pageCount - 4 >= MIN_PAGES && book.spreads.slice(-2).every((spread) => spread.elements.length === 0);
 export const removeSheet = (book: BookDocument): BookDocument => ({ ...book, pageCount: book.pageCount - 4, spreads: book.spreads.slice(0, -2) });
 
-/** Inside spreads can trade places; the cover (0) stays outside. */
-export const canMoveSpread = (book: BookDocument, index: number, by: 1 | -1) =>
-  index > 0 && index + by > 0 && index + by < book.spreads.length;
-export function moveSpread(book: BookDocument, index: number, by: 1 | -1): BookDocument {
-  if (!canMoveSpread(book, index, by)) return book;
+/** Inside spreads can change places; the cover (0) stays outside. */
+export const canMoveSpread = (book: BookDocument, index: number, to: number) =>
+  index > 0 && to > 0 && index !== to && index < book.spreads.length && to < book.spreads.length;
+export function moveSpread(book: BookDocument, index: number, to: number): BookDocument {
+  if (!canMoveSpread(book, index, to)) return book;
   const spreads = [...book.spreads];
-  [spreads[index], spreads[index + by]] = [spreads[index + by], spreads[index]];
+  spreads.splice(to, 0, ...spreads.splice(index, 1));
   return { ...book, spreads };
+}
+/** A copy goes right after; a blank spread at the end makes room for it, or another one fills up the sheet. */
+export const canCopySpread = (book: BookDocument) => !book.spreads.at(-1)!.elements.length || canAddSheet(book);
+export function copySpread(book: BookDocument, index: number, ids: { spread: string; blank: string; element: (id: string) => string }): BookDocument {
+  if (!canCopySpread(book)) return book;
+  const elements = book.spreads[index].elements.map((element) => ({ ...element, id: ids.element(element.id) }));
+  const spreads = [...book.spreads.slice(0, index + 1), { id: ids.spread, elements }, ...book.spreads.slice(index + 1)];
+  if (!spreads.at(-1)!.elements.length && spreads.length > 2) spreads.pop();
+  else spreads.push(blankSpread(ids.blank));
+  return { ...book, pageCount: spreads.length * 2, spreads };
 }
 /** Takes out an inside spread. Paper comes in fours, so a blank one fills up the end. */
 export const takeOutSpread = (book: BookDocument, index: number, blankId = newId()): BookDocument =>
