@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/brand";
 import { type ReactNode, Suspense } from "react";
+import { AppHeader } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
 import { GuestJoin } from "@/features/friends/guest-join";
@@ -65,9 +65,9 @@ async function Invite({ params }: { params: Params }) {
 
 export default function InvitePage({ params }: { params: Params }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-[1120px] px-5">
-      <header className="flex h-16 items-center lg:h-20"><Link href="/" className="inline-flex min-h-11 items-center text-primary"><Logo className="h-7" /></Link></header>
-      <main className="mx-auto max-w-sm pb-20 pt-8 text-center">
+    <div className="min-h-dvh">
+      <AppHeader home="/" />
+      <main className="mx-auto max-w-sm px-5 pb-20 pt-8 text-center">
         <Suspense fallback={<p role="status" className="py-24 text-muted-foreground">초대를 여는 중이에요…</p>}><Invite params={params} /></Suspense>
       </main>
     </div>

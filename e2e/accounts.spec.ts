@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FAKE, PASSWORD, createAlbum, mailLink, newEmail, signUp, someoneElse } from "./accounts";
+import { FAKE, PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, someoneElse } from "./accounts";
 
 test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.goto("/");
@@ -12,8 +12,9 @@ test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.getByRole("button", { name: "앨범 만들기" }).click();
   await expect(page.getByText("앨범 이름을 적어 주세요.")).toBeVisible();
   await page.getByLabel("앨범 이름").fill("우리의 슬기로운 순간들");
-  await page.getByText("버터").click();
+  await page.getByRole("radio", { name: "버터" }).locator("..").click();
   await page.getByText("동아리·모임").click();
+  await page.getByRole("button", { name: "추가 설정" }).click();
   await page.getByLabel("기록 마감일 (선택)").fill("2020-01-01");
   await page.getByRole("button", { name: "앨범 만들기" }).click();
   await expect(page.getByText("오늘이나 그 뒤의 날짜로 정해 주세요.")).toBeVisible();
@@ -28,7 +29,7 @@ test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.getByRole("link", { name: "← 내 책장" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("listitem")).toContainText("아직 나만 있어요 · 동아리·모임");
-  await expect(page.getByRole("listitem").locator("a > span").first()).toHaveCSS("background-color", "rgb(244, 200, 107)"); // butter, as chosen
+  await expect(page.getByRole("listitem").locator("a > span > div").first()).toHaveCSS("background-color", "rgb(244, 200, 107)"); // butter, as chosen
 });
 
 test("other people cannot see an album or tell that it exists", async ({ page, browser }) => {
@@ -53,7 +54,8 @@ test("other people cannot see an album or tell that it exists", async ({ page, b
 test("logging out, in, and resetting a password", async ({ page }) => {
   const email = await signUp(page, "민서");
   await createAlbum(page, "여름, 바다");
-  await page.getByRole("button", { name: "로그아웃" }).click();
+  await openMenu(page);
+  await page.getByRole("menuitem", { name: "로그아웃" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/library");
   await expect(page).toHaveURL(/\/login\?next=%2Flibrary$/);
@@ -74,7 +76,8 @@ test("logging out, in, and resetting a password", async ({ page }) => {
   await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
   await expect(page.getByRole("link", { name: /여름, 바다/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "로그아웃" }).click();
+  await openMenu(page);
+  await page.getByRole("menuitem", { name: "로그아웃" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/login?next=https://evil.test");
   await page.getByLabel("이메일").fill(email);
@@ -153,7 +156,7 @@ test("a second album made without reloading is a new album", async ({ page }) =>
   await signUp(page, "연속");
   for (const title of ["첫째", "둘째"]) {
     await page.getByRole("link", { name: /새 앨범/ }).filter({ visible: true }).first().click();
-    await expect(page.getByRole("heading", { name: "어떤 추억을 모을까요?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "새로운 앨범" })).toBeVisible();
     await expect(page.getByLabel("앨범 이름").filter({ visible: true })).toHaveValue("");
     await page.getByLabel("앨범 이름").filter({ visible: true }).fill(title);
     await page.getByRole("button", { name: "앨범 만들기" }).filter({ visible: true }).click();

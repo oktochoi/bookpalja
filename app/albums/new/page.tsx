@@ -10,17 +10,19 @@ import { requireUser } from "@/lib/auth/user";
 export const metadata: Metadata = { title: "새 앨범" };
 
 async function Form() {
-  const { isGuest } = await requireUser("/albums/new");
+  const { supabase, isGuest } = await requireUser("/albums/new");
   if (isGuest) return <p className="max-w-[480px] break-keep leading-relaxed">앨범을 만들려면 계정이 필요해요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정 만들기</Link>를 마치면 지금까지 남긴 기록도 그대로 이어져요.</p>;
-  return <NewAlbumForm today={todayInKorea()} />;
+  const { data: styles, error } = await supabase.rpc("album_cover_styles");
+  // Without its SQL only what the database can hold is offered.
+  if (error) console.error("cover styles", error.code, error.message);
+  return <NewAlbumForm today={todayInKorea()} styles={styles ?? []} />;
 }
 
 export default function NewAlbumPage() {
   return (
     <AppShell path="/albums/new">
       <Link href="/library" className="inline-flex min-h-11 items-center text-sm">← 내 책장</Link>
-      <h1 className={`${displayFont.className} mt-2 break-keep text-[28px] leading-snug lg:text-4xl`}>어떤 추억을 모을까요?</h1>
-      <p className="mb-10 mt-3 text-muted-foreground">함께 기록할 공간을 만들어요.</p>
+      <h1 className={`${displayFont.className} mb-6 mt-1 break-keep text-[28px] leading-snug lg:mb-8 lg:text-4xl`}>새로운 앨범</h1>
       <Suspense fallback={<div className="h-96" />}><Form /></Suspense>
     </AppShell>
   );

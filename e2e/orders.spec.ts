@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { FAKE, createAlbum, signUp, someoneElse } from "./accounts";
+import { FAKE, createAlbum, openMenu, signUp, someoneElse } from "./accounts";
 import { fillOrder, makeBook, menu, put, submit, visible, write } from "./book-steps";
 
 test("a book is ordered, handled by an admin, and survives its book", async ({ page, browser }) => {
@@ -37,12 +37,15 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
 
   const admin = await someoneElse(browser);
   const email = await signUp(admin, "관리자");
-  await expect(admin.getByRole("link", { name: "주문 관리" })).toHaveCount(0);
+  await openMenu(admin);
+  await expect(admin.getByRole("menuitem", { name: "내 주문" })).toBeVisible();
+  await expect(admin.getByRole("menuitem", { name: "주문 관리" })).toHaveCount(0);
   await admin.goto("/admin");
   await expect(admin.getByText("볼 수 없는 페이지예요.")).toBeVisible();
   await admin.request.get(`${FAKE}/test/admin?email=${email}`);
   await admin.goto("/library");
-  await admin.getByRole("link", { name: "주문 관리" }).click();
+  await openMenu(admin);
+  await admin.getByRole("menuitem", { name: "주문 관리" }).click();
   await admin.getByRole("link", { name: /새 신청/ }).filter({ hasText: "우리 바다" }).click();
   await expect(visible(admin, "010-1234-5678")).toBeVisible();
   await expect(visible(admin, "(37554) 포항시 북구 어딘가로 1")).toBeVisible();

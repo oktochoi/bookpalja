@@ -7,7 +7,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 | 테이블 | 핵심 필드 / 관계 |
 |---|---|
 | profiles | id(FK auth.users), display_name, avatar_asset_id nullable |
-| albums | id, owner_id, title, cover_color, purpose, status, closes_on (cover_asset_id는 사진 저장 단계에서 추가) |
+| albums | id, owner_id, title, cover_color, purpose, custom_category, cover_style, cover_layout, cover_photos, status, closes_on |
 | album_members | album_id, user_id, role(owner/member), status(pending/approved/rejected/revoked), approved_at, unique(album_id,user_id) |
 | album_invites | id, album_id, token_hash unique, expires_at, revoked_at, max_uses, used_count |
 | memories | id, album_id, author_id, caption, occurred_on(date nullable), visibility(private/members), state(draft/published/deleted), revision, digital_consent, print_consent |
@@ -67,3 +67,11 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 
 ## 책 요소의 종류 (20261228060000)
 `books.document`의 요소는 image, text, stroke, shape 네 가지다. `public.book_part_types()`가 목록을 정하고 `change_book`이 그 밖의 것을 거절한다. shape은 도안 번호·색·선 굵기만 가지며 사진이나 기록과 이어지지 않으므로 동의 확인 대상이 아니다.
+
+## 앨범 표지 (20261228090000)
+- `purpose`는 12가지로 늘었고 값 이름은 그대로 쓴다(별도 category 열을 만들지 않음). `custom_category`(20자)는 purpose가 other일 때만 있다. `cover_color`는 12가지다. 예전 값은 모두 유효하고 예전 앨범은 `cover_style = 'classic'`이다.
+- `cover_photos`는 이 앨범의 assets id 배열(최대 4)이다. 디자인마다 사진 수가 정해져 있고 check로 강제한다: classic 0, photo·polaroid·full 1, collage 2~4, custom은 배치에 따라 0 또는 1. `cover_layout`은 custom에만 있다.
+- 세 열은 앱에서 직접 쓸 수 없다. 방장만 `set_album_cover`로 한 번에 바꾸며, 본인이 이 앨범에 올린 ready 사진만 받는다.
+- 표지 사진은 다른 사진처럼 비공개 버킷에 있고 승인된 멤버만 읽는다. 표지에서 빠지면 다시 올린 사람만 본다. 표지에 쓰는 동안은 지울 수 없다. `invite_info`는 바꾸지 않아 초대 링크에는 이름과 색만 나온다.
+- 표지 사진은 기록이 아니므로 책이나 인쇄에 쓸 수 없다. 책에는 기록의 동의를 거친 사진만 들어간다.
+- 화면은 `album_cover_styles()`를 물어보고, 없으면 예전 4색·4분류만 보여 준다.

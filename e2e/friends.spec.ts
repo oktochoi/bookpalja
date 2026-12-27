@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, createAlbum, mailLink, newEmail, signUp, someoneElse } from "./accounts";
+import { PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, someoneElse } from "./accounts";
 import { fillOrder, makeBook, put, saved, submit, visible, write } from "./book-steps";
 
 test("friends join by link, share memories, and leave the book when they say so", async ({ page, browser }) => {
@@ -144,7 +144,8 @@ test("a friend joins with just a name and can turn that into an account", async 
   await friend.goto((await mailLink(friend, email))!);
   await friend.getByLabel("새 비밀번호").fill(PASSWORD);
   await friend.getByRole("button", { name: "비밀번호 바꾸기" }).click();
-  await expect(friend.getByRole("button", { name: "로그아웃" })).toBeVisible();
+  await openMenu(friend);
+  await expect(friend.getByRole("menuitem", { name: "로그아웃" })).toBeVisible();
   await friend.context().close();
 
   const elsewhere = await someoneElse(browser);

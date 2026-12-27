@@ -30,6 +30,8 @@ export async function createAlbum(page: Page, title: string) {
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   return page.url();
 }
+/** Orders, administration and signing out are behind your name. */
+export const openMenu = (page: Page) => page.getByRole("banner").getByRole("button", { name: /메뉴$/ }).click();
 export const someoneElse = async (browser: Browser) => (await browser.newContext()).newPage();
 
 export const jpeg = (width: number, height: number, background: string) =>

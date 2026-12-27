@@ -5,8 +5,11 @@ import type { Step } from "@/lib/print/book-ops";
 import type { PageElement } from "@/lib/print/page-schema";
 
 type Timestamps = { created_at: string; updated_at: string };
-type Purpose = "daily" | "club" | "travel" | "gift";
-type CoverColor = "cobalt" | "coral" | "butter" | "sage";
+type Purpose = "daily" | "travel" | "couple" | "friends" | "school" | "club" | "gift" | "faith" | "game" | "anniversary" | "diary" | "other";
+type CoverColor = "cobalt" | "navy" | "sky" | "lavender" | "blush" | "coral" | "wine" | "butter" | "ivory" | "sage" | "forest" | "charcoal";
+type CoverStyle = "classic" | "photo" | "polaroid" | "full" | "collage" | "custom";
+/** Only of the "custom" design. */
+export type CoverLayout = { title: "top" | "middle" | "bottom"; align: "left" | "center"; photo: "none" | "window" | "circle" | "full" };
 
 export type InviteInfo = {
   album_id: string;
@@ -103,9 +106,14 @@ export type Database = {
           cover_color: CoverColor;
           status: "open" | "closed" | "archived";
           closes_on: string | null;
+          /** In the owner's words, for the category "other". */
+          custom_category: string | null;
+          cover_style: CoverStyle;
+          cover_layout: CoverLayout | null;
+          cover_photos: string[];
         } & Timestamps;
-        Insert: { id?: string; title: string; purpose?: Purpose | null; cover_color?: CoverColor; closes_on?: string | null };
-        Update: { title?: string; purpose?: Purpose | null; cover_color?: CoverColor; closes_on?: string | null };
+        Insert: { id?: string; title: string; purpose?: Purpose | null; custom_category?: string | null; cover_color?: CoverColor; closes_on?: string | null };
+        Update: { title?: string; purpose?: Purpose | null; custom_category?: string | null; cover_color?: CoverColor; closes_on?: string | null };
         Relationships: [];
       };
       album_members: {
@@ -198,6 +206,8 @@ export type Database = {
       book_state: { Args: { target_book: string; since: number | null }; Returns: BookState | null };
       change_book: { Args: { target_book: string; this_change: string; steps: Step[]; since: number | null; this_session: string }; Returns: BookState & { refused: number; /** Left out because someone else is typing there. */ shut: number } };
       /** Kinds of parts a book can hold in this database. */
+      album_cover_styles: { Args: Record<string, never>; Returns: CoverStyle[] };
+      set_album_cover: { Args: { target_album: string; style: CoverStyle; layout: CoverLayout | null; photos: string[] }; Returns: undefined };
       book_part_types: { Args: Record<string, never>; Returns: string[] };
       book_room: { Args: { target_book: string }; Returns: BookRoom | null };
       hold_text: { Args: { target_book: string; part: string; this_session: string }; Returns: { held: boolean; by: string; revision: number } };

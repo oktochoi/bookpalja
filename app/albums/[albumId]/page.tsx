@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { ShareAllMine } from "@/features/friends/member-actions";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { MemoryCard } from "@/features/memories/memory-card";
-import { PURPOSES } from "@/lib/albums";
+import { BookCover } from "@/components/book-cover";
+import { albumCovers, photoAddresses } from "@/features/albums/covers";
+import { purposeName } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
 import { MEMORY_COLUMNS, formatDay } from "@/lib/memories";
 import { cn } from "@/lib/utils";
@@ -27,8 +29,8 @@ async function Album({ params, searchParams }: Props) {
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books, shared, hidden] = await Promise.all([
-    supabase.from("albums").select("title,purpose,closes_on,owner_id").eq("id", albumId).maybeSingle(),
+  const [album, members, feed, books, shared, hidden, coverOf] = await Promise.all([
+    supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
     supabase.from("album_members").select("user_id,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase
       .from("memory_feed")
@@ -40,6 +42,7 @@ async function Album({ params, searchParams }: Props) {
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
     supabase.rpc("shared_shelf", { only_album: albumId }),
     supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("visibility", "private").limit(1000),
+    albumCovers(supabase, albumId),
   ]);
   const error = album.error ?? members.error ?? feed.error;
   if (error || !feed.data) {
@@ -50,7 +53,8 @@ async function Album({ params, searchParams }: Props) {
   if (shared.error) console.error("shared books", shared.error.code, shared.error.message);
   if (books.error) console.error("books", books.error.code, books.error.message);
 
-  const { title, purpose, closes_on, owner_id } = album.data;
+  const { title, purpose, cover_color, closes_on, owner_id } = album.data;
+  const cover = coverOf(albumId);
   const isOwner = owner_id === userId;
   const approved = members.data?.filter((member) => member.status === "approved").map((member) => member.user_id) ?? [];
   const profiles = await supabase.from("profiles").select("id,display_name").in("id", approved);
@@ -72,12 +76,15 @@ async function Album({ params, searchParams }: Props) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-        <div className="min-w-0">
-          <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
-          <Link href={friendsHref} className="mt-3 inline-flex min-h-11 items-center gap-3 text-sm">
-            <Avatars names={approved.map((id) => nameOf.get(id) ?? "?")} />
-            <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purpose && PURPOSES[purpose], closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
-          </Link>
+        <div className="flex min-w-0 max-w-full items-center gap-5 md:gap-7">
+          <div aria-hidden className="w-[76px] shrink-0 md:w-24"><BookCover title={title} color={cover_color} style={cover.style} layout={cover.layout} photos={photoAddresses(cover.photos)} /></div>
+          <div className="min-w-0">
+            <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
+            <Link href={friendsHref} className="mt-3 inline-flex min-h-11 items-center gap-3 text-sm">
+              <Avatars names={approved.map((id) => nameOf.get(id) ?? "?")} />
+              <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purposeName(purpose, cover.custom), closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
+            </Link>
+          </div>
         </div>
         <div className="flex w-full gap-2 md:w-auto">
           {memories.length > 0 && <Button asChild size="lg" className="hidden md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}

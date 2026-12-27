@@ -6,7 +6,7 @@
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
 - 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 열한 번째 migration(20261228060000, 소재) 적용. 열 번째까지는 실제 DB에 적용됨. 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 다음: 열두 번째 migration(20261228090000, 앨범 표지) 적용. 적용 전에는 새 앨범 화면이 예전 4색·4분류만 보여 준다. 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -276,3 +276,12 @@
 - 실제 변경 파일: app/page.tsx, features/landing/reveal.tsx(신규), docs/. 패키지 추가 없음.
 - 확인된 결과(Chrome, 프로덕션 빌드): 1440×900, 1280×680, 768×1024, 390×844, 375×667에서 첫 화면 높이가 창 높이와 같고 가로 넘침 없음. 움직임 줄이기 설정에서 애니메이션 0개, 숨은 요소 0개.
 - 실기기 검사: 없음.
+
+### 2026-12-28 | 앨범 만들기 화면 개편
+- 목표: 앨범 만들기를 표지를 꾸미는 화면으로 바꾸고, 저장된 표지가 미리보기와 같게 보이게 한다. 헤더의 계정 메뉴를 정리한다.
+- 실제 변경 파일: supabase/migrations/20261228090000_album_covers.sql(+rollback), components/(book-cover, app-shell, profile-menu), features/albums/(new-album-form, actions, album-card, covers, cover-help), features/memories/(upload-photo로 업로드 함수 분리), lib/albums.ts, app/(albums/new, albums/[albumId], library, invite), 테스트, docs/ui/album-new-*.webp, library-covers-1440.webp.
+- 확인된 결과: 여섯 디자인 모두 저장됨. 미리보기, 썸네일, 책장의 표지가 색·글·요소 위치에서 같음(콜라주, 39자 제목). 승인된 친구는 표지 사진을 보고 모르는 사람은 404. 업로드 실패 뒤 다시 눌러도 앨범은 하나. SQL 적용 전에는 4색·4분류만 나오고 앨범이 만들어짐. 390/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 287개 통과. e2e 16개 파일 73개 중 72개 통과, memories 1개 실패(숨은 앨범 폼의 파일 입력을 테스트가 잡음) → 테스트를 고치고 memories 7개 다시 통과.
+- 실기기/실물 검사: 없음. 실제 Supabase 적용 전.
+- 미해결: 만든 뒤에는 표지와 분류를 바꾸는 화면이 없다. 표지 사진의 보이는 위치를 옮길 수 없고 가운데가 보인다. 업로드 뒤 다른 사진으로 바꾸면 앞서 올린 사진이 저장소에 남는다.
+- 관련 결정 문서: DECISIONS.md ADR-027.

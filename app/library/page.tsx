@@ -7,7 +7,8 @@ import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { AlbumCard } from "@/features/albums/album-card";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
-import { PURPOSES } from "@/lib/albums";
+import { albumCovers } from "@/features/albums/covers";
+import { purposeName } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
 
 export const metadata: Metadata = { title: "내 책장" };
@@ -18,13 +19,14 @@ const newAlbum = <Button asChild size="lg"><Link href="/albums/new">새 앨범 �
 
 async function Shelf() {
   const { supabase, userId, isGuest } = await requireUser("/library");
-  const [{ data, error }, members, feed, books, requests, shared] = await Promise.all([
+  const [{ data, error }, members, feed, books, requests, shared, coverOf] = await Promise.all([
     supabase.from("albums").select("id,title,purpose,cover_color,owner_id").order("created_at", { ascending: false }).limit(100),
     supabase.from("album_members").select("album_id,status").eq("status", "approved").limit(1000),
     supabase.from("memory_feed").select("album_id,photos").order("created_at", { ascending: false }).limit(200),
     supabase.from("book_shelf").select(SHELF_COLUMNS).order("updated_at", { ascending: false }).limit(100),
     supabase.rpc("my_requests"),
     supabase.rpc("shared_shelf", {}),
+    albumCovers(supabase),
   ]);
   for (const extra of [members.error, feed.error, books.error, requests.error, shared.error]) if (extra) console.error("library extras", extra.code, extra.message);
   if (error) {
@@ -41,7 +43,7 @@ async function Shelf() {
   if (!data.length && !hasBooks) return <>{notes}{isGuest ? !requests.data?.length && <Notice title="아직 볼 수 있는 앨범이 없어요.">친구에게 받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum}>함께한 사람들과 추억을 모을 첫 앨범을 만들어 보세요.</Notice>}</>;
   const note = (album: (typeof data)[number]) => {
     const people = members.data?.filter((member) => member.album_id === album.id).length ?? 1;
-    return [people > 1 ? `${people}명이 함께해요` : "아직 나만 있어요", album.purpose && PURPOSES[album.purpose], album.owner_id !== userId && "초대받은 앨범"].filter(Boolean).join(" · ");
+    return [people > 1 ? `${people}명이 함께해요` : "아직 나만 있어요", purposeName(album.purpose, coverOf(album.id).custom), album.owner_id !== userId && "초대받은 앨범"].filter(Boolean).join(" · ");
   };
   return (
     <>
@@ -49,7 +51,7 @@ async function Shelf() {
       {data.length > 0 && (
         <section aria-label="앨범">
           <ul className={albumGrid}>
-            {data.map((album) => <li key={album.id}><AlbumCard album={album} note={note(album)} photos={feed.data?.filter((memory) => memory.album_id === album.id).flatMap((memory) => memory.photos) ?? []} /></li>)}
+            {data.map((album) => <li key={album.id}><AlbumCard album={album} cover={coverOf(album.id)} note={note(album)} photos={feed.data?.filter((memory) => memory.album_id === album.id).flatMap((memory) => memory.photos) ?? []} /></li>)}
           </ul>
         </section>
       )}

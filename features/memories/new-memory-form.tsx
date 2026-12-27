@@ -11,28 +11,9 @@ import { saveMemory } from "./actions";
 import { MemoryFields } from "./memory-fields";
 import { preparePhoto } from "./prepare-photo";
 import { SharingFields } from "./sharing-fields";
+import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 type Item = { key: string; name: string; blob: Blob; url: string; assetId?: string; error?: string };
-class SignedOut extends Error {}
-
-const UPLOAD_ERRORS: Record<string, string> = {
-  "too-large": "너무 큰 사진이에요",
-  heic: "HEIC 사진은 아직 올릴 수 없어요",
-  unsupported: "JPEG, PNG, WebP만 올릴 수 있어요",
-  unreadable: "열 수 없는 사진이에요",
-};
-
-async function upload(albumId: string, blob: Blob): Promise<{ assetId?: string; error?: string }> {
-  try {
-    const response = await fetch(`/api/albums/${albumId}/photos`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob });
-    if (response.status === 401) throw new SignedOut();
-    const result = await response.json();
-    return response.ok ? { assetId: result.id } : { error: UPLOAD_ERRORS[result.error] ?? "올리지 못했어요" };
-  } catch (error) {
-    if (error instanceof SignedOut) throw error;
-    return { error: "연결이 끊겼어요" };
-  }
-}
 
 type Props = { albumId: string; today: string };
 
@@ -80,11 +61,7 @@ function Form({ albumId, today }: Props) {
         const blob = await preparePhoto(file); // one at a time: phones run out of memory
         added.push({ key: newId(), name: file.name, blob, url: URL.createObjectURL(blob) });
       } catch {
-        problems.push(
-          /hei[cf]/i.test(file.type + file.name)
-            ? `${file.name}: 이 브라우저에서는 HEIC 사진을 열 수 없어요. JPEG로 바꿔 주세요.`
-            : `${file.name}: 열 수 없는 파일이에요. JPEG, PNG, WebP 사진을 골라 주세요.`,
-        );
+        problems.push(unopened(file));
       }
     }
     setItems((all) => [...all, ...added]);
@@ -119,7 +96,7 @@ function Form({ albumId, today }: Props) {
       for (const [i, item] of items.entries()) {
         setBusy(`사진 올리는 중 ${i + 1}/${items.length}`);
         // Photos that already arrived are not sent again after a retry.
-        const result = item.assetId ? { assetId: item.assetId } : await upload(albumId, item.blob);
+        const result = item.assetId ? { assetId: item.assetId } : await uploadPhoto(albumId, item.blob);
         if (result.assetId) ids.push(result.assetId);
         else failed++;
         setItems((all) => all.map((other) => (other.key === item.key ? { ...other, assetId: undefined, error: undefined, ...result } : other)));
@@ -131,7 +108,7 @@ function Form({ albumId, today }: Props) {
       setDone(true);
       router.push(`/albums/${albumId}`);
     } catch (problem) {
-      setError(problem instanceof SignedOut ? "로그인이 풀렸어요. 새 탭에서 로그인한 다음 여기에서 다시 눌러 주세요." : "연결이 끊겼어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요.");
+      setError(problem instanceof SignedOut ? SIGNED_OUT : "연결이 끊겼어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요.");
     } finally {
       setBusy(null);
     }
@@ -165,7 +142,7 @@ function Form({ albumId, today }: Props) {
             <ImagePlus className={items.length ? "size-5" : "size-8"} />
             {items.length ? "사진 더 추가하기" : "사진 고르기"}
             {!items.length && <span className="text-sm font-normal text-muted-foreground">한 번에 {PHOTOS_MAX}장까지</span>}
-            <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" ref={inputRef} onChange={(event) => pick(event.target)} className="sr-only" />
+            <input type="file" multiple accept={PHOTO_TYPES} ref={inputRef} onChange={(event) => pick(event.target)} className="sr-only" />
           </label>
         )}
       </fieldset>

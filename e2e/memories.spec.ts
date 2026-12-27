@@ -2,7 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { FAKE, createAlbum, file, jpeg, signUp, someoneElse } from "./accounts";
 
-const picker = (page: Page) => page.locator('input[type="file"]');
+const picker = (page: Page) => page.locator('input[type="file"]').filter({ visible: true });
 const submit = (page: Page) => page.locator('button:not([type="button"])').filter({ hasText: "기록 남기기" });
 const shown = (page: Page) => page.getByRole("article").filter({ visible: true });
 const stored = async (page: Page, email: string) => (await (await page.request.get(`${FAKE}/test/files?email=${email}`)).json()) as { files: number; assets: number };
