@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { labEnabled } from "@/lib/lab/enabled";
 
-export const metadata: Metadata = { title: "와이어프레임 | 책팔자.", robots: { index: false } };
+export const metadata: Metadata = { title: "와이어프레임", robots: { index: false } };
 
 const pretendard = localFont({
   src: [

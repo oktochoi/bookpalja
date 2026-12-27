@@ -1,17 +1,30 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = 3100;
+// Tests never reach the real Supabase project; see e2e/fake-supabase.ts.
+const SUPABASE_PORT = 54399;
 export default defineConfig({
   testDir: "e2e",
-  workers: 1, // the lab stores a single book
+  workers: 3, // files run side by side; tests in one file share a book or an account store
   timeout: 45_000,
   forbidOnly: !!process.env.CI,
   expect: { timeout: 5_000 },
   use: { actionTimeout: 5_000, baseURL: `http://localhost:${PORT}`, channel: "chrome" },
-  webServer: {
-    command: `npx next dev -p ${PORT}`,
-    url: `http://localhost:${PORT}/lab/book-editor`,
-    env: { LAB_DATA_DIR: ".poc-data/e2e", NEXT_TELEMETRY_DISABLED: "1" },
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: `node e2e/fake-supabase.ts ${SUPABASE_PORT}`,
+      url: `http://127.0.0.1:${SUPABASE_PORT}/health`,
+    },
+    {
+      command: `npx next dev -p ${PORT}`,
+      url: `http://localhost:${PORT}/lab/book-editor`,
+      env: {
+        LAB_DATA_DIR: ".poc-data/e2e",
+        NEXT_TELEMETRY_DISABLED: "1",
+        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${SUPABASE_PORT}`,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      timeout: 60_000,
+    },
+  ],
 });

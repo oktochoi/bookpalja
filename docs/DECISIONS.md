@@ -56,6 +56,14 @@ Next.js App Router/Supabase 우선, 기존 인증 starter 재사용, Supabase St
 - 대안: 쪽마다 따로 저장(두 쪽에 걸친 사진을 둘로 나눠야 해서 제외). 영향: DATABASE.md의 layout JSON은 단계 5에서 이 구조를 기준으로 확정한다.
 - 근거: lib/print/book.ts, PROGRESS.md 2026-12-27 책자 에디터 기록.
 
+## ADR-010 | 계정·앨범 1차 구현 (2026-12-27)
+상태: 채택, 실제 Supabase 적용·확인 대기
+- 인증은 이메일+비밀번호(현재 프로젝트에서 켜진 유일한 방식). 가입·로그인은 서버 액션으로 처리하고 화면은 /login, /signup. 스타터의 옛 주소는 새 주소로 넘긴다. 소셜 로그인과 게스트는 이후.
+- 권한은 Postgres RLS가 최종 판단한다. 소유자·역할·상태 같은 열은 열 단위 권한으로 앱에서 쓸 수 없게 하고, 방장 멤버십은 DB 트리거가 만든다. 없는 앨범과 권한 없는 앨범은 같은 문구로 답한다.
+- 앨범 표지는 우선 색 4종. 사진 표지는 Storage 단계에서 추가한다.
+- 화면은 밝은 테마만 제공한다. UI 글꼴은 pretendard 1.3.9(OFL-1.1) 동적 서브셋으로 필요한 글자만 받는다. 대안: PDF용 TTF 재사용(한 굵기에 2MB 이상이라 제외).
+- 테스트는 PGlite 0.6.4(개발용, Apache-2.0)로 실제 migration과 RLS를 돌리고, 인증·REST만 흉내 낸다(e2e/fake-supabase.ts). 대안: Supabase CLI 로컬 환경(Docker가 없어 제외). 실제 PostgREST·Auth와의 차이는 dev 프로젝트에서 따로 확인해야 한다.
+
 ## 검증 대기
 | 항목 | 계획 |
 |---|---|

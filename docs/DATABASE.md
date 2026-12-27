@@ -7,7 +7,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 | 테이블 | 핵심 필드 / 관계 |
 |---|---|
 | profiles | id(FK auth.users), display_name, avatar_asset_id nullable |
-| albums | id, owner_id, title, cover_asset_id, purpose, status, optional_closes_at |
+| albums | id, owner_id, title, cover_color, purpose, status, closes_on (cover_asset_id는 사진 저장 단계에서 추가) |
 | album_members | album_id, user_id, role(owner/member), status(pending/approved/rejected/revoked), approved_at, unique(album_id,user_id) |
 | album_invites | id, album_id, token_hash unique, expires_at, revoked_at, max_uses, used_count |
 | memories | id, album_id, author_id, caption, occurred_on(date nullable), visibility(private/members), state(draft/published/deleted), revision, digital_consent, print_consent |

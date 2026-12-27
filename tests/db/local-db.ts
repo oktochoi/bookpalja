@@ -1,0 +1,49 @@
+// The real migrations on an in-memory Postgres, with the few Supabase parts they rely on.
+import { readFileSync, readdirSync } from "node:fs";
+import { PGlite, type Results } from "@electric-sql/pglite";
+
+const MIGRATIONS = "supabase/migrations";
+export type Claims = { sub: string; is_anonymous?: boolean };
+
+export async function openLocalDb() {
+  const db = await PGlite.create();
+  await db.exec(`
+    create role anon nologin;
+    create role authenticated nologin;
+    grant usage on schema public to anon, authenticated;
+    -- As on Supabase, new tables start out open; the migration has to close them.
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    create schema auth;
+    grant usage on schema auth to anon, authenticated;
+    create table auth.users (
+      id uuid primary key default gen_random_uuid(),
+      email text unique,
+      raw_user_meta_data jsonb default '{}'
+    );
+    create function auth.jwt() returns jsonb language sql stable as
+      $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+    create function auth.uid() returns uuid language sql stable as
+      $$ select (auth.jwt() ->> 'sub')::uuid $$;
+  `);
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+    await db.exec(readFileSync(`${MIGRATIONS}/${file}`, "utf8"));
+  }
+  return db;
+}
+
+export async function addUser(db: PGlite, email: string, metadata: object = {}): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
+    [email, JSON.stringify(metadata)],
+  );
+  return rows[0].id;
+}
+
+/** Runs one statement with the rights a browser session would have. */
+export function queryAs<T>(db: PGlite, claims: Claims | null, sql: string, params: unknown[] = []): Promise<Results<T>> {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [claims ? JSON.stringify(claims) : ""]);
+    await tx.exec(`set local role ${claims ? "authenticated" : "anon"}`);
+    return tx.query<T>(sql, params);
+  });
+}

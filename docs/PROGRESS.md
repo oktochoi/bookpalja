@@ -4,9 +4,9 @@
 ## 현재 상태
 - 완료: v2.0 제품 방향, 디자인 기준, 기술·DB·UX·보안·인쇄 계획, 개발 로드맵 문서화.
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
-- 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 아직 없음(`/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음).
+- 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 랜딩·가입·로그인·내 책장·앨범 만들기·빈 앨범까지(migration을 실제 Supabase에 적용해야 동작). `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 책자 에디터 사용자 확인 → 나머지 핵심 세 화면(랜딩, 앨범, 기록) 고해상도 시안 → 나머지 화면. 1-7 실기기 확인은 병행.
+- 다음: Supabase dev에 migration 적용·실제 가입 확인 → 초대·게스트·승인(단계 3) → 사진 기록(단계 4) → 나머지 화면. 1-7 실기기 확인은 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -70,3 +70,12 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 82개, `npm run test:e2e` 18개 통과.
 - 실기기/실물 검사: 없음. 다른 종이가 맞닿는 면에서 실제로 얼마나 어긋나는지는 인쇄 샘플로 확인 필요.
 - 관련 결정 문서: DECISIONS.md ADR-009.
+
+### 2026-12-27 | 단계 3의 첫 조각: 랜딩, 계정, 앨범, 내 책장
+- 목표: 예시가 아닌 실제 서비스 화면으로 가입 → 앨범 만들기 → 내 책장까지 연결.
+- 실제 변경 파일: app/(page, layout, login, signup, auth, library, albums), features/{auth,albums,landing}/, components/{book-cover,app-shell}.tsx, components/ui/text-field.tsx, lib/{albums.ts,auth,supabase}, supabase/migrations/20261227090000_profiles_albums.sql, tests/{db,auth}, e2e/{accounts.spec.ts,fake-supabase.ts}, 설정 파일.
+- 확인된 결과: 로컬 Postgres에서 방장·승인·대기·철회·외부인·비로그인별 조회/수정 권한 확인. 브라우저(Chrome)에서 가입 메일 링크, 로그인, 비밀번호 재설정, 앨범 생성, 타인 접근 차단, DB 장애 시 입력 유지, 360/390/768/1440px 가로 넘침 없음 확인. 로그인 뒤 외부 주소로 보내는 링크 차단.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 102개, `npm run test:e2e` 24개 통과.
+- 검증하지 못한 것: 실제 Supabase(migration 미적용, 실제 메일 발송·PostgREST·Auth 동작 미확인), 실기기.
+- 미해결: 초대·사진 추가 없음(앨범 화면에 준비 중으로 표시), 앨범 이름 수정·삭제 화면 없음, 랜딩은 예시 그림(실제 인쇄 샘플 사진으로 교체 필요), 공유 미리보기 이미지는 아직 스타터 그림.
+- 관련 결정 문서: DECISIONS.md ADR-010.

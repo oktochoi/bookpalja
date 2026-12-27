@@ -7,7 +7,7 @@ import { BookEditor } from "@/features/editor/book-editor";
 import { labEnabled } from "@/lib/lab/enabled";
 import { readAssetInfo, readBook, starterBook } from "@/lib/lab/store";
 
-export const metadata: Metadata = { title: "책자 에디터 | 책팔자.", robots: { index: false } };
+export const metadata: Metadata = { title: "책자 에디터", robots: { index: false } };
 
 // The very files the PDF embeds, so glyph widths match.
 const regular = localFont({

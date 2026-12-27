@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { type ReactNode, Suspense } from "react";
+import { logout } from "@/features/auth/actions";
+import { requireUser } from "@/lib/auth/user";
+
+async function Account({ path }: { path: string }) {
+  const { supabase, userId } = await requireUser(path);
+  const { data } = await supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle();
+  return (
+    <form action={logout} className="flex min-w-0 items-center gap-3 text-sm">
+      {data && <span className="truncate">{data.display_name}</span>}
+      <button className="min-h-11 shrink-0 cursor-pointer text-muted-foreground underline underline-offset-4 hover:text-foreground">로그아웃</button>
+    </form>
+  );
+}
+
+export function AppShell({ path, children }: { path: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto min-h-dvh max-w-[1120px] px-5">
+      <header className="flex h-16 items-center justify-between gap-6 lg:h-20">
+        <Link href="/library" className="inline-flex min-h-11 shrink-0 items-center text-xl font-bold">책팔자.</Link>
+        <Suspense><Account path={path} /></Suspense>
+      </header>
+      <main className="pb-20 pt-4 lg:pt-8">{children}</main>
+    </div>
+  );
+}
+
+export function Notice({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-md py-16 text-center lg:py-24">
+      <p className="break-keep text-xl font-bold">{title}</p>
+      {children && <p className="mt-3 break-keep leading-relaxed text-muted-foreground">{children}</p>}
+      {action && <div className="mt-7 flex flex-wrap justify-center gap-3">{action}</div>}
+    </div>
+  );
+}
