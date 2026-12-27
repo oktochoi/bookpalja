@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "fonts:metrics": "node scripts/generate-font-metrics.mjs",
     "brand": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/brand.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
+    "emails": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/emails.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
     "landing:books": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/landing-books.ts', { resolve: { alias: { '@': process.cwd() } } }))\""
   },
   "dependencies": {

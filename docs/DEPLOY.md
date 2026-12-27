@@ -9,14 +9,15 @@
 3. Environment Variables에 `.env.local`의 두 값을 넣는다. Production과 Preview 모두 켠다.
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: publishable(또는 anon) 키만 넣는다. secret이나 service_role 키를 넣으면 모든 방문자에게 보이므로 빌드가 멈추게 해 두었다.
-4. Deploy를 누른다. 값이 빠지면 빌드 기록에 어떤 값인지 나온다.
+   - `.env.local`의 내용을 통째로 복사해 Key 칸에 붙여 넣으면 두 값으로 나뉘어 들어간다.
+4. Deploy를 누른다. 빌드 기록에 `NEXT_PUBLIC_SUPABASE_URL is missing`이 나오면 3번이 빠진 것이다. 프로젝트의 Settings → Environment Variables에 넣고 Deployments에서 Redeploy한다.
 5. Settings → Environment Variables에서 "System Environment Variables" 사용이 켜져 있는지 본다. 카카오톡 미리보기 그림의 주소에 쓴다.
 
 값을 바꾸면 다시 배포해야 적용된다. 미리보기도 같은 Supabase를 쓰므로 거기서 지운 것은 실제로 지워진다.
 
 ## 2. Supabase에 새 주소 알리기
 Authentication → URL Configuration
-- Site URL: `https://<공개 주소>`
+- Site URL: `https://<공개 주소>` (끝에 `/`를 붙이지 않는다. 메일의 링크와 그림이 이 주소로 만들어진다)
 - Redirect URLs: `https://<공개 주소>/**`, `http://localhost:3000/**`
 - 미리보기에서도 메일 링크를 쓰려면 `https://*-<Vercel 팀 이름>.vercel.app/**`도 넣는다.
 
@@ -35,6 +36,19 @@ Authentication → URL Configuration
 ## 5. 가입 메일 보내기 (다른 사람이 가입하기 전에)
 Supabase가 기본으로 보내는 메일은 **프로젝트 팀원의 주소로만, 한 시간에 2통**까지다. 그대로 두면 다른 사람은 가입 확인 메일과 비밀번호 찾기 메일을 받지 못한다.
 - 메일 발송 서비스와 보낼 도메인을 정하고 Authentication → Emails → SMTP Settings에 넣는다. 넣은 뒤 처음 한도는 한 시간 30통이다.
+- 메일 서비스의 클릭 추적(link tracking)은 끈다. 켜면 링크가 바뀌어 열리지 않는다.
+- 이어서 Authentication → Email Templates에서 아래 세 가지의 제목과 본문(Source)을 바꾼다. 2026-06-03 이후에 만든 무료 프로젝트는 SMTP를 넣은 뒤에만 바꿀 수 있다.
+
+  | Supabase의 이름 | 제목 | 본문으로 붙여 넣을 파일 |
+  |---|---|---|
+  | Confirm sign up | [모아] 이메일을 확인해 주세요 | `supabase/templates/confirm-signup.html` |
+  | Change email address | [모아] 이메일을 확인해 주세요 | `supabase/templates/change-email.html` |
+  | Reset password | [모아] 비밀번호를 새로 정해 주세요 | `supabase/templates/reset-password.html` |
+
+- 기본 양식의 링크는 가입한 그 브라우저에서만 열린다. 새 양식의 링크는 다른 브라우저에서도 열리므로, 카카오톡 안에서 가입하고 메일 앱에서 눌러도 된다.
+- 그림과 링크는 공개 주소를 쓴다. 배포와 2번을 먼저 끝낸다. 내 컴퓨터나 미리보기에서 가입해도 메일의 링크는 공개 주소로 간다.
+- 문구에 적은 한 시간은 Supabase의 처음 값이다. Email OTP Expiration을 바꾸면 문구도 바꾼다. 문구와 모양은 `scripts/emails.ts`에서 고치고 `npm run emails`를 실행한 뒤 다시 붙여 넣는다.
+- 일부 회사 메일은 링크를 먼저 열어 검사해서 한 번 쓰는 링크가 만료될 수 있다. 실제로 생기면 단추를 한 번 더 누르는 확인 화면을 둔다.
 - 로그인, 가입, 비밀번호 찾기는 우리 서버가 대신 요청하므로 Supabase는 모두를 같은 주소로 센다(5분에 가입·메일 30번, 로그인 150번). 파일럿에는 충분하고, 모자라면 Supabase의 IP 전달 기능을 검토한다. 이 기능에는 서버 전용 비밀 키가 필요하다.
 
 ## 6. 이름만으로 참여하기
@@ -82,4 +96,4 @@ Vercel → Deployments에서 잘 되던 배포를 골라 Promote(또는 Instant 
 - Vercel 무료(Hobby) 요금제로 주문을 받아도 되는지는 확인하지 못했다. 돈을 받기 전에 이용 약관을 확인한다.
 - 문의 이메일과 처리방침(`lib/site.ts`)이 비어 있어 공개 주소에서 그 페이지들은 열리지 않는다. 모르는 사람의 정보를 받기 전에 채운다.
 
-출처: vercel.com/docs의 functions/limitations, functions/runtimes/node-js/node-js-versions, regions, environment-variables/system-environment-variables, logs/runtime. supabase.com/docs의 guides/auth/redirect-urls, auth-smtp, rate-limits, auth-anonymous, guides/platform/backups. supabase.com/pricing.
+출처: vercel.com/docs의 functions/limitations, functions/runtimes/node-js/node-js-versions, regions, environment-variables/system-environment-variables, logs/runtime. supabase.com/docs의 guides/auth/redirect-urls, auth-smtp, auth-email-templates, passwords, rate-limits, auth-anonymous, guides/platform/backups. supabase.com/pricing.

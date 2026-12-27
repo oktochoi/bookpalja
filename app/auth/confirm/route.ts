@@ -1,10 +1,10 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { safeNext } from "@/lib/auth/paths";
+import { nextFromEmail } from "@/lib/auth/paths";
 import { createClient } from "@/lib/supabase/server";
 
-/** Where links in emails land: `code` from the default template, `token_hash` from a custom one. */
+/** Where links in emails land: `token_hash` from supabase/templates, `code` from the default emails. */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
@@ -17,5 +17,5 @@ export async function GET(request: NextRequest) {
     : tokenHash && type
       ? await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
       : null;
-  redirect(result && !result.error ? safeNext(searchParams.get("next")) : "/login?notice=link");
+  redirect(result && !result.error ? nextFromEmail(searchParams.get("next")) : "/login?notice=link");
 }

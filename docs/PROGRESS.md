@@ -346,3 +346,12 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. e2e 84개 통과. `npm test` 301개 중 1개 실패 → 예전부터 가끔 실패하던 테스트(두 사람의 참여 시각이 같은 밀리초)로, 테스트를 고친 뒤 301개 통과.
 - 하지 않은 것: 실제 배포, 새 SQL의 실제 적용, 실기기, Vercel에서 PDF 만드는 시간과 메모리, 백업과 복구, CAPTCHA, 스크립트 CSP.
 - 관련 결정 문서: DECISIONS.md ADR-029.
+
+### 2026-12-28 | 확인 메일 꾸미기
+- 목표: 가입 확인, 손님의 계정 만들기, 비밀번호 찾기 메일을 브랜드에 맞춘다(사용자 요청).
+- 실제 변경 파일: scripts/emails.ts, supabase/templates/, public/email/, app/auth/confirm, lib/auth/paths.ts, e2e/(emails.spec, fake-supabase), tests/auth, docs/DEPLOY.md.
+- 동작: 로고, 예시 책, 단추 하나와 짧은 글. 링크가 `token_hash`를 써서 가입한 곳과 다른 브라우저에서도 열린다. 예전 기본 메일의 링크도 계속 동작한다.
+- 확인된 결과(Chrome, 모의 Supabase): 세 메일이 320/390/768px에서 넘치지 않고, 다른 브라우저에서 열리고, 두 번째에는 만료 안내가 나옴.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 302개 통과. e2e는 관련된 emails, accounts, friends, deploy, sharing 17개 통과(편집기 쪽은 바꾸지 않아 다시 돌리지 않음).
+- 하지 않은 것: 실제 Supabase에 양식 적용, 실제 발송, Gmail·네이버·Outlook·iPhone 메일에서의 모양.
+- 첫 Vercel 빌드는 환경 변수가 없어 멈췄다(의도한 검사). 사용자가 값을 넣고 다시 배포한다.
