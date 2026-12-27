@@ -44,7 +44,7 @@ export async function openLocalDb() {
   return db;
 }
 
-export async function addUser(db: PGlite, email: string, metadata: object = {}): Promise<string> {
+export async function addUser(db: PGlite, email: string | null, metadata: object = {}): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
     "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
     [email, JSON.stringify(metadata)],

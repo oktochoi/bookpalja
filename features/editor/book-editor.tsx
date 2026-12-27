@@ -1,24 +1,27 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Eraser, Eye, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpen, LayoutGrid, Eraser, Eye, ZoomIn, ZoomOut, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canRemoveSheet, fillFrame, hasShortBleed, isOneSheet, pageOffset, removeSheet, spreadOfPage, textOnFold } from "@/lib/print/book";
+import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canMoveSpread, canRemoveSheet, fillFrame, hasShortBleed, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread, textOnFold } from "@/lib/print/book";
 import { roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
+import { type PageLayout, photoFrames } from "@/lib/print/page-layouts";
 import { type PageWarning, imageWarnings, textWarnings } from "@/lib/print/warnings";
 import { cn } from "@/lib/utils";
-import { AlbumPicker, type AlbumPhoto, type AlbumWords } from "./album-picker";
+import { AlbumPicker, type AlbumWords } from "./album-picker";
 import { BookCanvas } from "./book-canvas";
 import { BookPreview } from "./book-preview";
 import { type AssetInfo, type Assets, KIND_LABEL, type Tool, withFrame, withText } from "./element-ops";
 import { ElementPanel } from "./element-panel";
 import { albumPhoto, albumThumb, labPhoto } from "./element-view";
+import { LayoutPicker } from "./layout-picker";
 import { OpenBook, type Turn } from "./open-book";
 import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
+import type { AlbumPhoto } from "./photo-grid";
 import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
 import { useBookHistory } from "./use-book-history";
 
@@ -92,7 +95,7 @@ export function BookEditor({
   saveUrl: string;
   pdfUrl: string;
   /** A real book: photos come from its album, and changes save by themselves. */
-  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[] };
+  album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; orderHref: string };
   /** Shown at the end of the settings. */
   extra?: ReactNode;
 }) {
@@ -112,7 +115,7 @@ export function BookEditor({
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(initialNotice ? { tone: "info", text: initialNotice } : null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [picking, setPicking] = useState<"add" | "swap" | null>(null);
+  const [picking, setPicking] = useState<"add" | "swap" | "layout" | null>(null);
   /** The version that could not be saved; tried again after the next change. */
   const [unsaved, setUnsaved] = useState<BookDocument | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -130,6 +133,13 @@ export function BookEditor({
   const selected = elements.find((el) => el.id === selectedId) ?? null;
   const editing = tool === "select" && selected?.type === "text" && selected.id === editingId ? selected : null;
   const dirty = book !== saved.document;
+  const usedPhotos = new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))));
+  const isBlank = (shown: number) =>
+    !elements.some((el) => {
+      const box = bounds(el);
+      const left = pageOffset(shown);
+      return box.right > left && box.left < left + PAGE_WIDTH_MM;
+    });
 
   useEffect(() => {
     if (!dirty) return;
@@ -160,12 +170,11 @@ export function BookEditor({
     select(id);
     setEditingId(id);
   };
-  const nextElement = () => {
+  const nextElement = (after = 0) => {
     // crypto.randomUUID is missing on plain-http LAN addresses used for device tests.
-    const used = new Set(book.spreads.flatMap((s) => s.elements.map((el) => el.id)));
-    let n = used.size + 1;
-    while (used.has(`el-${n}`)) n++;
-    return { id: `el-${n}`, zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 };
+    const numbers = book.spreads.flatMap((s) => s.elements.map((el) => Number(/^el-(\d+)$/.exec(el.id)?.[1] ?? 0)));
+    const n = Math.max(0, ...numbers) + 1;
+    return { id: `el-${n + after}`, zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 + after };
   };
   const addAndSelect = (added: PageElement) => {
     // Step aside, so a second photo or text does not hide the first.
@@ -276,6 +285,30 @@ export function BookEditor({
     }
     return addAndSelect(y + text.h <= PAGE_HEIGHT_MM - 8 ? { ...text, y } : text);
   }
+  function placeLayout(layout: PageLayout, onto: number, photos: AlbumPhoto[]) {
+    setPicking(null);
+    setPage(onto);
+    if (layout === "letter") return setEditingId(addText({ x: pageOffset(onto) + 14, y: 30, lineHeight: 1.9 }));
+    endEditing();
+    setAssets((all) => ({ ...all, ...Object.fromEntries(photos.map(({ id, ...size }) => [id, size])) }));
+    const frames = photoFrames(layout, photos);
+    const added = frames.map((frame, i): PageElement => ({
+      type: "image", ...nextElement(i), ...frame, x: roundMm(frame.x + pageOffset(onto)), assetId: photos[i].id, crop: coverCrop(photos[i], frame),
+    }));
+    setElements((all) => [...all, ...added]);
+    setSelectedId(null);
+    setTool("select");
+  }
+  function shiftSpread(by: 1 | -1) {
+    select(null);
+    change((b) => moveSpread(b, index, by));
+    setPage(current + by * 2);
+  }
+  function dropSpread() {
+    select(null);
+    change((b) => takeOutSpread(b, index));
+    setMessage({ tone: "info", text: "이 면을 빼고 맨 뒤에 빈 면을 채웠어요. 되돌리려면 실행 취소를 누르세요." });
+  }
   function swapPhoto(assetId: string, size: AssetInfo) {
     if (selected?.type !== "image") return;
     setAssets((all) => ({ ...all, [assetId]: size }));
@@ -335,10 +368,10 @@ export function BookEditor({
   useEffect(() => () => flush(), []);
 
   /** Saves first; a second press leaves even when that failed. */
-  async function leave(event: MouseEvent) {
+  async function leave(event: MouseEvent, href: string) {
     if (!album || !dirty || conflict || unsaved === book || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    if (!busy && (await save())) router.push(album.href);
+    if (!busy && (await save())) router.push(href);
   }
 
   const download = (format: "digital" | "print") =>
@@ -376,6 +409,16 @@ export function BookEditor({
   const thumbnails = (
     <>
       <SpreadThumbnails photoUrl={album ? albumThumb : labPhoto} spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
+      {index > 0 && (
+        <div role="group" aria-label={`${spreadName(spread)} 옮기기`} className="mt-4 rounded-[10px] bg-card p-2">
+          <p className="px-1 text-xs font-bold">{spreadName(spread)}</p>
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            <Button className="h-11 px-1" variant="ghost" disabled={!canMoveSpread(book, index, -1)} onClick={() => shiftSpread(-1)}>↑ 앞으로</Button>
+            <Button className="h-11 px-1" variant="ghost" disabled={!canMoveSpread(book, index, 1)} onClick={() => shiftSpread(1)}>↓ 뒤로</Button>
+          </div>
+          <Button className="h-11 w-full text-destructive hover:text-destructive" variant="ghost" onClick={dropSpread}>이 면 빼기</Button>
+        </div>
+      )}
       <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => change(addSheet)}>4쪽 추가</Button>
       {canRemoveSheet(book) && <Button className="mt-2 h-11 w-full" variant="ghost" onClick={() => { select(null); change(removeSheet); }}>빈 4쪽 빼기</Button>}
       <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">A4 한 장을 접어 끼우면 앞뒤로 펼친 면이 두 개 늘어나요.</p>
@@ -442,6 +485,12 @@ export function BookEditor({
           <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄 후보 PDF</Button>
         </div>
       </section>
+      {album && (
+        <section aria-label="인쇄 주문" className="border-t pt-5">
+          <h2 className="font-bold">종이책으로 받기</h2>
+          <Button asChild className="mt-2 h-11"><Link href={album.orderHref} onClick={(event) => leave(event, album.orderHref)}>인쇄 주문하기</Link></Button>
+        </section>
+      )}
       {extra}
     </div>
   );
@@ -449,7 +498,7 @@ export function BookEditor({
   return (
     <div className="flex h-dvh min-h-[560px] flex-col">
       <header className="flex h-[60px] lg:order-1 shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
-        {album && <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={leave}><ArrowLeft /></Link></Button>}
+        {album && <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
           <h1 className="truncate font-bold">{album?.title ?? "우리 책 만들기"}</h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
@@ -459,11 +508,21 @@ export function BookEditor({
         <Button variant="outline" className="ml-1 h-11 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
         <Button className="ml-1 h-11 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict}>저장</Button>
       </header>
-      {picking && album && (
+      {picking === "layout" && album && (
+        <LayoutPicker
+          photos={album.photos}
+          used={usedPhotos}
+          pages={spread.map((shown) => ({ page: shown, name: pageName(shown, book.pageCount), blank: isBlank(shown) }))}
+          firstPage={isBlank(current) ? current : (spread.find(isBlank) ?? current)}
+          onPlace={placeLayout}
+          onClose={() => setPicking(null)}
+        />
+      )}
+      {picking && picking !== "layout" && album && (
         <AlbumPicker
           photos={album.photos}
           words={picking === "swap" ? null : album.words}
-          used={new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))))}
+          used={usedPhotos}
           onPhoto={({ id, ...size }) => { (picking === "swap" ? swapPhoto : addPhoto)(id, size); setPicking(null); }}
           onWords={(text, memoryId, small) => { addText({ text, memoryId, ...(small && { sizePt: 9, color: "#686a63" }) }); setPicking(null); }}
           onClose={() => setPicking(null)}
@@ -564,6 +623,7 @@ export function BookEditor({
             <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={!!busy} />
           </label>
         )}
+        {album && <ToolButton icon={<LayoutGrid />} label="배치" onClick={() => setPicking("layout")} />}
         <ToolButton icon={<Type />} label="글" onClick={() => setEditingId(addText())} />
         <ToolButton icon={<PenLine />} label="펜" active={tool === "pen"} onClick={() => pickTool("pen")} />
         <ToolButton icon={<Eraser />} label="지우개" active={tool === "eraser"} onClick={() => pickTool("eraser")} />

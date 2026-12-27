@@ -2,12 +2,23 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { logout } from "@/features/auth/actions";
 import { requireUser } from "@/lib/auth/user";
+import { isAdmin } from "@/lib/orders";
 
 async function Account({ path }: { path: string }) {
-  const { supabase, userId } = await requireUser(path);
-  const { data } = await supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle();
+  const { supabase, userId, isGuest } = await requireUser(path);
+  const [{ data }, admin] = await Promise.all([supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(), isAdmin(supabase)]);
+  // Signing out would lock a guest out for good, so that is offered on its own page.
+  if (isGuest) {
+    return (
+      <div className="flex min-w-0 items-center gap-3 text-sm">
+        {data && <span className="truncate">{data.display_name}</span>}
+        <Link href="/account" className="inline-flex min-h-11 shrink-0 items-center font-bold text-primary underline underline-offset-4">계정 만들기</Link>
+      </div>
+    );
+  }
   return (
     <form action={logout} className="flex min-w-0 items-center gap-3 text-sm">
+      {admin && <Link href="/admin" className="inline-flex min-h-11 shrink-0 items-center font-bold text-primary underline underline-offset-4">주문 관리</Link>}
       {data && <span className="truncate">{data.display_name}</span>}
       <button className="min-h-11 shrink-0 cursor-pointer text-muted-foreground underline underline-offset-4 hover:text-foreground">로그아웃</button>
     </form>

@@ -53,7 +53,7 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
       ) : (
         <>
           <p className="mt-1 break-keep text-sm text-muted-foreground">
-            {until ? `보낸 링크를 ${until}까지 쓸 수 있어요. 링크를 잃어버렸다면 새로 만들어 주세요. 그러면 이전 링크는 멈춰요.` : "링크를 만들어 카카오톡이나 문자로 보내세요. 들어온 친구는 내가 승인해야 앨범을 봐요."}
+            {until ? `보낸 링크를 ${until}까지 쓸 수 있어요. 링크를 잃어버렸다면 새로 만들어 주세요. 그러면 이전 링크는 멈춰요.` : "링크를 만들어 카카오톡이나 문자로 보내세요. 친구는 가입하지 않고 이름만 적어도 돼요. 들어온 친구는 내가 승인해야 앨범을 봐요."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" className="h-12 px-6 font-bold" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 링크 만들기" : "초대 링크 만들기"}</Button>

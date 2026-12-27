@@ -9,7 +9,8 @@ import { requireUser } from "@/lib/auth/user";
 export const metadata: Metadata = { title: "새 앨범" };
 
 async function Form() {
-  await requireUser("/albums/new");
+  const { isGuest } = await requireUser("/albums/new");
+  if (isGuest) return <p className="max-w-[480px] break-keep leading-relaxed">앨범을 만들려면 계정이 필요해요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정 만들기</Link>를 마치면 지금까지 남긴 기록도 그대로 이어져요.</p>;
   return <NewAlbumForm today={todayInKorea()} />;
 }
 

@@ -33,6 +33,28 @@ type MemoryFeedRow = {
   print_ok: boolean;
 };
 
+export type OrderStatus = "requested" | "confirmed" | "printing" | "shipped" | "delivered" | "canceled";
+type PrintOrderRow = {
+  id: string;
+  orderer_id: string | null;
+  orderer_name: string;
+  book_id: string | null;
+  book_title: string;
+  page_count: number;
+  file_path: string;
+  quantity: number;
+  recipient: string;
+  phone: string;
+  postcode: string;
+  address: string;
+  address_detail: string;
+  request_note: string;
+  status: OrderStatus;
+  price_won: number | null;
+  tracking: string;
+  message: string;
+} & Timestamps;
+
 export type Database = {
   public: {
     Tables: {
@@ -88,7 +110,13 @@ export type Database = {
       books: {
         Row: { id: string; album_id: string; creator_id: string; title: string; document: BookDocument; revision: number } & Timestamps;
         Insert: { id: string; album_id: string; title: string; document: BookDocument };
-        Update: { document: BookDocument };
+        Update: { document?: BookDocument; title?: string };
+        Relationships: [];
+      };
+      print_orders: {
+        Row: PrintOrderRow;
+        Insert: never;
+        Update: Partial<Pick<PrintOrderRow, "status" | "price_won" | "tracking" | "message">>;
         Relationships: [];
       };
       album_invites: {
@@ -121,6 +149,12 @@ export type Database = {
       join_album: { Args: { token: string }; Returns: undefined };
       decide_member: { Args: { target_album: string; target_user: string; decision: "approved" | "rejected" | "revoked" }; Returns: boolean };
       leave_album: { Args: { target_album: string }; Returns: boolean };
+      am_i_admin: { Args: Record<never, never>; Returns: boolean };
+      place_order: {
+        Args: { order_id: string; target_book: string } & Pick<PrintOrderRow, "quantity" | "recipient" | "phone" | "postcode" | "address" | "address_detail" | "request_note">;
+        Returns: undefined;
+      };
+      cancel_order: { Args: { target_order: string }; Returns: boolean };
       my_requests: { Args: Record<never, never>; Returns: { album_id: string; title: string }[] };
     };
     Enums: Record<never, never>;

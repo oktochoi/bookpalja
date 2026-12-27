@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { Notice } from "@/components/app-shell";
-import { DeleteBook } from "@/features/books/delete-book";
+import { BookTools } from "@/features/books/book-tools";
 import { BookEditor } from "@/features/editor/book-editor";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
@@ -41,8 +41,8 @@ async function Editor({ params }: { params: Params }) {
       initialNotice={removed ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${removed}개가 빠졌어요.` : undefined}
       saveUrl={`/api/books/${bookId}`}
       pdfUrl={`/api/books/${bookId}/pdf`}
-      album={{ href: `/albums/${book.album_id}`, title: book.title, photos, words }}
-      extra={<DeleteBook albumId={book.album_id} bookId={bookId} />}
+      album={{ href: `/albums/${book.album_id}`, title: book.title, photos, words, orderHref: `/books/${bookId}/order` }}
+      extra={<BookTools book={{ id: bookId, albumId: book.album_id, title: book.title }} />}
     />
   );
 }

@@ -4,12 +4,13 @@ import { ElementView, albumThumb, elementTransform } from "@/features/editor/ele
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
 import type { Database } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
+import { BookMenu } from "./book-tools";
 
-export type ShelfBook = Pick<Database["public"]["Views"]["book_shelf"]["Row"], "id" | "title" | "page_count" | "cover">;
-export const SHELF_COLUMNS = "id,title,page_count,cover";
+export type ShelfBook = Pick<Database["public"]["Views"]["book_shelf"]["Row"], "id" | "album_id" | "title" | "page_count" | "cover">;
+export const SHELF_COLUMNS = "id,album_id,title,page_count,cover";
 
 /** The front cover as it was designed: the right half of the first spread. */
-function FrontCover({ cover, className }: { cover: ShelfBook["cover"]; className?: string }) {
+export function FrontCover({ cover, className }: { cover: ShelfBook["cover"]; className?: string }) {
   // The UI font has the same outlines as the print font and is already loaded.
   const fonts = { "--font-pretendard-regular": "Pretendard Variable", "--font-pretendard-bold": "Pretendard Variable", "--cover-bold": 700 } as CSSProperties;
   return (
@@ -25,11 +26,19 @@ function FrontCover({ cover, className }: { cover: ShelfBook["cover"]; className
 }
 
 export function BookCard({ book }: { book: ShelfBook }) {
+  const address = `/books/${book.id}/edit`;
   return (
-    <Link href={`/books/${book.id}/edit`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
-      <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
-      <span className="mt-4 block truncate font-bold">{book.title}</span>
-      <span className="text-sm text-muted-foreground">{book.page_count}쪽 · 이어서 만들기</span>
-    </Link>
+    <div className="group">
+      <Link href={address} tabIndex={-1} aria-hidden className="block">
+        <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
+      </Link>
+      <div className="mt-3 flex items-start justify-between gap-1">
+        <Link href={address} className="min-w-0 flex-1 rounded-md pt-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+          <span className="block truncate font-bold">{book.title}</span>
+          <span className="text-sm text-muted-foreground">{book.page_count}쪽 · 이어서 만들기</span>
+        </Link>
+        <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} />
+      </div>
+    </div>
   );
 }

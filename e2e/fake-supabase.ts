@@ -5,13 +5,14 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type Claims, addUser, openLocalDb, queryAs } from "../tests/db/local-db.ts";
 
-type Account = { id: string; email: string; password: string; confirmed: boolean; name: string };
+type Account = { id: string; /** Empty for people who joined with just a name. */ email: string; password: string; confirmed: boolean; name: string };
 type Reply = { status?: number; body?: unknown; headers?: Record<string, string>; raw?: { data: Buffer; type: string } };
 
 const db = await openLocalDb();
 const accounts = new Map<string, Account>();
 const refreshTokens = new Map<string, Account>();
-const codes = new Map<string, { account: Account; challenge: string }>();
+const codes = new Map<string, { account: Account; challenge: string; email: string }>();
+const guests = new Map<string, Account>();
 /** What would have been emailed: address → link. */
 const mailbox = new Map<string, string>();
 /** Address of the one account whose database calls fail. */
@@ -27,7 +28,7 @@ const userOf = (account: Account) => ({
 
 function session(account: Account): Reply {
   const now = Math.floor(Date.now() / 1000);
-  const text = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: account.id, role: "authenticated", aud: "authenticated", email: account.email, is_anonymous: false, session_id: randomUUID(), iat: now, exp: now + 3600 })}`;
+  const text = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: account.id, role: "authenticated", aud: "authenticated", email: account.email, is_anonymous: !account.email, session_id: randomUUID(), iat: now, exp: now + 3600 })}`;
   const refresh = randomUUID();
   refreshTokens.set(refresh, account);
   return { body: { access_token: `${text}.${sign(text)}`, refresh_token: refresh, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, user: userOf(account) } };
@@ -38,16 +39,21 @@ function claimsOf(request: IncomingMessage): (Claims & { email: string }) | null
   return signature && sign(`${head}.${body}`) === signature ? JSON.parse(Buffer.from(body, "base64url").toString()) : null;
 }
 
-function mail(account: Account, body: { code_challenge?: string }, url: URL) {
+function mail(account: Account, body: { code_challenge?: string }, url: URL, email = account.email) {
   const code = randomUUID();
-  codes.set(code, { account, challenge: body.code_challenge ?? "" });
+  codes.set(code, { account, challenge: body.code_challenge ?? "", email });
   const link = new URL(url.searchParams.get("redirect_to")!);
   link.searchParams.set("code", code);
-  mailbox.set(account.email, link.toString());
+  mailbox.set(email, link.toString());
 }
 
 async function auth(path: string, request: IncomingMessage, url: URL, body: Record<string, string> & { code_challenge?: string; data?: { display_name?: string } }): Promise<Reply> {
   const account = accounts.get(body.email ?? "");
+  if (path === "signup" && !body.email) {
+    const guest = { id: await addUser(db, null, body.data), email: "", password: "", confirmed: true, name: body.data?.display_name ?? "" };
+    guests.set(guest.id, guest);
+    return session(guest);
+  }
   if (path === "signup") {
     if (!account) {
       const name = body.data?.display_name ?? "";
@@ -70,6 +76,8 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
       if (!found || found.challenge !== challenge) return fail(400, "bad_code_verifier");
       codes.delete(body.auth_code);
       found.account.confirmed = true;
+      found.account.email = found.email;
+      accounts.set(found.email, found.account);
       return session(found.account);
     }
     const refreshed = refreshTokens.get(body.refresh_token);
@@ -80,10 +88,13 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
     return { body: {} };
   }
   const claims = claimsOf(request);
-  const me = claims && accounts.get(claims.email);
+  const me = claims && (accounts.get(claims.email) ?? guests.get(claims.sub));
   if (path === "logout") return { status: 204 };
   if (!me) return fail(401, "bad_jwt");
-  if (path === "user" && request.method === "PUT") {
+  if (path === "user" && request.method === "PUT" && body.email) {
+    if (account) return fail(422, "email_exists");
+    mail(me, body, url, body.email);
+  } else if (path === "user" && request.method === "PUT") {
     if (body.password === me.password) return fail(422, "same_password");
     me.password = body.password;
   }
@@ -155,14 +166,16 @@ let failingUploads = { email: "", left: 0 };
 async function storage(path: string, request: IncomingMessage, data: Buffer, body: { prefixes?: string[] }): Promise<Reply> {
   const claims = claimsOf(request);
   const refused: Reply = { status: 400, body: { statusCode: "404", error: "not_found", message: "Object not found" } };
-  const file = decodeURIComponent(path.replace("object/photos", "").replace(/^\//, ""));
+  const [, bucket, address] = /^object\/([a-z]+)\/?(.*)$/.exec(path)!;
+  const file = decodeURIComponent(address);
+  const key = `${bucket}/${file}`;
   if (request.method === "GET") {
-    const { rows } = await queryAs(db, claims, "select name from storage.objects where bucket_id = 'photos' and name = $1", [file]);
-    return rows.length ? { raw: files.get(file)! } : refused;
+    const { rows } = await queryAs(db, claims, "select name from storage.objects where bucket_id = $1 and name = $2", [bucket, file]);
+    return rows.length ? { raw: files.get(key)! } : refused;
   }
   if (request.method === "DELETE") {
-    const { rows } = await queryAs<{ name: string }>(db, claims, "delete from storage.objects where bucket_id = 'photos' and name = any ($1) returning name", [body.prefixes]);
-    for (const row of rows) files.delete(row.name);
+    const { rows } = await queryAs<{ name: string }>(db, claims, "delete from storage.objects where bucket_id = $1 and name = any ($2) returning name", [bucket, body.prefixes]);
+    for (const row of rows) files.delete(`${bucket}/${row.name}`);
     return { body: rows };
   }
   if (claims?.email === failingUploads.email && failingUploads.left > 0) {
@@ -170,12 +183,12 @@ async function storage(path: string, request: IncomingMessage, data: Buffer, bod
     return { status: 500, body: { statusCode: "500", error: "down", message: "down" } };
   }
   try {
-    await queryAs(db, claims, "insert into storage.objects (bucket_id, name) values ('photos', $1) returning id", [file]);
+    await queryAs(db, claims, "insert into storage.objects (bucket_id, name) values ($1, $2) returning id", [bucket, file]);
   } catch (error) {
     return { status: 400, body: { statusCode: "403", error: "Unauthorized", message: (error as Error).message } };
   }
-  files.set(file, { data, owner: claims!.sub, type: request.headers["content-type"] ?? "" });
-  return { body: { Id: randomUUID(), Key: `photos/${file}` } };
+  files.set(key, { data, owner: claims!.sub, type: request.headers["content-type"] ?? "" });
+  return { body: { Id: randomUUID(), Key: key } };
 }
 
 createServer(async (request: IncomingMessage, response: ServerResponse) => {
@@ -184,11 +197,19 @@ createServer(async (request: IncomingMessage, response: ServerResponse) => {
   for await (const chunk of request) chunks.push(chunk as Buffer);
   const data = Buffer.concat(chunks);
   const body = data.length && request.headers["content-type"]?.includes("json") ? JSON.parse(data.toString()) : {};
+  // The browser itself signs guests in, from the app's own address.
+  response.setHeader("access-control-allow-origin", request.headers.origin ?? "*");
+  response.setHeader("access-control-allow-headers", request.headers["access-control-request-headers"] ?? "*");
+  if (request.method === "OPTIONS") return response.writeHead(204).end();
   let reply: Reply = fail(404, "not_found");
   if (url.pathname === "/health") reply = { body: "ok" };
   if (url.pathname === "/test/mail") reply = { body: { link: mailbox.get(url.searchParams.get("email")!) ?? null } };
   if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down")) } };
   if (url.pathname === "/test/uploads") reply = { body: (failingUploads = { email: url.searchParams.get("email")!, left: 1 }) };
+  if (url.pathname === "/test/admin") {
+    await db.query("insert into private.admins (user_id) values ($1)", [accounts.get(url.searchParams.get("email")!)!.id]);
+    reply = { body: {} };
+  }
   if (url.pathname === "/test/files") {
     const owner = accounts.get(url.searchParams.get("email")!)!.id;
     const { rows } = await db.query<{ id: string }>("select id from assets where uploader_id = $1", [owner]);

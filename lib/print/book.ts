@@ -107,6 +107,19 @@ export const canRemoveSheet = (book: BookDocument) =>
   book.pageCount - 4 >= MIN_PAGES && book.spreads.slice(-2).every((spread) => spread.elements.length === 0);
 export const removeSheet = (book: BookDocument): BookDocument => ({ ...book, pageCount: book.pageCount - 4, spreads: book.spreads.slice(0, -2) });
 
+/** Inside spreads can trade places; the cover (0) stays outside. */
+export const canMoveSpread = (book: BookDocument, index: number, by: 1 | -1) =>
+  index > 0 && index + by > 0 && index + by < book.spreads.length;
+export function moveSpread(book: BookDocument, index: number, by: 1 | -1): BookDocument {
+  if (!canMoveSpread(book, index, by)) return book;
+  const spreads = [...book.spreads];
+  [spreads[index], spreads[index + by]] = [spreads[index + by], spreads[index]];
+  return { ...book, spreads };
+}
+/** Takes out an inside spread. Paper comes in fours, so a blank one fills up the end. */
+export const takeOutSpread = (book: BookDocument, index: number): BookDocument =>
+  index > 0 ? { ...book, spreads: [...book.spreads.filter((_, i) => i !== index), blankSpread()] } : book;
+
 export const spreadOfPage = (page: number, pageCount: number) => (page === pageCount ? 0 : Math.floor(page / 2));
 /** Where a page starts inside its spread. */
 export const pageOffset = (page: number) => (page % 2 === 1 ? PAGE_WIDTH_MM : 0);
