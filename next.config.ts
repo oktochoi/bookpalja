@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
   ],
   headers: async () => [{ source: "/:path*", headers: SECURITY }],
   poweredByHeader: false,
+  // Decided once, while building: a page prerendered with it must also be finished with it.
+  env: { MEASURE: process.env.VERCEL_ENV === "production" ? "on" : "" },
   experimental: { agentUpgrade: false },
 };
 

@@ -61,7 +61,7 @@ async function Friends({ params }: { params: Params }) {
         {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} until={until} />}
         <section aria-labelledby="members" className="border-t pt-6">
           <h2 id="members" className="text-lg font-bold">앨범을 보는 사람 {approved.length}</h2>
-          <p className="mt-1 break-keep text-sm text-muted-foreground">서로의 사진과 책을 볼 수 있어요.{!isOwner && " 초대와 내보내기는 방장만 할 수 있어요."}</p>
+          <p className="mt-1 break-keep text-sm text-muted-foreground">서로의 사진과 책을 볼 수 있어요.</p>
           <ul className="mt-2 divide-y">
             {approved.map((person, i) => (
               <li key={person.userId} className="flex min-h-14 items-center gap-3 py-1.5">
@@ -77,8 +77,7 @@ async function Friends({ params }: { params: Params }) {
         </section>
         {!!mine.data?.length && (
           <section aria-labelledby="mine" className="border-t pt-6">
-            <h2 id="mine" className="text-lg font-bold">나만 보기로 둔 내 기록이 있어요</h2>
-            <p className="mb-2 mt-1 break-keep text-sm text-muted-foreground">기록마다 따로 바꿀 수도 있어요.</p>
+            <h2 id="mine" className="mb-2 text-lg font-bold">나만 보기로 둔 내 기록이 있어요</h2>
             <ShareAllMine albumId={albumId} />
           </section>
         )}

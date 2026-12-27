@@ -42,6 +42,8 @@ export const PACKAGES: { name: string; license: string; note?: string }[] = [
   { name: "@radix-ui/react-slot", license: "MIT" },
   { name: "@supabase/ssr", license: "MIT" },
   { name: "@supabase/supabase-js", license: "MIT" },
+  { name: "@vercel/analytics", license: "MIT" },
+  { name: "@vercel/speed-insights", license: "Apache-2.0" },
   { name: "class-variance-authority", license: "Apache-2.0" },
   { name: "clsx", license: "MIT" },
   { name: "pdfkit", license: "MIT" },

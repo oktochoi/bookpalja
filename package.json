@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "fonts:metrics": "node scripts/generate-font-metrics.mjs",
     "brand": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/brand.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
+    "emails": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/emails.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
     "landing:books": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/landing-books.ts', { resolve: { alias: { '@': process.cwd() } } }))\""
   },
   "dependencies": {
@@ -22,6 +23,8 @@
     "@radix-ui/react-slot": "^1.2.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
+    "@vercel/analytics": "2.0.1",
+    "@vercel/speed-insights": "2.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.511.0",

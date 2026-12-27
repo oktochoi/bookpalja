@@ -801,7 +801,7 @@ export function BookEditor({
                   {bookId && <PeerMarks peers={peersHere} elements={live} onlyPage={onlyPage} />}
                   {everything.length === 0 && (
                     <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 break-keep text-center text-xs text-muted-foreground md:text-base">
-                      <span className="rounded-full bg-white px-4 py-2">빈 종이예요. 사진이나 글을 넣어 보세요.</span>
+                      <span className="rounded-full bg-white px-4 py-2">사진이나 글을 넣어 보세요.</span>
                     </p>
                   )}
                   {typeOnPaper && editing && <PaperTextEditor key={editing.id} element={editing} onlyPage={onlyPage} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}

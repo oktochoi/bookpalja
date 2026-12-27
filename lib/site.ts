@@ -26,7 +26,7 @@ const DRAFT: { contactEmail: string; policies: Policies } = {
   contactEmail: "[문의 이메일]",
   policies: {
     operator: "[운영자 이름]", since: "[시행일]", privacyOfficer: "[이름과 직책]",
-    processors: [{ name: "Supabase", work: "로그인, 데이터와 사진 보관", country: "[프로젝트의 리전]" }, { name: "[웹 호스팅 회사]", work: "웹사이트 운영", country: "[나라]" }],
+    processors: [{ name: "Supabase", work: "로그인, 데이터와 사진 보관", country: "[프로젝트의 리전]" }, { name: "[웹 호스팅 회사]", work: "웹사이트 운영, 이용 통계", country: "[나라]" }],
     orderRetention: "[보관 기간]", deletionPeriod: "[처리 기간]", refunds: "[취소, 교환, 환불 기준]",
   },
 };

@@ -15,7 +15,6 @@ export function MemoryFields({ caption, onCaption, day, onDay, disabled }: { cap
           value={caption}
           disabled={disabled}
           onChange={(event) => onCaption(event.target.value)}
-          placeholder="한두 줄만 적어도 충분해요."
           className="mt-2 block w-full resize-y rounded-[10px] border border-input bg-card px-3 py-3 text-base leading-relaxed shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
         />
         {length > CAPTION_MAX * 0.8 && <p className={length > CAPTION_MAX ? "mt-1.5 text-sm font-bold text-destructive" : "mt-1.5 text-sm text-muted-foreground"}>{length}/{CAPTION_MAX}자</p>}

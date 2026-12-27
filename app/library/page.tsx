@@ -40,7 +40,7 @@ async function Shelf() {
     </div>
   );
   const hasBooks = !!books.data?.length || !!shared.data?.length;
-  if (!data.length && !hasBooks) return <>{notes}{isGuest ? !requests.data?.length && <Notice title="아직 볼 수 있는 앨범이 없어요.">친구에게 받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum}>함께한 사람들과 추억을 모을 첫 앨범을 만들어 보세요.</Notice>}</>;
+  if (!data.length && !hasBooks) return <>{notes}{isGuest ? !requests.data?.length && <Notice title="아직 볼 수 있는 앨범이 없어요.">친구에게 받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum} />}</>;
   const note = (album: (typeof data)[number]) => {
     const people = members.data?.filter((member) => member.album_id === album.id).length ?? 1;
     return [people > 1 ? `${people}명이 함께해요` : "아직 나만 있어요", purposeName(album.purpose, coverOf(album.id).custom), album.owner_id !== userId && "초대받은 앨범"].filter(Boolean).join(" · ");

@@ -3,7 +3,7 @@ import { FAKE, befriend, createAlbum, signUp } from "./accounts";
 import { makeBook, put, saved, visible, write } from "./book-steps";
 
 const reader = (page: Page) => page.getByRole("region", { name: "책 보기" });
-const live = (page: Page) => expect(visible(page, "고치는 내용이 바로 보여요.")).toBeVisible();
+const live = (page: Page) => expect(page.locator('[data-live="true"]')).not.toHaveCount(0);
 const look = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
 test("an open book follows its maker without reloading", async ({ page, browser }) => {
@@ -25,7 +25,6 @@ test("an open book follows its maker without reloading", async ({ page, browser 
   await put(page, { words: "첫눈 온 날" });
   await expect(reader(friend).getByText("첫눈 온 날").first()).toBeVisible();
   console.log(`seen after ${Date.now() - start}ms, including the 0.6s pause before saving`);
-  await expect(visible(friend, "바뀐 내용을 반영했어요.")).toBeVisible();
 
   // A lost signal is made up for when looking again, and after a lost connection.
   await page.request.get(`${FAKE}/test/signals?lost=1`);

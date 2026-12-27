@@ -3,6 +3,7 @@
 // the small part of the REST API that the app calls are imitated.
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { type Claims, addUser, openLocalDb, queryAs } from "../tests/db/local-db.ts";
 
@@ -15,7 +16,9 @@ const refreshTokens = new Map<string, Account>();
 const codes = new Map<string, { account: Account; challenge: string; email: string }>();
 const guests = new Map<string, Account>();
 /** What would have been emailed: address → link. */
-const mailbox = new Map<string, string>();
+const mailbox = new Map<string, { link: string; html: string }>();
+/** The secrets in those of our own emails. */
+const tokens = new Map<string, { account: Account; email: string; type: string }>();
 /** Address of the one account whose database calls fail. */
 let restDown: string | null = null;
 
@@ -40,12 +43,18 @@ function claimsOf(request: IncomingMessage): (Claims & { email: string }) | null
   return signature && sign(`${head}.${body}`) === signature ? JSON.parse(Buffer.from(body, "base64url").toString()) : null;
 }
 
-function mail(account: Account, body: { code_challenge?: string }, url: URL, email = account.email) {
+function mail(template: "confirm-signup" | "reset-password" | "change-email", account: Account, body: { code_challenge?: string }, url: URL, email = account.email) {
   const code = randomUUID();
   codes.set(code, { account, challenge: body.code_challenge ?? "", email });
   const link = new URL(url.searchParams.get("redirect_to")!);
   link.searchParams.set("code", code);
-  mailbox.set(email, link.toString());
+  const hash = randomUUID();
+  tokens.set(hash, { account, email, type: { "confirm-signup": "email", "reset-password": "recovery", "change-email": "email_change" }[template] });
+  const back = url.searchParams.get("redirect_to")!;
+  // As Go does in an address: whole at its start, encoded in its query.
+  const values: Record<string, string> = { SiteURL: new URL(back).origin, TokenHash: hash, RedirectTo: encodeURIComponent(back) };
+  const html = readFileSync(`supabase/templates/${template}.html`, "utf8").replace(/\{\{ \.(\w+) \}\}/g, (_, name) => values[name]);
+  mailbox.set(email, { link: link.toString(), html });
 }
 
 async function auth(path: string, request: IncomingMessage, url: URL, body: Record<string, string> & { code_challenge?: string; data?: { display_name?: string } }): Promise<Reply> {
@@ -60,7 +69,7 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
       const name = body.data?.display_name ?? "";
       const created = { id: await addUser(db, body.email, body.data), email: body.email, password: body.password, confirmed: false, name };
       accounts.set(created.email, created);
-      mail(created, body, url);
+      mail("confirm-signup", created, body, url);
       return { body: userOf(created) };
     }
     return { body: { ...userOf(account), id: randomUUID() } };
@@ -84,8 +93,16 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
     const refreshed = refreshTokens.get(body.refresh_token);
     return refreshed ? session(refreshed) : fail(400, "refresh_token_not_found");
   }
+  if (path === "verify") {
+    const found = tokens.get(body.token_hash);
+    if (!found || found.type !== body.type) return fail(403, "otp_expired");
+    tokens.delete(body.token_hash);
+    Object.assign(found.account, { confirmed: true, email: found.email });
+    accounts.set(found.email, found.account);
+    return session(found.account);
+  }
   if (path === "recover") {
-    if (account) mail(account, body, url);
+    if (account) mail("reset-password", account, body, url);
     return { body: {} };
   }
   const claims = claimsOf(request);
@@ -94,7 +111,7 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
   if (!me) return fail(401, "bad_jwt");
   if (path === "user" && request.method === "PUT" && body.email) {
     if (account) return fail(422, "email_exists");
-    mail(me, body, url, body.email);
+    mail("change-email", me, body, url, body.email);
   } else if (path === "user" && request.method === "PUT") {
     if (body.password === me.password) return fail(422, "same_password");
     me.password = body.password;
@@ -292,7 +309,7 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
   if (request.method === "OPTIONS") return response.writeHead(204).end();
   let reply: Reply = fail(404, "not_found");
   if (url.pathname === "/health") reply = { body: "ok" };
-  if (url.pathname === "/test/mail") reply = { body: { link: mailbox.get(url.searchParams.get("email")!) ?? null } };
+  if (url.pathname === "/test/mail") reply = { body: mailbox.get(url.searchParams.get("email")!) ?? { link: null } };
   if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down") || null) } };
   // As before the SQL that brings it was run.
   if (url.pathname === "/test/missing") reply = { body: { missing: (missing = url.searchParams.get("rpc")) } };

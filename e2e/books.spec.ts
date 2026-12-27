@@ -18,7 +18,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   // Nothing but the title is put in for them, and that can go too.
   await expect(page.getByTestId("book-canvas")).toBeVisible();
   await expect(items(page)).toHaveCount(0);
-  await expect(page.getByText("빈 종이예요.", { exact: false })).toBeVisible();
+  await expect(page.getByText("사진이나 글을 넣어 보세요.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "뒤표지–앞표지" }).click();
   await expect(items(page)).toHaveText("우리의 겨울");
   await page.getByRole("button", { name: "뒤로 넘기기" }).click();
@@ -83,7 +83,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await menu(page, "책 지우기");
   await page.getByRole("dialog", { name: /책을 지울까요/ }).getByRole("button", { name: "지우기", exact: true }).click();
   await expect(page).toHaveURL(`${album}?tab=books`);
-  await expect(visible(page, "모은 사진과 글을 A5 책으로 묶어 보세요.")).toBeVisible();
+  await expect(visible(page, "아직 만든 책이 없어요.")).toBeVisible();
 });
 
 test("books can be renamed and deleted from the shelf", async ({ page }) => {
