@@ -1,0 +1,399 @@
+"use client";
+
+import { BookOpen, Eraser, ImagePlus, MousePointer2, PenLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { type ChangeEvent, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
+import type { AssetInfo } from "@/lib/lab/store";
+import { type BookDocument, addSheet, canAddSheet, fillFrame, hasShortBleed, pageOffset, spreadOfPage } from "@/lib/print/book";
+import { bookletSpreads } from "@/lib/print/booklet";
+import { roundMm } from "@/lib/print/frame";
+import { coverCrop } from "@/lib/print/image-fit";
+import { PAGE_WIDTH_MM, type PageElement } from "@/lib/print/page-schema";
+import { type PageWarning, imageWarnings, textWarnings } from "@/lib/print/warnings";
+import { cn } from "@/lib/utils";
+import { BookCanvas } from "./book-canvas";
+import { type Assets, KIND_LABEL, type Tool, withFrame } from "./element-ops";
+import { ElementPanel } from "./element-panel";
+import { OpenBook, type Turn } from "./open-book";
+import { SpreadThumbnails, pageName, spreadName } from "./spread-thumbnails";
+import { useBookHistory } from "./use-book-history";
+
+type Message = { tone: "info" | "error"; text: string };
+const PEN_COLORS = [["#22241f", "먹색"], ["#3248be", "파랑"], ["#b42318", "빨강"], ["#ffffff", "흰색"]] as const;
+const UPLOAD_ERRORS: Record<string, string> = {
+  "too-large": "사진이 너무 커요. 25MB 이하 사진을 골라 주세요.",
+  heic: "HEIC 사진은 아직 지원하지 않아요. JPEG로 바꿔서 올려 주세요.",
+  unsupported: "JPEG, PNG, WebP 사진만 올릴 수 있어요.",
+  unreadable: "사진 파일이 손상되어 열 수 없어요.",
+};
+const WARNING_TEXT: Record<PageWarning["code"], string> = {
+  "low-resolution": "인쇄하면 흐릴 수 있어요",
+  "image-stretched": "사진 비율이 달라요",
+  "text-overflow": "글이 상자를 넘쳐요",
+  "missing-glyph": "인쇄할 수 없는 글자가 있어요",
+  "short-bleed": "가장자리에 흰 선이 남을 수 있어요. 종이 밖까지 넓혀 주세요",
+};
+
+const WIDE = "(min-width: 768px)";
+const subscribeWide = (notify: () => void) => {
+  const query = matchMedia(WIDE);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+
+function ToolButton({ active, icon, label, onClick }: { active?: boolean; icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} className={toolClass(active)}>
+      {icon}
+      {label}
+    </button>
+  );
+}
+const toolClass = (active?: boolean) =>
+  cn(
+    "flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] text-xs lg:min-h-11 lg:flex-none lg:flex-row lg:gap-2 lg:px-4 lg:text-sm [&_svg]:size-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+    active ? "bg-secondary font-bold text-primary" : "hover:bg-muted",
+  );
+
+export function BookEditor({
+  initialBook,
+  initialRevision,
+  initialAssets,
+}: {
+  initialBook: BookDocument;
+  initialRevision: number;
+  initialAssets: Assets;
+}) {
+  const { book, change, undo, redo, canUndo, canRedo } = useBookHistory(initialBook);
+  const [saved, setSaved] = useState({ revision: initialRevision, document: initialBook });
+  const [assets, setAssets] = useState(initialAssets);
+  const [page, setPage] = useState(3);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tool, setTool] = useState<Tool>("select");
+  const [pen, setPen] = useState<{ color: string; widthMm: number }>({ color: PEN_COLORS[1][0], widthMm: 0.8 });
+  const [showGuides, setShowGuides] = useState(false);
+  const [sheet, setSheet] = useState<"pages" | "settings" | null>(null);
+  const [turn, setTurn] = useState<Turn>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => true);
+
+  const spreads = bookletSpreads(book.pageCount);
+  // Undoing "add pages" can leave the current page beyond the end.
+  const current = Math.min(page, book.pageCount);
+  const index = spreadOfPage(current);
+  const spread = spreads[index];
+  const elements = book.spreads[index].elements;
+  const selected = elements.find((el) => el.id === selectedId) ?? null;
+  const dirty = book !== saved.document;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const setElements = (update: (elements: PageElement[]) => PageElement[], key?: string) =>
+    change((b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === index ? { elements: update(s.elements) } : s)) }), key);
+  const replace = (next: PageElement, key: string) =>
+    setElements((all) => all.map((el) => (el.id === next.id ? next : el)), key);
+  const remove = (id: string, key?: string) => {
+    setElements((all) => (all.some((el) => el.id === id) ? all.filter((el) => el.id !== id) : all), key);
+    if (id === selectedId) setSelectedId(null);
+  };
+  const nextElement = () => {
+    // crypto.randomUUID is missing on plain-http LAN addresses used for device tests.
+    const used = new Set(book.spreads.flatMap((s) => s.elements.map((el) => el.id)));
+    let n = used.size + 1;
+    while (used.has(`el-${n}`)) n++;
+    return { id: `el-${n}`, zIndex: Math.max(0, ...elements.map((el) => el.zIndex)) + 1 };
+  };
+  const addAndSelect = (element: PageElement) => {
+    setElements((all) => [...all, element]);
+    setSelectedId(element.id);
+    setTool("select");
+  };
+  const goToPage = (next: number) => {
+    const target = spreadOfPage(next);
+    if (target !== index) {
+      setTurn((last) => ({ id: (last?.id ?? 0) + 1, direction: target > index ? 1 : -1 }));
+      setSelectedId(null);
+    }
+    setPage(next);
+  };
+  const goToSpread = (next: number) => goToPage((spreads[next][0] ?? spreads[next][1])!);
+  const pickTool = (next: Tool) => {
+    setTool(next);
+    if (next !== "select") setSelectedId(null);
+  };
+
+  const warnings = book.spreads.flatMap((s, i) =>
+    s.elements.flatMap((el): (PageWarning & { spread: number; type: PageElement["type"] })[] => {
+      const found: PageWarning[] =
+        el.type === "text" ? textWarnings(el)
+        : el.type === "image" && assets[el.assetId] ? imageWarnings(el, assets[el.assetId])
+        : [];
+      if (hasShortBleed(el, spreads[i])) found.push({ elementId: el.id, code: "short-bleed", detail: "" });
+      return found.map((warning) => ({ ...warning, spread: i, type: el.type }));
+    }),
+  );
+
+  async function run(label: string, task: () => Promise<Message | null>) {
+    setBusy(label);
+    setMessage(null);
+    try {
+      setMessage(await task());
+    } catch {
+      setMessage({ tone: "error", text: "연결하지 못했어요. 잠시 후 다시 시도해 주세요." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function upload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    void run("사진 올리는 중…", async () => {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch("/api/lab/assets", { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok) return { tone: "error", text: UPLOAD_ERRORS[result.error] ?? "사진을 올리지 못했어요." };
+      const size: AssetInfo = { width: result.width, height: result.height };
+      const scale = Math.min(110 / size.width, 110 / size.height);
+      const frame = { w: roundMm(size.width * scale), h: roundMm(size.height * scale) };
+      setAssets((all) => ({ ...all, [result.assetId]: size }));
+      addAndSelect({
+        type: "image",
+        ...nextElement(),
+        assetId: result.assetId,
+        x: roundMm(pageOffset(current) + (PAGE_WIDTH_MM - frame.w) / 2),
+        y: 20,
+        ...frame,
+        rotation: 0,
+        crop: coverCrop(size, frame),
+      });
+      return null;
+    });
+  }
+
+  const addText = () =>
+    addAndSelect({
+      type: "text",
+      ...nextElement(),
+      x: pageOffset(current) + 14,
+      y: 145,
+      w: 120,
+      h: 30,
+      rotation: 0,
+      text: "그때 어떤 일이 있었나요?",
+      fontId: "pretendard-regular",
+      sizePt: 12,
+      lineHeight: 1.6,
+      color: "#22241f",
+      align: "left",
+    });
+
+  const save = () =>
+    run("저장 중…", async () => {
+      const document = book;
+      const response = await fetch("/api/lab/book", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRevision: saved.revision, document }),
+      });
+      if (response.status === 409) {
+        return { tone: "error", text: "다른 창에서 먼저 저장했어요. 새로고침하면 그 내용을 불러오고, 지금 변경은 사라져요." };
+      }
+      if (!response.ok) return { tone: "error", text: "저장하지 못했어요. 다시 시도해 주세요." };
+      const { revision } = await response.json();
+      setSaved({ revision, document });
+      return null;
+    });
+
+  const download = (format: "digital" | "print") =>
+    run("PDF 만드는 중…", async () => {
+      const response = await fetch("/api/lab/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ format, document: book }),
+      });
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({ error: "" }));
+        return {
+          tone: "error",
+          text: error === "missing-asset" ? "사진 파일을 찾을 수 없어요. 사진을 지우고 다시 올려 주세요." : "PDF를 만들지 못했어요. 다시 시도해 주세요.",
+        };
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `book-${format}.pdf`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      return null;
+    });
+
+  const fill = (area: "left" | "right" | "both") => () =>
+    selected && replace(withFrame(selected, fillFrame(area), assets), `fill-${selected.id}-${area}`);
+  const fillOptions = selected?.type === "image"
+    ? [
+        ...(spread[0] ? [{ label: "왼쪽 가득", apply: fill("left") }] : []),
+        ...(spread[1] ? [{ label: "오른쪽 가득", apply: fill("right") }] : []),
+        ...(spread[0] && spread[1] ? [{ label: "두 쪽 가득", apply: fill("both") }] : []),
+      ]
+    : [];
+
+  const status = busy ?? (dirty ? "저장하지 않은 변경이 있어요" : saved.revision ? "저장됨" : "새 책");
+
+  const thumbnails = (
+    <>
+      <SpreadThumbnails spreads={book.spreads} current={index} onSelect={(next) => { goToSpread(next); setSheet(null); }} />
+      <Button className="mt-4 h-11 w-full" variant="outline" disabled={!canAddSheet(book)} onClick={() => change(addSheet)}>4쪽 추가</Button>
+      <p className="mt-2 break-keep text-xs leading-relaxed text-muted-foreground">종이를 접어 만드는 책이라 4쪽씩 늘어나요.</p>
+    </>
+  );
+
+  const settings = (
+    <div className="space-y-6 text-sm">
+      {tool === "pen" && (
+        <fieldset className="space-y-3">
+          <legend className="font-bold">펜</legend>
+          <div className="flex items-center gap-2">
+            {PEN_COLORS.map(([color, name]) => (
+              <button key={color} type="button" aria-label={name} aria-pressed={pen.color === color} onClick={() => setPen({ ...pen, color })} className={cn("size-11 rounded-full border-4 border-card", pen.color === color ? "ring-2 ring-primary" : "ring-1 ring-border")} style={{ backgroundColor: color }} />
+            ))}
+            <input type="color" aria-label="다른 색" className="h-11 w-11" value={pen.color} onChange={(e) => setPen({ ...pen, color: e.target.value })} />
+          </div>
+          <label className="block">
+            굵기 {pen.widthMm}mm
+            <input type="range" className="block h-11 w-full accent-primary" min={0.3} max={5} step={0.1} value={pen.widthMm} onChange={(e) => setPen({ ...pen, widthMm: Number(e.target.value) })} />
+          </label>
+        </fieldset>
+      )}
+      {tool === "eraser" && <p>지울 손글씨 위를 문지르세요. 한 획씩 지워져요.</p>}
+      {tool === "select" && !selected && <p className="break-keep text-muted-foreground">사진이나 글을 눌러 옮기고, 펜을 골라 종이 위에 바로 써 보세요.</p>}
+      {selected && (
+        <ElementPanel
+          key={selected.id}
+          element={selected}
+          asset={selected.type === "image" ? assets[selected.assetId] : undefined}
+          onChange={(next) => replace(next, `edit-${next.id}`)}
+          onFrame={(frame) => replace(withFrame(selected, frame, assets), `edit-${selected.id}`)}
+          onFill={fillOptions}
+          onRemove={() => remove(selected.id)}
+          onLayer={(direction) => {
+            const levels = elements.map((el) => el.zIndex);
+            replace({ ...selected, zIndex: direction > 0 ? Math.max(...levels) + 1 : Math.min(...levels) - 1 }, `layer-${selected.id}-${direction}`);
+          }}
+        />
+      )}
+
+      <section aria-label="인쇄 확인" className="border-t pt-5">
+        <h2 className="font-bold">인쇄 확인</h2>
+        {warnings.length === 0 && <p className="mt-1 text-muted-foreground">확인할 문제가 없어요.</p>}
+        <ul>
+          {warnings.map((warning) => (
+            <li key={`${warning.elementId}-${warning.code}`}>
+              <button type="button" className="min-h-11 break-keep py-2 text-left underline underline-offset-4" onClick={() => { if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); setSelectedId(warning.elementId); }}>
+                {spreadName(spreads[warning.spread], book.pageCount)} {KIND_LABEL[warning.type]}: {WARNING_TEXT[warning.code]}{warning.detail && ` (${warning.detail})`}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" className="size-4 accent-primary" checked={showGuides} onChange={(e) => setShowGuides(e.target.checked)} />
+          안전선 보기
+        </label>
+      </section>
+
+      <section aria-label="PDF" className="border-t pt-5">
+        <h2 className="font-bold">PDF ({book.pageCount}쪽)</h2>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("digital")}>디지털 PDF</Button>
+          <Button className="h-11" variant="outline" disabled={!!busy} onClick={() => download("print")}>인쇄 후보 PDF</Button>
+        </div>
+      </section>
+    </div>
+  );
+
+  return (
+    <div className="flex h-dvh min-h-[560px] flex-col">
+      <header className="flex h-[60px] lg:order-1 shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
+        <div className="mr-auto min-w-0">
+          <h1 className="truncate font-bold">우리 책 만들기</h1>
+          <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
+        </div>
+        <Button variant="ghost" size="icon" className="size-11" aria-label="실행 취소" disabled={!canUndo} onClick={undo}><Undo2 /></Button>
+        <Button variant="ghost" size="icon" className="size-11" aria-label="다시 실행" disabled={!canRedo} onClick={redo}><Redo2 /></Button>
+        <Button className="ml-2 h-11 px-5" onClick={save} disabled={!!busy || !dirty}>저장</Button>
+      </header>
+      {message && (
+        <p role="alert" className={cn("shrink-0 break-keep border-b lg:order-3 bg-card px-4 py-3 text-sm", message.tone === "error" && "font-bold text-destructive")}>{message.text}</p>
+      )}
+
+      <div className="flex min-h-0 flex-1 lg:order-4">
+        <nav aria-label="쪽 목록" className="hidden w-[200px] shrink-0 overflow-y-auto border-r p-4 lg:block">{thumbnails}</nav>
+
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#e4dfd2]">
+          <div className="min-h-0 flex-1 p-5 md:p-10">
+            <div className="grid h-full place-items-center [container-type:size]">
+              <div
+                className="w-[min(100cqw,calc(100cqh*148/210))] md:w-[min(100cqw,calc(100cqh*296/210))]"
+                style={{ aspectRatio: wide ? "296 / 210" : "148 / 210" }}
+              >
+                <OpenBook spread={spread} pageCount={book.pageCount} onlyPage={wide ? null : current} turn={turn}>
+                  <BookCanvas
+                    spread={spread}
+                    onlyPage={wide ? null : current}
+                    elements={elements}
+                    assets={assets}
+                    tool={tool}
+                    pen={pen}
+                    selectedId={selectedId}
+                    showGuides={showGuides}
+                    nextElement={nextElement}
+                    onSelect={setSelectedId}
+                    onPage={setPage}
+                    onReplace={replace}
+                    onAdd={(element) => setElements((all) => [...all, element])}
+                    onRemove={remove}
+                  />
+                </OpenBook>
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center justify-center gap-1 pb-3 text-sm">
+            <Button variant="ghost" className="h-11 lg:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="앞으로 넘기기" disabled={wide ? index === 0 : current === 1} onClick={() => (wide ? goToSpread(index - 1) : goToPage(current - 1))}>←</Button>
+            <span aria-live="polite" className="min-w-20 text-center">{wide ? spreadName(spread, book.pageCount) : pageName(current, book.pageCount)}</span>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="뒤로 넘기기" disabled={wide ? index === spreads.length - 1 : current === book.pageCount} onClick={() => (wide ? goToSpread(index + 1) : goToPage(current + 1))}>→</Button>
+            <Button variant="ghost" className="h-11 lg:hidden" aria-expanded={sheet === "settings"} onClick={() => setSheet(sheet === "settings" ? null : "settings")}><SlidersHorizontal />설정</Button>
+          </div>
+        </main>
+
+        <aside aria-label="설정" className="hidden w-[300px] shrink-0 overflow-y-auto border-l p-5 lg:block">{settings}</aside>
+      </div>
+
+      {sheet && (
+        <section aria-label={sheet === "pages" ? "쪽 목록" : "설정"} className="max-h-[42dvh] shrink-0 overflow-y-auto rounded-t-[20px] border-t bg-background p-5 lg:hidden">
+          <div className="mb-2 flex justify-end"><Button variant="ghost" className="h-11" onClick={() => setSheet(null)}>닫기</Button></div>
+          {sheet === "pages" ? thumbnails : settings}
+        </section>
+      )}
+
+      <div role="toolbar" aria-label="편집 도구" className="flex shrink-0 gap-1 border-t bg-background p-1 [padding-bottom:max(4px,env(safe-area-inset-bottom))] lg:order-2 lg:justify-center lg:border-b lg:border-t-0">
+        <ToolButton icon={<MousePointer2 />} label="선택" active={tool === "select"} onClick={() => pickTool("select")} />
+        <label className={cn(toolClass(), "focus-within:outline focus-within:outline-2 focus-within:outline-primary")}>
+          <ImagePlus />사진
+          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={!!busy} />
+        </label>
+        <ToolButton icon={<Type />} label="글" onClick={addText} />
+        <ToolButton icon={<PenLine />} label="펜" active={tool === "pen"} onClick={() => pickTool("pen")} />
+        <ToolButton icon={<Eraser />} label="지우개" active={tool === "eraser"} onClick={() => pickTool("eraser")} />
+      </div>
+    </div>
+  );
+}

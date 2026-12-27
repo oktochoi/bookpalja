@@ -6,18 +6,21 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
-import { type PageDocument, pageSchema } from "@/lib/print/page-schema";
+import { type BookDocument, bookSchema, createBook } from "@/lib/print/book";
+import { PAGE_WIDTH_MM, pageSchema } from "@/lib/print/page-schema";
 
 export type AssetInfo = { width: number; height: number };
-export type SavedPage = { revision: number; document: PageDocument };
+export type SavedBook = { revision: number; document: BookDocument };
 
-const savedPageSchema = z.object({ revision: z.number().int(), document: pageSchema });
+const savedBookSchema = z.object({ revision: z.number().int(), document: bookSchema });
 const isAssetId = (id: string) => z.uuid().safeParse(id).success;
 
 // Without the ignore hint the build would bundle the whole project, local photos included.
 const root = () =>
   path.resolve(/*turbopackIgnore: true*/ process.env.LAB_DATA_DIR ?? ".poc-data/lab");
-const pagePath = () => path.join(root(), "page.json");
+const bookPath = () => path.join(root(), "book.json");
+/** Left by the earlier single-page PoC. */
+const oldPagePath = () => path.join(root(), "page.json");
 const assetPath = (id: string) => path.join(root(), "assets", `${id}.jpg`);
 
 export async function saveAsset(data: Buffer): Promise<string> {
@@ -32,26 +35,46 @@ export async function readAsset(id: string): Promise<Buffer | null> {
   return isAssetId(id) && existsSync(assetPath(id)) ? readFile(assetPath(id)) : null;
 }
 
-export function readPage(): SavedPage | null {
-  if (!existsSync(pagePath())) return null;
-  return savedPageSchema.parse(JSON.parse(readFileSync(pagePath(), "utf8")));
+export function readBook(): SavedBook | null {
+  if (!existsSync(bookPath())) return null;
+  return savedBookSchema.parse(JSON.parse(readFileSync(bookPath(), "utf8")));
+}
+
+/** A new eight-page book; page 3 reuses the page made in the earlier PoC, if any. */
+export function starterBook(): BookDocument {
+  const book = createBook(8);
+  if (!existsSync(oldPagePath())) return book;
+  const old = z
+    .object({ document: pageSchema })
+    .safeParse(JSON.parse(readFileSync(oldPagePath(), "utf8")));
+  if (old.success) {
+    book.spreads[1].elements = old.data.document.elements.map((el) => {
+      const x = el.x + PAGE_WIDTH_MM;
+      if (el.type !== "image" || el.rotation !== 0 || el.x >= 0) return { ...el, x };
+      // The old inner bleed would now cover part of page 2, so trim it at the fold.
+      const cut = -el.x / el.w;
+      const crop = { ...el.crop, x: el.crop.x + el.crop.w * cut, w: el.crop.w * (1 - cut) };
+      return { ...el, x: PAGE_WIDTH_MM, w: el.w + el.x, crop };
+    });
+  }
+  return book;
 }
 
 /** Returns null when someone saved in between. Synchronous, so check and write cannot interleave. */
-export function writePage(document: PageDocument, expectedRevision: number): number | null {
-  const current = readPage()?.revision ?? 0;
+export function writeBook(document: BookDocument, expectedRevision: number): number | null {
+  const current = readBook()?.revision ?? 0;
   if (current !== expectedRevision) return null;
   const revision = current + 1;
   mkdirSync(root(), { recursive: true });
-  const temporary = `${pagePath()}.tmp`;
+  const temporary = `${bookPath()}.tmp`;
   writeFileSync(temporary, JSON.stringify({ revision, document }));
-  renameSync(temporary, pagePath());
+  renameSync(temporary, bookPath());
   return revision;
 }
 
-export async function readAssetInfo(document: PageDocument): Promise<Record<string, AssetInfo>> {
+export async function readAssetInfo(document: BookDocument): Promise<Record<string, AssetInfo>> {
   const info: Record<string, AssetInfo> = {};
-  for (const element of document.elements) {
+  for (const element of document.spreads.flatMap((s) => s.elements)) {
     if (element.type !== "image" || info[element.assetId]) continue;
     const data = await readAsset(element.assetId);
     if (!data) continue;

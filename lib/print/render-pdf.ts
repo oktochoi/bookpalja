@@ -71,18 +71,16 @@ function drawStroke(doc: Doc, element: StrokeElement) {
   doc.scale(mmToPt(1)).path(outline).fill(element.color);
 }
 
-/** Renders one validated page. "print" adds bleed and sets the TrimBox. */
-export async function renderPagePdf(
-  page: PageDocument,
+/** Renders validated pages in order. "print" adds bleed and sets the TrimBox. */
+export async function renderPagesPdf(
+  pages: PageDocument[],
   { format, loadAsset }: { format: PdfFormat; loadAsset: LoadAsset },
 ): Promise<{ pdf: Buffer; warnings: PageWarning[] }> {
-  const bleed = format === "print" ? page.page.bleedMm : 0;
-  const width = mmToPt(page.page.widthMm + bleed * 2);
-  const height = mmToPt(page.page.heightMm + bleed * 2);
   const warnings: PageWarning[] = [];
-
   const fontIds = new Set<FontId>();
-  for (const el of page.elements) if (el.type === "text") fontIds.add(el.fontId);
+  for (const page of pages) {
+    for (const el of page.elements) if (el.type === "text") fontIds.add(el.fontId);
+  }
   const fonts = await Promise.all(
     [...fontIds].map(
       async (id) =>
@@ -90,7 +88,7 @@ export async function renderPagePdf(
     ),
   );
 
-  const doc = new PDFDocument({ size: [width, height], margin: 0 });
+  const doc = new PDFDocument({ autoFirstPage: false });
   const chunks: Buffer[] = [];
   const finished = new Promise<Buffer>((resolve, reject) => {
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -99,25 +97,36 @@ export async function renderPagePdf(
   });
   for (const [id, data] of fonts) doc.registerFont(id, data);
 
-  // PDFKit has no page-box option, so write the entries on the page itself.
-  const inset = mmToPt(bleed);
-  Object.assign(doc.page.dictionary.data, {
-    BleedBox: [0, 0, width, height],
-    TrimBox: [inset, inset, width - inset, height - inset],
-  });
-
-  doc.translate(inset, inset);
-  for (const element of paintOrder(page.elements)) {
-    doc.save();
-    doc.translate(mmToPt(element.x), mmToPt(element.y));
-    doc.rotate(element.rotation, {
-      origin: [mmToPt(element.w / 2), mmToPt(element.h / 2)],
+  for (const page of pages) {
+    const bleed = format === "print" ? page.page.bleedMm : 0;
+    const width = mmToPt(page.page.widthMm + bleed * 2);
+    const height = mmToPt(page.page.heightMm + bleed * 2);
+    const inset = mmToPt(bleed);
+    doc.addPage({ size: [width, height], margin: 0 });
+    // PDFKit has no page-box option, so write the entries on the page itself.
+    Object.assign(doc.page.dictionary.data, {
+      BleedBox: [0, 0, width, height],
+      TrimBox: [inset, inset, width - inset, height - inset],
     });
-    if (element.type === "image") warnings.push(...(await drawImage(doc, element, loadAsset)));
-    else if (element.type === "text") warnings.push(...drawText(doc, element));
-    else drawStroke(doc, element);
-    doc.restore();
+
+    doc.translate(inset, inset);
+    for (const element of paintOrder(page.elements)) {
+      doc.save();
+      doc.translate(mmToPt(element.x), mmToPt(element.y));
+      doc.rotate(element.rotation, {
+        origin: [mmToPt(element.w / 2), mmToPt(element.h / 2)],
+      });
+      if (element.type === "image") warnings.push(...(await drawImage(doc, element, loadAsset)));
+      else if (element.type === "text") warnings.push(...drawText(doc, element));
+      else drawStroke(doc, element);
+      doc.restore();
+    }
   }
   doc.end();
   return { pdf: await finished, warnings };
 }
+
+export const renderPagePdf = (
+  page: PageDocument,
+  options: { format: PdfFormat; loadAsset: LoadAsset },
+) => renderPagesPdf([page], options);

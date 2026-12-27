@@ -18,6 +18,7 @@ export default function WireframeBoard() {
       <p className="mt-3 max-w-2xl break-keep leading-relaxed">
         색과 사진을 넣기 전에 배치와 순서를 정하는 화면이에요. 내용은 모두 예시이고 저장되지 않아요. 아래 화면은 바로 눌러볼 수 있어요.
       </p>
+      <p className="mt-3"><Link className={`${textButton} font-bold`} href="/lab/book-editor">실제로 써 볼 수 있는 책자 에디터 열기</Link></p>
       {(Object.keys(screens) as ScreenId[]).map((id) => {
         const screen = screens[id];
         return (

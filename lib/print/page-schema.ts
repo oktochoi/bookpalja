@@ -70,6 +70,19 @@ export const strokeElementSchema = z.strictObject({
   color,
 });
 
+export const elementsSchema = z
+  .array(
+    z.discriminatedUnion("type", [
+      imageElementSchema,
+      textElementSchema,
+      strokeElementSchema,
+    ]),
+  )
+  .max(500)
+  .refine((els) => new Set(els.map((e) => e.id)).size === els.length, {
+    message: "element ids must be unique",
+  });
+
 export const pageSchema = z.strictObject({
   schemaVersion: z.literal(1),
   page: z.strictObject({
@@ -78,18 +91,7 @@ export const pageSchema = z.strictObject({
     bleedMm: z.literal(BLEED_MM),
   }),
   fontVersion: z.literal(FONT_VERSION),
-  elements: z
-    .array(
-      z.discriminatedUnion("type", [
-        imageElementSchema,
-        textElementSchema,
-        strokeElementSchema,
-      ]),
-    )
-    .max(500)
-    .refine((els) => new Set(els.map((e) => e.id)).size === els.length, {
-      message: "element ids must be unique",
-    }),
+  elements: elementsSchema,
 });
 
 export type Crop = z.infer<typeof cropSchema>;

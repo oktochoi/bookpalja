@@ -1,14 +1,15 @@
 import { createCanvas } from "@napi-rs/canvas";
 import sharp from "sharp";
-import { BLEED_MM, PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement } from "../lib/print/page-schema";
+import { SPREAD_WIDTH_MM, pageOffset } from "../lib/print/book";
+import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement } from "../lib/print/page-schema";
 
 const PX_PER_MM = 10;
 const SEARCH_PX = 8;
 type Gray = { data: Buffer; width: number; height: number };
 
-export async function rasterizePdf(pdf: Buffer): Promise<Gray> {
+export async function rasterizePdf(pdf: Buffer, pageNumber: number): Promise<Gray> {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const page = await (await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise).getPage(1);
+  const page = await (await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise).getPage(pageNumber);
   const viewport = page.getViewport({ scale: (PX_PER_MM * 25.4) / 72 });
   const canvas = createCanvas(Math.round(viewport.width), Math.round(viewport.height));
   await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport }).promise;
@@ -23,12 +24,15 @@ async function gray(png: Buffer, width?: number, height?: number): Promise<Gray>
   return { data, width: info.width, height: info.height };
 }
 
-/** Finds the offset at which the PDF best matches the screen around one element. */
-export async function measureShift(screenPng: Buffer, paper: Gray, element: PageElement, bleedMm: number) {
+/**
+ * Finds the offset at which a PDF page best matches a screenshot of its spread
+ * around one element, given in page coordinates.
+ */
+export async function measureShift(spreadPng: Buffer, paper: Gray, element: PageElement, page: number, bleedMm: number) {
   const screen = await gray(
-    screenPng,
-    (PAGE_WIDTH_MM + BLEED_MM * 2) * PX_PER_MM,
-    (PAGE_HEIGHT_MM + BLEED_MM * 2) * PX_PER_MM,
+    spreadPng,
+    SPREAD_WIDTH_MM * PX_PER_MM,
+    PAGE_HEIGHT_MM * PX_PER_MM,
   );
   // Bounding box of the rotated frame, in mm, kept inside the trimmed page.
   const a = (element.rotation * Math.PI) / 180;
@@ -47,7 +51,7 @@ export async function measureShift(screenPng: Buffer, paper: Gray, element: Page
       let count = 0;
       for (let y = px(y0); y < px(y1); y += 2) {
         for (let x = px(x0); x < px(x1); x += 2) {
-          const s = screen.data[(y + px(BLEED_MM)) * screen.width + x + px(BLEED_MM)];
+          const s = screen.data[y * screen.width + x + px(pageOffset(page))];
           const p = paper.data[(y + dy + px(bleedMm)) * paper.width + x + dx + px(bleedMm)];
           if (p === undefined) continue;
           sum += Math.abs(s - p);

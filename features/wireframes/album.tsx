@@ -10,15 +10,12 @@ import { Notice, PageMock, PhotoBox, primaryButton, secondaryButton, textButton 
 const formatDay = (date: string) =>
   new Intl.DateTimeFormat("ko", { month: "long", day: "numeric", weekday: "long", timeZone: "UTC" }).format(new Date(date));
 
-function groupByDate(items: ExampleMemory[], newestFirst: boolean) {
-  const groups = new Map<string, ExampleMemory[]>();
-  for (const memory of items) {
-    const key = memory.date ?? "";
-    groups.set(key, [...(groups.get(key) ?? []), memory]);
-  }
-  // Undated memories always come last.
-  return [...groups].sort(([a], [b]) => (!a ? 1 : !b ? -1 : newestFirst ? b.localeCompare(a) : a.localeCompare(b)));
-}
+/** Undated memories always come last. */
+const sortByDate = (items: ExampleMemory[], newestFirst: boolean) =>
+  [...items].sort((a, b) => {
+    if (!a.date || !b.date) return a.date ? -1 : b.date ? 1 : 0;
+    return newestFirst ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+  });
 
 function MemoryItem({ memory, mine }: { memory: ExampleMemory; mine: boolean }) {
   const { photos } = memory;
@@ -40,7 +37,7 @@ function MemoryItem({ memory, mine }: { memory: ExampleMemory; mine: boolean }) 
         <p className={cn("break-keep leading-relaxed", photos.length ? "mt-3 line-clamp-2" : "border-l-2 border-neutral-900 py-1 pl-4 text-lg")}>{memory.caption}</p>
       )}
       <div className="flex min-h-11 items-center justify-between text-sm text-neutral-600">
-        <span>{memory.author}</span>
+        <span>{memory.date ? formatDay(memory.date) : "날짜 없음"} · {memory.author}</span>
         {mine && <button type="button" aria-label="내 기록 수정·삭제" className="min-h-11 min-w-11 text-lg">⋯</button>}
       </div>
     </article>
@@ -75,7 +72,7 @@ export function AlbumWireframe({ state }: { state: string }) {
   const isEmpty = state === "empty";
   const canAdd = state !== "loading" && state !== "error" && !isEmpty;
   const addHref = wireframeHref("memory-new");
-  const shown = groupByDate(memories, newestFirst);
+  const shown = sortByDate(memories, newestFirst);
   const segment = (active: boolean) => cn("min-h-11 px-1", active ? "font-bold underline underline-offset-8" : "text-neutral-600");
 
   return (
@@ -128,20 +125,15 @@ export function AlbumWireframe({ state }: { state: string }) {
                     <button type="button" aria-pressed={view === "photos"} onClick={() => setView("photos")} className={segment(view === "photos")}>사진 모아보기</button>
                     <button type="button" onClick={() => setNewestFirst(!newestFirst)} className="ml-auto min-h-11">{newestFirst ? "최신순" : "오래된순"} ↕</button>
                   </div>
-                  {shown.map(([date, items]) => (
-                    <section key={date} className="mt-6">
-                      <h2 className="mb-4 text-xl font-bold">{date ? formatDay(date) : "날짜를 적지 않은 기록"}</h2>
-                      {view === "records" ? (
-                        <div className="grid items-start gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
-                          {items.map((memory) => <MemoryItem key={memory.id} memory={memory} mine={memory.author === me} />)}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-3 gap-1 lg:grid-cols-5">
-                          {items.flatMap((memory) => memory.photos.map((photo) => <PhotoBox key={memory.id + photo.label} label={photo.label} ratio={1} />))}
-                        </div>
-                      )}
-                    </section>
-                  ))}
+                  {view === "records" ? (
+                    <div className="mt-4 grid items-start gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+                      {shown.map((memory) => <MemoryItem key={memory.id} memory={memory} mine={memory.author === me} />)}
+                    </div>
+                  ) : (
+                    <div className="mt-4 grid grid-cols-3 gap-1 lg:grid-cols-5">
+                      {shown.flatMap((memory) => memory.photos.map((photo) => <PhotoBox key={memory.id + photo.label} label={photo.label} ratio={1} />))}
+                    </div>
+                  )}
                 </>
               ) : (
                 <ul className="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">

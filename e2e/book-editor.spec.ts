@@ -1,0 +1,221 @@
+import { readFileSync, rmSync } from "node:fs";
+import { type Page, expect, test } from "@playwright/test";
+import sharp from "sharp";
+import { type BookDocument, bookToPages } from "../lib/print/book";
+import type { PageElement } from "../lib/print/page-schema";
+import { measureShift, rasterizePdf } from "./compare";
+
+const DATA = ".poc-data/e2e";
+const saved = () => JSON.parse(readFileSync(`${DATA}/book.json`, "utf8")) as { revision: number; document: BookDocument };
+const canvas = (page: Page) => page.getByTestId("book-canvas");
+const items = (page: Page) => canvas(page).locator("[data-element-id]");
+const setting = (page: Page, label: string | RegExp) => page.getByLabel(label).filter({ visible: true });
+
+async function photo(width: number, height: number) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#dfe6f5"/>
+    <circle cx="${width * 0.3}" cy="${height * 0.45}" r="${height * 0.25}" fill="#3248be"/><rect x="${width * 0.6}" y="${height * 0.2}" width="${width * 0.2}" height="${height * 0.6}" fill="#c0392b"/></svg>`;
+  return sharp(Buffer.from(svg)).jpeg({ quality: 95 }).toBuffer();
+}
+async function open(page: Page) {
+  await page.goto("/lab/book-editor");
+  await expect(canvas(page)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+async function addPhoto(page: Page, buffer: Buffer) {
+  const count = await items(page).count();
+  await page.getByLabel("사진", { exact: true }).setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
+  await expect(items(page)).toHaveCount(count + 1);
+}
+async function save(page: Page) {
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("저장됨");
+}
+const tool = (page: Page, name: string) => page.getByRole("toolbar").getByRole("button", { name, exact: true }).click();
+/** Drags through points given in millimetres on the open spread. */
+async function drag(page: Page, points: [number, number][]) {
+  const client = await canvas(page).evaluate((svg, all) => {
+    const matrix = (svg as SVGSVGElement).getScreenCTM()!;
+    return all.map(([x, y]) => {
+      const p = new DOMPoint(x, y).matrixTransform(matrix);
+      return [p.x, p.y];
+    });
+  }, points);
+  await page.mouse.move(client[0][0], client[0][1]);
+  await page.mouse.down();
+  for (const [x, y] of client.slice(1)) await page.mouse.move(x, y);
+  await page.mouse.up();
+}
+
+test.beforeEach(() => rmSync(DATA, { recursive: true, force: true }));
+
+test("photos and ink crossing the fold match the PDF pages", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 3 });
+  const page = await context.newPage();
+  await open(page);
+  await addPhoto(page, await photo(2400, 1800));
+  await setting(page, /^회전/).fill("6");
+  await drag(page, [[222, 60], [200, 60], [150, 62]]); // centre the photo on the fold
+  await tool(page, "글");
+  await setting(page, "내용").fill("우리가 함께 걸었던 그 여름밤, 바다 냄새와 웃음소리가 아직도 선명해. AVATAR To 1997 office");
+  await tool(page, "펜");
+  await drag(page, Array.from({ length: 60 }, (_, i): [number, number] => [90 + i * 2, 125 + 6 * Math.sin(i / 4)]));
+  await save(page);
+
+  await page.reload();
+  await expect(items(page)).toHaveCount(3);
+  await expect(page.getByRole("status")).toHaveText("저장됨");
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({ content: "[data-book-shade]{display:none}" }); // the drawn fold shadow is not printed
+  const screen = await canvas(page).screenshot();
+
+  for (const [button, bleed] of [["디지털 PDF", 0], ["인쇄 후보 PDF", 3]] as const) {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    const pdf = readFileSync(await (await download).path());
+    const pages = bookToPages(saved().document, 0);
+    expect(pages.map((p) => p.elements.map((e) => e.type))).toEqual([[], ["image", "stroke"], ["image", "text", "stroke"], [], [], [], [], []]);
+    for (const number of [2, 3]) {
+      const paper = await rasterizePdf(pdf, number);
+      for (const element of pages[number - 1].elements) {
+        const { shiftMm, difference } = await measureShift(screen, paper, element, number, bleed);
+        console.log(`bleed ${bleed} page ${number} ${element.type}: shift ${shiftMm.toFixed(2)}mm, difference ${difference.toFixed(1)}/255`);
+        expect(shiftMm).toBeLessThanOrEqual(0.3);
+        expect(difference).toBeLessThan(6);
+      }
+    }
+  }
+  await context.close();
+});
+
+test("the same edits give the same coordinates on a phone, tablet and PC", async ({ page }) => {
+  const results: PageElement[] = [];
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+    rmSync(DATA, { recursive: true, force: true });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await tool(page, "글"); // page 3: x 162, y 145, 120 x 30
+    await drag(page, [[200, 150], [198, 120], [195, 100]]); // move by -5, -50
+    await drag(page, [[277, 125], [270, 130], [257, 135]]); // bottom-right handle by -20, +10
+    await save(page);
+    results.push(saved().document.spreads[1].elements[0]);
+  }
+  for (const element of results) {
+    const expected = { x: 157, y: 95, w: 100, h: 40 };
+    for (const key of ["x", "y", "w", "h"] as const) {
+      expect(Math.abs(element[key] - expected[key]), `${key}: ${element[key]}`).toBeLessThanOrEqual(0.3);
+    }
+  }
+});
+
+test("turns pages from cover to back cover and keeps content on its page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await expect(page.getByRole("main").getByText("2–3쪽")).toBeVisible();
+  await tool(page, "글");
+  await page.getByRole("button", { name: "뒤로 넘기기" }).click();
+  await expect(page.getByRole("main").getByText("4–5쪽")).toBeVisible();
+  await expect(items(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "4쪽 추가" }).click();
+  await page.getByRole("button", { name: "뒤표지" }).click();
+  await expect(page.getByRole("button", { name: "뒤로 넘기기" })).toBeDisabled();
+  await page.getByRole("button", { name: "앞표지" }).click();
+  await expect(page.getByRole("button", { name: "앞으로 넘기기" })).toBeDisabled();
+  await tool(page, "펜");
+  await drag(page, [[200, 60], [240, 70], [260, 60]]);
+  await save(page);
+  const { pageCount, spreads } = saved().document;
+  expect(pageCount).toBe(12);
+  expect(spreads.map((s) => s.elements.map((e) => e.type))).toEqual([["stroke"], ["text"], [], [], [], [], []]);
+});
+
+test("undo, redo and the eraser work a stroke at a time", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await tool(page, "펜");
+  await drag(page, [[30, 40], [60, 45], [90, 40]]);
+  await drag(page, [[30, 90], [60, 95], [90, 90]]);
+  await expect(items(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "실행 취소" }).click();
+  await expect(items(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "다시 실행" }).click();
+  await expect(items(page)).toHaveCount(2);
+  await tool(page, "지우개");
+  await drag(page, [[60, 60], [60, 80], [60, 94], [60, 110]]);
+  await expect(items(page)).toHaveCount(1);
+  await tool(page, "글"); // lands on page 2, the side touched last
+  await drag(page, [[50, 150], [50, 130], [50, 110], [50, 90]]);
+  const moved = await items(page).last().getAttribute("transform");
+  await page.getByRole("button", { name: "실행 취소" }).click(); // the whole drag, in one step
+  expect(await items(page).last().getAttribute("transform")).not.toBe(moved);
+  expect(await items(page).last().getAttribute("transform")).toContain("translate(14 145)");
+});
+
+test("keyboard still moves an element after resizing", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await tool(page, "글");
+  await items(page).focus();
+  await drag(page, [[282, 175], [290, 200], [300, 215]]); // corner now outside the page
+  await drag(page, [[300, 215], [295, 200], [292, 195]]); // and can be brought back
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Shift+ArrowUp");
+  await save(page);
+  const { x, y, w, h } = saved().document.spreads[1].elements[0];
+  expect([x, y]).toEqual([161, 140]);
+  expect(Math.abs(w - 130)).toBeLessThanOrEqual(0.3);
+  expect(Math.abs(h - 50)).toBeLessThanOrEqual(0.3);
+});
+
+test("explains refused photos and print problems", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.getByLabel("사진", { exact: true }).setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") });
+  await expect(page.getByRole("alert").filter({ hasText: "JPEG, PNG, WebP" })).toBeVisible();
+  await addPhoto(page, await photo(400, 300));
+  await expect(page.getByText(/흐릴 수 있어요 \(92ppi\)/)).toBeVisible();
+  await page.getByRole("button", { name: "두 쪽 가득" }).click();
+  await expect(page.getByText(/흰 선이 남을/)).toHaveCount(0);
+  await items(page).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText(/흰 선이 남을/)).toBeVisible();
+});
+
+test("does not overwrite a book saved in another window", async ({ page, context }) => {
+  const other = await context.newPage();
+  await open(page);
+  await open(other);
+  await tool(page, "글");
+  await save(page);
+  await tool(other, "펜");
+  await drag(other, [[170, 20], [190, 40], [210, 20]]);
+  await other.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(other.getByRole("alert").filter({ hasText: "다른 창에서 먼저 저장" })).toBeVisible();
+  expect(saved().document.spreads[1].elements.map((e) => e.type)).toEqual(["text"]);
+});
+
+test("records stylus pressure and ignores the resting palm", async ({ page }) => {
+  await open(page);
+  await tool(page, "펜");
+  // Chrome cannot fake a real stylus here, so dispatch the events it would send.
+  await canvas(page).evaluate((svg) => {
+    svg.setPointerCapture = () => {};
+    const box = svg.getBoundingClientRect();
+    const send = (type: string, pointerType: string, pointerId: number, i: number, pressure: number) =>
+      svg.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, pointerId, pressure, button: 0, clientX: box.x + 60 + i * 5, clientY: box.y + 80 }));
+    send("pointerdown", "pen", 7, 0, 0.1);
+    send("pointerdown", "touch", 8, 30, 0.5);
+    for (let i = 1; i < 20; i++) send("pointermove", "pen", 7, i, i / 20);
+    send("pointerup", "pen", 7, 20, 0);
+    send("pointerdown", "touch", 9, 30, 0.5);
+    send("pointerup", "touch", 9, 30, 0);
+  });
+  await save(page);
+  const elements = saved().document.spreads[1].elements;
+  expect(elements).toHaveLength(1);
+  const stroke = elements[0];
+  if (stroke.type !== "stroke") throw new Error("expected a stroke");
+  expect(stroke.pressureSource).toBe("pen");
+  expect(stroke.points[0][2]).toBeCloseTo(0.1, 2);
+  expect(stroke.points.at(-1)![2]).toBeCloseTo(0.95, 2);
+});

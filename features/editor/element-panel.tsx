@@ -4,21 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { AssetInfo } from "@/lib/lab/store";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
-import {
-  BLEED_MM,
-  PAGE_HEIGHT_MM,
-  PAGE_WIDTH_MM,
-  type PageElement,
-  type TextElement,
-} from "@/lib/print/page-schema";
-
-const FULL_BLEED: Frame = {
-  x: -BLEED_MM,
-  y: -BLEED_MM,
-  w: PAGE_WIDTH_MM + BLEED_MM * 2,
-  h: PAGE_HEIGHT_MM + BLEED_MM * 2,
-  rotation: 0,
-};
+import type { PageElement, TextElement } from "@/lib/print/page-schema";
 
 function Range(props: {
   label: string;
@@ -33,7 +19,7 @@ function Range(props: {
   return (
     <label className="block">
       {label}
-      <input type="range" className="block h-11 w-full" {...input} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" className="block h-11 w-full accent-primary" {...input} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }
@@ -43,6 +29,7 @@ export function ElementPanel({
   asset,
   onChange,
   onFrame,
+  onFill,
   onRemove,
   onLayer,
 }: {
@@ -50,6 +37,8 @@ export function ElementPanel({
   asset?: AssetInfo;
   onChange: (element: PageElement) => void;
   onFrame: (frame: Partial<Frame>) => void;
+  /** Buttons for filling one page or both; empty when not a photo. */
+  onFill: { label: string; apply: () => void }[];
   onRemove: () => void;
   onLayer: (direction: 1 | -1) => void;
 }) {
@@ -66,7 +55,7 @@ export function ElementPanel({
         <>
           <label className="block">
             내용
-            <textarea className="mt-1 block min-h-28 w-full rounded-md border bg-background p-3 text-base" maxLength={5000} value={element.text} onChange={(e) => setText({ text: e.target.value })} />
+            <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onChange={(e) => setText({ text: e.target.value })} />
           </label>
           <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => setText({ sizePt })} />
           <div className="flex flex-wrap items-center gap-3">
@@ -76,7 +65,7 @@ export function ElementPanel({
             </label>
             <label className="flex items-center gap-2">
               정렬
-              <select className="h-11 rounded-md border bg-background px-2" value={element.align} onChange={(e) => setText({ align: e.target.value as TextElement["align"] })}>
+              <select className="h-11 rounded-[10px] border bg-card px-2" value={element.align} onChange={(e) => setText({ align: e.target.value as TextElement["align"] })}>
                 <option value="left">왼쪽</option>
                 <option value="center">가운데</option>
                 <option value="right">오른쪽</option>
@@ -96,7 +85,9 @@ export function ElementPanel({
           <Range label={`확대 ${view.zoom.toFixed(1)}배`} min={1} max={5} step={0.05} value={view.zoom} onChange={(zoom) => setView({ zoom })} />
           <Range label="사진 가로 위치" min={0} max={1} step={0.01} value={view.panX} onChange={(panX) => setView({ panX })} />
           <Range label="사진 세로 위치" min={0} max={1} step={0.01} value={view.panY} onChange={(panY) => setView({ panY })} />
-          <Button className="h-11" variant="outline" onClick={() => onFrame(FULL_BLEED)}>페이지 가득 채우기</Button>
+          <div className="flex flex-wrap gap-2">
+            {onFill.map(({ label, apply }) => <Button key={label} className="h-11" variant="outline" onClick={apply}>{label}</Button>)}
+          </div>
         </>
       )}
       <Range label={`회전 ${element.rotation}°`} min={-180} max={180} step={1} value={element.rotation} onChange={(rotation) => onFrame({ rotation })} />
