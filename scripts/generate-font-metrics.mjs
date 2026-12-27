@@ -1,26 +1,26 @@
 // Extracts glyph advance widths so the browser and the PDF renderer can share
-// one line-breaking implementation. Run again whenever a font file changes.
+// one line-breaking implementation, and draws the name of each family for the
+// list of fonts, which would otherwise download them all. Run again whenever a
+// font is added.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import * as fontkit from "fontkit";
+import { FAMILIES, FONT_FILES } from "../lib/print/fonts.ts";
 
-// Paths are relative to assets/fonts.
-const FONTS = {
-  "pretendard-regular": "pretendard-1.3.9/Pretendard-Regular.ttf",
-  "pretendard-bold": "pretendard-1.3.9/Pretendard-Bold.ttf",
-};
-
+const fonts = {};
 const output = {};
-for (const [id, file] of Object.entries(FONTS)) {
+for (const [id, file] of Object.entries(FONT_FILES)) {
   const data = readFileSync(`assets/fonts/${file}`);
-  const font = fontkit.create(data);
-  // Runs of [firstCodePoint, lastCodePoint, advance], sorted.
+  const font = (fonts[id] = fontkit.create(data));
+  // Characters in a row with the same advance, as [skipped, more, advance] one
+  // after another: how many are missing before them, how many follow the first.
   const runs = [];
+  let next = 0;
   for (const code of [...font.characterSet].sort((a, b) => a - b)) {
     const advance = font.glyphForCodePoint(code).advanceWidth;
-    const last = runs.at(-1);
-    if (last && last[1] === code - 1 && last[2] === advance) last[1] = code;
-    else runs.push([code, code, advance]);
+    if (runs.length && code === next && runs.at(-1) === advance) runs[runs.length - 2]++;
+    else runs.push(code - next, 0, advance);
+    next = code + 1;
   }
   output[id] = {
     file,
@@ -32,3 +32,19 @@ for (const [id, file] of Object.entries(FONTS)) {
   };
 }
 writeFileSync("lib/print/font-metrics.generated.json", JSON.stringify(output) + "\n");
+
+/** Outlines at 100 units per em, the baseline at 0. */
+const names = {};
+for (const { name, regular } of FAMILIES) {
+  const font = fonts[regular];
+  const scale = 100 / font.unitsPerEm;
+  let x = 0;
+  let d = "";
+  for (const char of name) {
+    const glyph = font.glyphForCodePoint(char.codePointAt(0));
+    d += glyph.path.scale(scale, -scale).translate(x, 0).toSVG().replace(/-?\d+\.\d+/g, (v) => String(Math.round(v * 10) / 10));
+    x += glyph.advanceWidth * scale;
+  }
+  names[regular] = { width: Math.ceil(x), d };
+}
+writeFileSync("features/editor/font-names.generated.json", JSON.stringify(names) + "\n");

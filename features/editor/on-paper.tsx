@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { SPREAD_WIDTH_MM, pageOffset } from "@/lib/print/book";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
+import { isBold, otherWeight, standIn } from "@/lib/print/fonts";
 import { ptToMm } from "@/lib/print/units";
 import { cn } from "@/lib/utils";
 import { around } from "./arrange";
@@ -38,7 +39,7 @@ export function PaperTextEditor({ element, onlyPage, onText, onDone }: Typing & 
     height: percent(element.h, PAGE_HEIGHT_MM),
     transform: `rotate(${element.rotation}deg)`,
     color: element.color,
-    fontFamily: `var(--font-${element.fontId})`,
+    fontFamily: `var(--font-${element.fontId}), var(--font-${standIn(element.fontId)})`,
     fontSize: `${(ptToMm(element.sizePt) / width) * 100}cqw`,
     lineHeight: element.lineHeight,
     letterSpacing: `${element.letterSpacing ?? 0}em`,
@@ -114,6 +115,7 @@ export function SelectionBar({ elements, onlyPage, editing, cropping, several, o
   // Words often sit right under their photo, so the bar keeps off both.
   const place: CSSProperties = (element?.type === "text" ? below || above : above || below) || { top: 12 };
   const text = element?.type === "text" ? element : null;
+  const weight = text && otherWeight(text.fontId);
   const size = (by: number) => text && onStyle({ sizePt: Math.min(60, Math.max(6, text.sizePt + by)) });
   const grouped = elements.length > 1 && !!elements[0].groupId && elements.every((el) => el.groupId === elements[0].groupId);
   return (
@@ -133,7 +135,7 @@ export function SelectionBar({ elements, onlyPage, editing, cropping, several, o
               <Tool label="글자 작게" onClick={() => size(-1)}><Minus /></Tool>
               <span className="min-w-7 text-center text-xs tabular-nums">{text.sizePt}</span>
               <Tool label="글자 크게" onClick={() => size(1)}><Plus /></Tool>
-              <Tool label="굵은 글자" pressed={text.fontId === "pretendard-bold"} onClick={() => onStyle({ fontId: text.fontId === "pretendard-bold" ? "pretendard-regular" : "pretendard-bold" })}><Bold /></Tool>
+              {weight && <Tool label="굵은 글자" pressed={isBold(text.fontId)} onClick={() => onStyle({ fontId: weight })}><Bold /></Tool>}
             </>
           )}
           {element?.type === "image" && onSwap && <Tool label="사진 바꾸기" onClick={onSwap}><ImageUp />바꾸기</Tool>}

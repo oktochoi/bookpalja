@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as fontkit from "fontkit";
 import { describe, expect, it } from "vitest";
 import { strokeToPath } from "@/lib/print/stroke-path";
-import { type FontId, fontMetrics, layoutText, measureMm } from "@/lib/print/text-layout";
+import { FAMILIES, FONT_FILES, type FontId, otherWeight, standIn } from "@/lib/print/fonts";
+import { fontMetrics, layoutText, measureMm } from "@/lib/print/text-layout";
 import { ptToMm } from "@/lib/print/units";
 import { BODY } from "./fixtures";
 
@@ -16,7 +17,8 @@ describe("font metrics", () => {
     const data = readFileSync(`assets/fonts/${fontMetrics[id].file}`);
     expect(createHash("sha256").update(data).digest("hex")).toBe(fontMetrics[id].sha256);
     const font = fontkit.create(data) as fontkit.Font;
-    const text = BODY.replace(/\n/g, "");
+    const text = [...BODY.replace(/\n/g, "")].filter((c) => font.hasGlyphForCodePoint(c.codePointAt(0)!)).join("");
+    expect(text.length).toBeGreaterThan(50);
     const units = [...text].reduce((sum, c) => sum + font.glyphForCodePoint(c.codePointAt(0)!).advanceWidth, 0);
     expect(measureMm(text, id, 10)).toBeCloseTo(ptToMm((units / font.unitsPerEm) * 10), 6);
   });
@@ -72,5 +74,47 @@ describe("stroke path", () => {
     const path = strokeToPath(stroke(0.5, 1));
     expect(path).toMatch(/^M .* Z$/);
     expect(path).not.toContain("NaN");
+  });
+});
+
+describe("fonts to choose from", () => {
+  const ids = Object.keys(FONT_FILES) as FontId[];
+  it.each(ids)("%s may be embedded, has its licence next to it and draws everyday Korean", (id) => {
+    const file = `assets/fonts/${FONT_FILES[id]}`;
+    const font = fontkit.create(readFileSync(file)) as fontkit.Font;
+    expect(font["OS/2"].fsType).toMatchObject({ noEmbedding: false, viewOnly: false, noSubsetting: false, bitmapOnly: false });
+    const folder = file.slice(0, file.lastIndexOf("/"));
+    const licence = readdirSync(folder).find((name) => /^(OFL|LICENSE)\.txt$/.test(name))!;
+    expect(readFileSync(`${folder}/${licence}`, "utf8")).toContain("SIL Open Font License, Version 1.1");
+    expect(layout("그때 우리 뭐 했더라? “값진 하루” · 2026… ♥ — 뷁 A-z", 200, { fontId: id }).missing).toEqual([]);
+  });
+  it.each(ids.filter((id) => !id.startsWith("pretendard")))("%s has the same letters on screen as in the PDF", (id) => {
+    const [print, web] = [FONT_FILES[id], FONT_FILES[id].replace(/ttf$/, "woff2")].map((file) => fontkit.create(readFileSync(`assets/fonts/${file}`)) as fontkit.Font);
+    expect(web.characterSet).toEqual(print.characterSet);
+    expect([web.unitsPerEm, web.ascent, web.descent]).toEqual([print.unitsPerEm, print.ascent, print.descent]);
+    for (const char of "가힣값A9,") {
+      const [a, b] = [print, web].map((font) => font.glyphForCodePoint(char.codePointAt(0)!));
+      expect(b.advanceWidth).toBe(a.advanceWidth);
+      expect(b.path.toSVG()).toBe(a.path.toSVG());
+    }
+  });
+  it("is loaded on screen under its id, from the file it means", () => {
+    const code = readFileSync("features/editor/fonts.ts", "utf8");
+    for (const id of ids) {
+      const name = FONT_FILES[id].replace(/\.ttf$/, "").replaceAll(".", "\\.");
+      expect(code).toMatch(new RegExp(`${name}\\.(ttf|woff2)",\\s*variable: "--font-${id}"`));
+    }
+  });
+  it("puts every font in one family", () => {
+    expect(FAMILIES.flatMap(({ regular, bold }) => (bold ? [regular, bold] : [regular])).sort()).toEqual([...ids].sort());
+    expect([otherWeight("gaegu"), otherWeight("gaegu-bold"), otherWeight("jua")]).toEqual(["gaegu-bold", "gaegu", null]);
+  });
+  it("draws what a font lacks with its stand-in, without a gap or an overlap", () => {
+    const [line] = layout("봄·여름", 100, { fontId: "jua", letterSpacing: 0.1 }).lines;
+    expect(line.parts.map(({ text, fontId }) => [text, fontId])).toEqual([["봄", "jua"], ["·", standIn("jua")], ["여름", "jua"]]);
+    const spacing = ptToMm(1);
+    expect(line.parts[1].x).toBeCloseTo(measureMm("봄", "jua", 10) + spacing, 6);
+    expect(line.parts[2].x + measureMm("여름", "jua", 10, 0.1)).toBeCloseTo(line.width, 6);
+    expect(layout("봄 여름", 100).lines[0].parts).toEqual([{ text: "봄 여름", fontId: "pretendard-regular", x: 0 }]);
   });
 });

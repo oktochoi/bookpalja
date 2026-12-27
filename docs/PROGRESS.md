@@ -230,3 +230,13 @@
 - 미해결: 배경의 가는 무늬와 투명 테이프의 실물 인쇄, 휴대폰·태블릿 확인.
 - 다음: 5단계 펜과 실기기.
 - 관련 결정 문서: DECISIONS.md ADR-022.
+
+### 2026-12-28 | 책 글꼴 추가
+- 목표: 상업적으로 쓸 수 있는 글꼴을 책에서 고르기(사용자 요청).
+- 실제 변경 파일: assets/fonts/google-fonts-d50d12f/(신규), lib/print/(fonts 신규, text-layout, page-schema, render-pdf, font-metrics), features/editor/(font-picker·font-names 신규, fonts, element-panel, element-view, on-paper), features/books/book-shelf.tsx, scripts/generate-font-metrics.mjs, tests/print/, e2e/fonts.spec.ts(신규), docs/. 새 SQL 없음.
+- 동작: 글을 고르면 설정에서 10종 중 고른다. 굵은 글꼴이 있는 것만 굵게가 된다. 표지 글꼴은 책장에서도 같다.
+- 확인된 결과(Chrome): 글꼴 파일 14개의 화면·PDF 위치 차이 최대 0.22mm, 쓰는 중과 쓴 뒤의 줄 수가 같음, 쓴 글꼴만 받음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개 통과. e2e 15개 파일을 나눠 실행해 모두 통과.
+- 실기기/실물 검사: 없음. 고운바탕·나눔명조의 가는 획은 작은 크기로 시험 인쇄해 봐야 한다.
+- 다음: 5단계 펜과 실기기.
+- 관련 결정 문서: DECISIONS.md ADR-023.

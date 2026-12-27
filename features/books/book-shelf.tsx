@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { bookFonts } from "@/features/editor/fonts";
 import { ElementView, albumThumb, elementTransform } from "@/features/editor/element-view";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
 import type { Database, SharedCover } from "@/lib/supabase/database.types";
@@ -11,10 +12,10 @@ export const SHELF_COLUMNS = "id,album_id,title,page_count,cover";
 
 /** The front cover as it was designed: the right half of the first spread. */
 export function FrontCover({ cover, className }: { cover: ShelfBook["cover"]; className?: string }) {
-  // The UI font has the same outlines as the print font and is already loaded.
+  // Pretendard as the UI has the same outlines as the print font and is already loaded.
   const fonts = { "--font-pretendard-regular": "Pretendard Variable", "--font-pretendard-bold": "Pretendard Variable", "--cover-bold": 700 } as CSSProperties;
   return (
-    <span className={cn("relative block overflow-hidden rounded-l-[2px] rounded-r-[4px] bg-white shadow-[2px_2px_0_-0.5px_#fffefb,3px_3px_0_-0.5px_#cfcabd,0_16px_32px_-14px_rgb(34_36_31/0.45)] [aspect-ratio:148/210]", className)}>
+    <span className={cn(bookFonts, "relative block overflow-hidden rounded-l-[2px] rounded-r-[4px] bg-white shadow-[2px_2px_0_-0.5px_#fffefb,3px_3px_0_-0.5px_#cfcabd,0_16px_32px_-14px_rgb(34_36_31/0.45)] [aspect-ratio:148/210]", className)}>
       <svg aria-hidden viewBox={`${PAGE_WIDTH_MM} 0 ${PAGE_WIDTH_MM} ${PAGE_HEIGHT_MM}`} className="block h-full w-full" style={fonts}>
         {paintOrder(cover).map((element) => (
           <g key={element.id} transform={elementTransform(element)}><ElementView element={element} photoUrl={albumThumb} /></g>

@@ -25,7 +25,7 @@
 - 보조색은 책 디자인/작은 장식 위주. 밝은 색 배경에 흰색 본문 금지. 상태는 텍스트·아이콘 함께. focus ring과 대비(WCAG AA 목표) 실측.
 
 ## 글꼴
-UI Pretendard, 편집 제목 마루부리, 영문 포인트 Cormorant Garamond 후보. 실제 파일 라이선스와 웹 배포/PDF 임베딩 확인. 시스템 폰트 fallback.
+UI는 Pretendard. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. 새 글꼴은 라이선스 원문, PDF 포함 허용, 글자 수를 확인한 뒤 더한다.
 | 역할 | 데스크톱 / 모바일 |
 |---|---|
 | Hero | 56–72px / 32–40px |

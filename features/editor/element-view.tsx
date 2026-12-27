@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { paint } from "@/lib/print/materials";
-import { type ImageElement, type PageElement, type TextElement, photoEdge } from "@/lib/print/page-schema";
+import { type ImageElement, type PageElement, photoEdge } from "@/lib/print/page-schema";
 import { strokeToPath } from "@/lib/print/stroke-path";
 import { layoutText } from "@/lib/print/text-layout";
 import { ptToMm } from "@/lib/print/units";
@@ -11,10 +11,6 @@ export const labPhoto: PhotoUrl = (id) => `/api/lab/assets/${id}`;
 export const albumPhoto: PhotoUrl = (id) => `/api/photos/${id}/view`;
 export const albumThumb: PhotoUrl = (id) => `/api/photos/${id}/thumb`;
 
-const FONT_FAMILY: Record<TextElement["fontId"], string> = {
-  "pretendard-regular": "var(--font-pretendard-regular)",
-  "pretendard-bold": "var(--font-pretendard-bold)",
-};
 // Browsers may clamp tiny font sizes, so draw text large and scale it to mm.
 const TEXT_SCALE = 20;
 
@@ -56,10 +52,7 @@ export function ElementView({ element, photoUrl }: { element: PageElement; photo
       fill={element.color}
       opacity={element.opacity}
       style={{
-        fontFamily: FONT_FAMILY[element.fontId],
         fontSize: ptToMm(element.sizePt) * TEXT_SCALE,
-        // Only small covers outside the editor, drawn with the UI font, set this.
-        fontWeight: element.fontId === "pretendard-bold" ? "var(--cover-bold, 400)" : 400,
         // The shared layout adds up plain advances; keep shaping off.
         fontKerning: "none",
         fontFeatureSettings: '"liga" 0, "clig" 0, "calt" 0, "ccmp" 0',
@@ -69,11 +62,18 @@ export function ElementView({ element, photoUrl }: { element: PageElement; photo
         userSelect: "none",
       }}
     >
-      {layoutText(element).lines.map((line, index) => (
-        <text key={index} x={line.x * TEXT_SCALE} y={line.baseline * TEXT_SCALE}>
-          {line.text}
+      {layoutText(element).lines.map((line, index) => line.parts.map((part) => (
+        <text
+          key={`${index}-${part.x}`}
+          x={(line.x + part.x) * TEXT_SCALE}
+          y={line.baseline * TEXT_SCALE}
+          fontFamily={`var(--font-${part.fontId})`}
+          // Only small covers outside the editor, drawn with the UI font, set this.
+          fontWeight={part.fontId === "pretendard-bold" ? "var(--cover-bold, 400)" : 400}
+        >
+          {part.text}
         </text>
-      ))}
+      )))}
     </g>
   );
 }

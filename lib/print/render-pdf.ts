@@ -13,7 +13,8 @@ import {
   photoEdge,
 } from "./page-schema";
 import { strokeToPath } from "./stroke-path";
-import { type FontId, fontMetrics, layoutText } from "./text-layout";
+import { FONT_FILES, type FontId } from "./fonts";
+import { layoutText } from "./text-layout";
 import { TARGET_PPI, mmToPt } from "./units";
 import { paint } from "./materials";
 import { type PageWarning, imageWarnings, textWarnings } from "./warnings";
@@ -61,15 +62,16 @@ async function drawImage(
 
 function drawText(doc: Doc, element: TextElement): PageWarning[] {
   const layout = layoutText(element);
-  doc.font(element.fontId).fontSize(element.sizePt).fillColor(element.color);
+  doc.fontSize(element.sizePt).fillColor(element.color);
   for (const line of layout.lines) {
-    if (!line.text) continue;
-    doc.text(line.text, mmToPt(line.x), mmToPt(line.baseline), {
-      lineBreak: false,
-      baseline: "alphabetic",
-      features: PLAIN_TEXT,
-      characterSpacing: (element.letterSpacing ?? 0) * element.sizePt,
-    });
+    for (const part of line.parts) {
+      doc.font(part.fontId).text(part.text, mmToPt(line.x + part.x), mmToPt(line.baseline), {
+        lineBreak: false,
+        baseline: "alphabetic",
+        features: PLAIN_TEXT,
+        characterSpacing: (element.letterSpacing ?? 0) * element.sizePt,
+      });
+    }
   }
   return textWarnings(element, layout);
 }
@@ -97,12 +99,15 @@ export async function renderPagesPdf(
   const warnings: PageWarning[] = [];
   const fontIds = new Set<FontId>();
   for (const page of pages) {
-    for (const el of page.elements) if (el.type === "text") fontIds.add(el.fontId);
+    for (const el of page.elements) {
+      if (el.type !== "text") continue;
+      for (const { parts } of layoutText(el).lines) for (const part of parts) fontIds.add(part.fontId);
+    }
   }
   const fonts = await Promise.all(
     [...fontIds].map(
       async (id) =>
-        [id, await readFile(path.join(process.cwd(), "assets", "fonts", fontMetrics[id].file))] as const,
+        [id, await readFile(path.join(process.cwd(), "assets", "fonts", FONT_FILES[id]))] as const,
     ),
   );
 

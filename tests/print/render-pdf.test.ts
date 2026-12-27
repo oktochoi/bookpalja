@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { FONT_IDS, type FontId } from "@/lib/print/fonts";
 import type { PageDocument, TextElement } from "@/lib/print/page-schema";
 import { type PdfFormat, renderPagePdf } from "@/lib/print/render-pdf";
 import { layoutText } from "@/lib/print/text-layout";
@@ -75,6 +76,22 @@ describe.each([
   it("warns only about the low-resolution photo", () => {
     expect(result.warnings).toEqual([{ elementId: "small", code: "low-resolution", detail: "299ppi" }]);
   });
+});
+
+it("draws every font, and what one lacks with its stand-in", async () => {
+  const words = (fontId: FontId, i: number): TextElement => ({ ...samplePage.elements.find((el) => el.type === "text")!, id: fontId, fontId, text: "봄·여름", sizePt: 12, align: "left", x: 10, y: 5 + i * 13, h: 10, w: 100 });
+  const { pdf, items, warnings } = await inspect({ ...samplePage, elements: FONT_IDS.map(words) }, "digital");
+  const raw = pdf.toString("latin1");
+  expect(raw.match(/\/FontFile[23] /g)).toHaveLength(FONT_IDS.length);
+  expect(warnings).toEqual([]);
+  for (const [i, id] of FONT_IDS.entries()) {
+    const element = words(id, i);
+    const [line] = layoutText(element).lines;
+    const drawn = items.filter((item) => Math.abs(210 - ptToMm(item.transform[5]) - element.y - line.baseline) < 0.05).sort((a, b) => a.transform[4] - b.transform[4]);
+    expect(drawn.map(({ str }) => str).join("")).toBe("봄·여름");
+    const last = drawn.at(-1)!;
+    expect(ptToMm(last.transform[4] + last.width) - element.x).toBeCloseTo(line.width, 1);
+  }
 });
 
 describe("warnings", () => {

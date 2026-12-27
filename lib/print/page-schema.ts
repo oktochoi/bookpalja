@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { FONT_IDS } from "./fonts";
 import { DESIGN_IDS, frameRing } from "./materials";
 import { BLEED_MM, PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "./paper";
 
 export { BLEED_MM, PAGE_HEIGHT_MM, PAGE_WIDTH_MM };
+/** Of books as a whole. Which file a font id means never changes; see fonts.ts. */
 export const FONT_VERSION = "pretendard-1.3.9";
 
 const mm = z.number().min(-1000).max(1000);
@@ -66,7 +68,7 @@ export const textElementSchema = z.strictObject({
   text: z.string().max(5000),
   /** The memory these words came from, so they leave the book when consent does. */
   memoryId: z.uuid().optional(),
-  fontId: z.enum(["pretendard-regular", "pretendard-bold"]),
+  fontId: z.enum(FONT_IDS),
   sizePt: z.number().min(4).max(200),
   /** Multiple of sizePt. */
   lineHeight: z.number().min(0.8).max(4),

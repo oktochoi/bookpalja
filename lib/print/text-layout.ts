@@ -1,21 +1,40 @@
 import metricsJson from "./font-metrics.generated.json";
+import { type FontId, standIn } from "./fonts";
 import type { TextElement } from "./page-schema";
 import { ptToMm } from "./units";
 
-export type FontId = TextElement["fontId"];
 type FontMetrics = {
   file: string;
   sha256: string;
   unitsPerEm: number;
   ascent: number;
   descent: number;
-  runs: number[][];
+  /** See generate-font-metrics.mjs. */
+  runs: number[];
 };
 export const fontMetrics: Record<FontId, FontMetrics> = metricsJson;
 
+type Run = [first: number, last: number, advance: number];
+const unpacked = new Map<FontId, Run[]>();
+function runsOf(fontId: FontId): Run[] {
+  const known = unpacked.get(fontId);
+  if (known) return known;
+  const { runs } = fontMetrics[fontId];
+  const all: Run[] = [];
+  let next = 0;
+  for (let i = 0; i < runs.length; i += 3) {
+    const first = next + runs[i];
+    const last = first + runs[i + 1];
+    all.push([first, last, runs[i + 2]]);
+    next = last + 1;
+  }
+  unpacked.set(fontId, all);
+  return all;
+}
+
 /** Advance in font units, or undefined when the font has no such glyph. */
 export function glyphAdvance(fontId: FontId, codePoint: number) {
-  const { runs } = fontMetrics[fontId];
+  const runs = runsOf(fontId);
   let low = 0;
   let high = runs.length - 1;
   while (low <= high) {
@@ -31,19 +50,46 @@ export function glyphAdvance(fontId: FontId, codePoint: number) {
 const segmenter = new Intl.Segmenter("ko", { granularity: "grapheme" });
 const graphemes = (text: string) => Array.from(segmenter.segment(text), (s) => s.segment);
 
+/** The font that draws a character, and its advance in em; the stand-in for what `fontId` lacks. */
+function drawnWith(fontId: FontId, char: string): { font: FontId; em: number; found: boolean } {
+  const code = char.codePointAt(0)!;
+  for (const font of [fontId, standIn(fontId)]) {
+    const advance = glyphAdvance(font, code);
+    if (advance !== undefined) return { font, em: advance / fontMetrics[font].unitsPerEm, found: true };
+  }
+  return { font: fontId, em: 0, found: false };
+}
+
 /** Plain sum of advances: both renderers must disable kerning and ligatures. */
 export function measureMm(text: string, fontId: FontId, sizePt: number, letterSpacing = 0): number {
-  let units = 0;
+  let em = 0;
   let letters = 0;
   for (const char of text) {
-    units += glyphAdvance(fontId, char.codePointAt(0)!) ?? 0;
+    em += drawnWith(fontId, char).em;
     letters++;
   }
-  return ptToMm((units / fontMetrics[fontId].unitsPerEm + Math.max(0, letters - 1) * letterSpacing) * sizePt);
+  return ptToMm((em + Math.max(0, letters - 1) * letterSpacing) * sizePt);
+}
+
+/** Neighbouring characters of one font. `x` is mm from the left edge of the line. */
+export type TextPart = { text: string; fontId: FontId; x: number };
+function partsOf(text: string, fontId: FontId, sizePt: number, letterSpacing: number): TextPart[] {
+  const parts: TextPart[] = [];
+  let em = 0;
+  for (const char of text) {
+    const drawn = drawnWith(fontId, char);
+    const last = parts.at(-1);
+    if (last?.fontId === drawn.font) last.text += char;
+    else parts.push({ text: char, fontId: drawn.font, x: ptToMm(em * sizePt) });
+    em += drawn.em + letterSpacing;
+  }
+  return parts;
 }
 
 export type TextLine = {
   text: string;
+  /** What to draw: the whole line, or pieces where the font lacks characters. */
+  parts: TextPart[];
   /** Left edge and alphabetic baseline, mm relative to the frame. */
   x: number;
   baseline: number;
@@ -53,7 +99,7 @@ export type TextLayout = {
   lines: TextLine[];
   heightMm: number;
   overflows: boolean;
-  /** Graphemes the font cannot draw (emoji, rare scripts), without repeats. */
+  /** Graphemes neither the font nor its stand-in can draw (emoji, rare scripts), without repeats. */
   missing: string[];
 };
 
@@ -105,7 +151,7 @@ export function layoutText(
   for (const grapheme of graphemes(text)) {
     if (grapheme === "\n") continue;
     for (const char of grapheme) {
-      if (glyphAdvance(fontId, char.codePointAt(0)!) === undefined) missing.add(grapheme);
+      if (!drawnWith(fontId, char).found) missing.add(grapheme);
     }
   }
 
@@ -125,6 +171,7 @@ export function layoutText(
       const slack = w - width;
       return {
         text: value,
+        parts: partsOf(value, fontId, sizePt, letterSpacing),
         x: align === "left" ? 0 : align === "center" ? slack / 2 : slack,
         baseline: firstBaseline + index * lineHeightMm,
         width,

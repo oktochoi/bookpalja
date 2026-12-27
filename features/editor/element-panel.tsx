@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import type { Edge, Layer } from "./arrange";
 import { DESIGNS, SHAPES, hasLine } from "@/lib/print/materials";
 import { type AssetInfo, withText } from "./element-ops";
+import { isBold, otherWeight } from "@/lib/print/fonts";
+import { FontPicker } from "./font-picker";
 import { Palette } from "./palette";
 
 function Range(props: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) {
@@ -36,15 +38,16 @@ const percent = (part: number) => Math.round(part * 100);
 function TextSettings({ element, onChange, onTyping }: { element: TextElement; onChange: (element: PageElement) => void; onTyping: (typing: boolean) => void }) {
   const set = (patch: Partial<TextElement>) => onChange(withText(element, patch));
   const spacing = element.letterSpacing ?? 0;
-  const bold = element.fontId === "pretendard-bold";
+  const weight = otherWeight(element.fontId);
   return (
     <Part title="텍스트">
       <label className="block">
         내용
         <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onFocus={() => onTyping(true)} onBlur={() => document.hasFocus() && onTyping(false)} onChange={(e) => set({ text: e.target.value })} />
       </label>
+      <FontPicker value={element.fontId} onChange={(fontId) => set({ fontId })} />
       <div className="flex justify-between">
-        <Icon label="굵게" pressed={bold} onClick={() => set({ fontId: bold ? "pretendard-regular" : "pretendard-bold" })}><Bold /></Icon>
+        <Icon label={weight ? "굵게" : "굵게: 이 글꼴에는 없어요"} pressed={isBold(element.fontId)} disabled={!weight} onClick={() => weight && set({ fontId: weight })}><Bold /></Icon>
         <div role="group" aria-label="글 정렬" className="flex">
           <Icon label="왼쪽 정렬" pressed={element.align === "left"} onClick={() => set({ align: "left" })}><AlignLeft /></Icon>
           <Icon label="가운데 정렬" pressed={element.align === "center"} onClick={() => set({ align: "center" })}><AlignCenter /></Icon>
