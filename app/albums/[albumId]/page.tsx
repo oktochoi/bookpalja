@@ -82,16 +82,16 @@ async function Album({ params, searchParams }: Props) {
         <div className="flex w-full gap-2 md:w-auto">
           {memories.length > 0 && <Button asChild className="hidden h-12 px-6 text-base font-bold md:inline-flex"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
           <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={friendsHref}><UserPlus />{!isOwner ? "함께하는 친구" : alone ? "친구 초대" : "친구 초대·관리"}</Link></Button>
-          {isOwner && <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>}
+          <Button asChild variant="outline" className="h-12 flex-1 bg-card px-5 text-base md:flex-none"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
         </div>
       </div>
       {requests > 0 && (
         <Link href={friendsHref} className="mt-6 flex min-h-14 items-center justify-between gap-4 rounded-[10px] bg-secondary px-5 font-bold text-primary"><span>참여 요청이 {requests}개 있어요</span><span aria-hidden>→</span></Link>
       )}
 
-      {!alone && !!hidden.data?.length && (
-        <section aria-label="친구에게 안 보이는 기록" className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[10px] bg-card px-5 py-4">
-          <p className="break-keep leading-relaxed">내 기록 {hidden.data.length}개는 ‘나만 보기’라서 친구에게 보이지 않아요.</p>
+      {!!hidden.data?.length && (
+        <section aria-label="나만 보기 기록" className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[10px] bg-card px-5 py-4">
+          <p className="break-keep leading-relaxed">내 기록 {hidden.data.length}개는 ‘나만 보기’라서 친구에게 보이지 않고 책에도 넣을 수 없어요.</p>
           <ShareAllMine albumId={albumId} />
         </section>
       )}
@@ -109,10 +109,8 @@ async function Album({ params, searchParams }: Props) {
             {shared.data?.map((book) => <li key={book.id}><SharedCard book={book} /></li>)}
             {books.data?.map((book) => <li key={book.id}><BookCard book={book} /></li>)}
           </ul>
-        ) : isOwner ? (
-          <Notice title="아직 만든 책이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
         ) : (
-          <Notice title="아직 함께 볼 책이 없어요.">앨범을 만든 사람이 책을 만들면 여기에 바로 보여요.</Notice>
+          <Notice title="아직 만든 책이 없어요." action={<Button asChild className="h-12 px-6 text-base font-bold"><Link href={bookHref}>첫 책 만들기</Link></Button>}>모은 사진과 글을 A5 책으로 묶어 보세요.</Notice>
         )
       ) : memories.length ? (
         <section aria-label="추억" className="pb-20 pt-6 md:pb-0">

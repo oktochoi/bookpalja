@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { BookReader } from "@/features/editor/book-reader";
+import { LiveBook } from "@/features/editor/live-book";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
 import { bookSchema } from "@/lib/print/book";
@@ -31,7 +32,8 @@ async function Read({ params }: { params: Params }) {
     <>
       <Link href={`/albums/${book.album_id}?tab=books`} className="mb-2 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>
       <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{book.title}</h1>
-      <p className="mb-6 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 만드는 책</p>
+      <p className="mb-2 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 만드는 책</p>
+      <LiveBook bookId={bookId} version={book.version} />
       <BookReader book={document.data} />
     </>
   );

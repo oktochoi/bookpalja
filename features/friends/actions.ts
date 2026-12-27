@@ -65,6 +65,16 @@ export async function shareAllMine(albumId: string): Promise<Result> {
   return {};
 }
 
+/** Lets friends put every shared memory of yours in the digital books they make here. Printing is asked separately. */
+export async function allowInBooks(albumId: string): Promise<Result> {
+  if (!isId(albumId)) return { error: FAILED };
+  const { supabase, userId } = await requireUser(friendsPath(albumId));
+  const { error } = await supabase.from("memories").update({ digital_consent: true }).eq("album_id", albumId).eq("author_id", userId).eq("visibility", "members").eq("digital_consent", false);
+  if (error) return { error: FAILED };
+  revalidatePath(`/albums/${albumId}`, "layout");
+  return {};
+}
+
 /** `name`: for guests, who may have come in through a gift without giving one. */
 export async function askToJoin(token: string, name?: string): Promise<Result> {
   if (!isInviteToken(token)) return { error: "초대 링크를 다시 확인해 주세요." };

@@ -50,6 +50,19 @@ async function migrate() {
     );
     alter table storage.objects enable row level security;
     grant all on storage.objects to anon, authenticated;
+    -- Only what the migrations use of Supabase Realtime.
+    create schema realtime;
+    grant usage on schema realtime to anon, authenticated;
+    create table realtime.messages (
+      id bigint generated always as identity primary key,
+      topic text not null, extension text not null, payload jsonb, event text, private boolean
+    );
+    alter table realtime.messages enable row level security;
+    grant select, insert on realtime.messages to anon, authenticated;
+    create function realtime.topic() returns text language sql stable as
+      $$ select nullif(current_setting('realtime.topic', true), '') $$;
+    create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
+      language sql as $$ insert into realtime.messages (topic, extension, payload, event, private) values (topic, 'broadcast', payload, event, private) $$;
   `);
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(`${MIGRATIONS}/${file}`, "utf8"));

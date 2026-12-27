@@ -36,7 +36,7 @@ type MemoryFeedRow = {
 export type SharedBook = { title: string; creator_name: string; updated_at: string; document: BookDocument; /** The book itself, for its maker only. */ my_book: string | null };
 /** `in_album`: a book of an album you are in, by its own id; otherwise one you were given, by the id of its copy. */
 export type SharedCover = { id: string; title: string; creator_name: string; in_album: boolean; cover: PageElement[] };
-export type AlbumBook = { album_id: string; title: string; creator_name: string; mine: boolean; document: unknown };
+export type AlbumBook = { album_id: string; title: string; creator_name: string; mine: boolean; document: unknown; /** Changes with anything this reader sees. */ version: string };
 export type BookSharing = {
   shared_id: string | null;
   friends: number;
@@ -171,6 +171,7 @@ export type Database = {
       };
       cancel_order: { Args: { target_order: string }; Returns: boolean };
       publish_book: { Args: { target_book: string }; Returns: string };
+      album_book_version: { Args: { target_book: string }; Returns: string | null };
       read_album_book: { Args: { target_book: string }; Returns: AlbumBook | null };
       book_sharing: { Args: { target_book: string }; Returns: BookSharing | null };
       read_shared_book: { Args: { target: string }; Returns: SharedBook | null };

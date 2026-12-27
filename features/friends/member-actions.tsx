@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionButton } from "./action-button";
-import { askToJoin, decideMember, leaveAlbum, shareAllMine } from "./actions";
+import { allowInBooks, askToJoin, decideMember, leaveAlbum, shareAllMine } from "./actions";
 
 type Person = { albumId: string; userId: string; name: string };
 
@@ -31,5 +31,7 @@ export const LeaveAlbum = ({ albumId }: { albumId: string }) => (
 );
 
 export const ShareAllMine = ({ albumId }: { albumId: string }) => <ActionButton label="모두 함께 보기로 바꾸기" run={() => shareAllMine(albumId)} />;
+
+export const AllowInBooks = ({ albumId }: { albumId: string }) => <ActionButton label="디지털 책에 모두 담아도 좋아요" run={() => allowInBooks(albumId)} />;
 
 export const AskToJoin = ({ token }: { token: string }) => <ActionButton label="참여 요청하기" variant="default" className="h-12 w-full text-base font-bold" run={() => askToJoin(token)} />;

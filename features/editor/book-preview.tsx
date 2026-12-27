@@ -45,7 +45,10 @@ function Side({ book, photoUrl, page, shade }: Shown & { page: number | null; sh
 export function BoundBook({ book, photoUrl }: Shown) {
   const { pageCount } = book;
   const views = bookletSpreads(pageCount);
-  const [{ at, from }, setView] = useState<{ at: number; from: number | null }>({ at: 0, from: null });
+  const [view, setView] = useState<{ at: number; from: number | null }>({ at: 0, from: null });
+  // The maker may take pages out while someone is reading.
+  const at = Math.min(view.at, views.length - 1);
+  const from = view.from !== null && view.from < views.length ? view.from : null;
   const turnTo = (next: number) => {
     if (next < 0 || next >= views.length) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;

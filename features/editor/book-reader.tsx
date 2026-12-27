@@ -12,7 +12,8 @@ import { WIDE, useMedia } from "./use-media";
 /** One page after another, for phones; swiping is the browser's own scrolling. */
 function PageStrip({ book, photoUrl }: Shown) {
   const stripRef = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(0);
+  const [scrolledTo, setAt] = useState(0);
+  const at = Math.min(scrolledTo, book.pageCount - 1); // pages can be taken out while reading
   const turnTo = (next: number) => {
     const strip = stripRef.current!;
     strip.scrollTo({ left: next * strip.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

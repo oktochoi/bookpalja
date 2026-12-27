@@ -7,7 +7,7 @@ import { BookTools } from "@/features/books/book-tools";
 import { BookEditor } from "@/features/editor/book-editor";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
-import { bookMemories, usableIn } from "@/lib/books";
+import { bookMemories, offered, usableIn } from "@/lib/books";
 import { formatDay } from "@/lib/memories";
 import { bookSchema } from "@/lib/print/book";
 import { withoutLost } from "@/lib/print/new-book";
@@ -29,19 +29,19 @@ async function Editor({ params }: { params: Params }) {
     console.error("open book", error?.code, document.error?.issues[0]);
     return <Notice title="책을 열지 못했어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
-  const photos = memories.flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok })));
-  const words = memories.map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on) }));
+  const photosOf = (from: typeof memories) => from.flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok })));
+  const words = offered(memories).map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on) }));
   const { book: usable, removed } = withoutLost(document.data, usableIn(memories));
   return (
     <BookEditor
       key={bookId}
       initialBook={usable}
       initialRevision={book.revision}
-      initialAssets={Object.fromEntries(photos.map(({ id, ...size }) => [id, size]))}
+      initialAssets={Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size]))}
       initialNotice={removed ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${removed}개가 빠졌어요.` : undefined}
       saveUrl={`/api/books/${bookId}`}
       pdfUrl={`/api/books/${bookId}/pdf`}
-      album={{ href: `/albums/${book.album_id}?tab=books`, title: book.title, photos, words, orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` }}
+      album={{ href: `/albums/${book.album_id}?tab=books`, title: book.title, photos: photosOf(offered(memories)), words, orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` }}
       extra={<BookTools book={{ id: bookId, albumId: book.album_id, title: book.title }} />}
     />
   );

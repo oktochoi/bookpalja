@@ -121,6 +121,38 @@ describe("shared books and gifts", () => {
     expect(await files("friend", mine)).toEqual([]);
   });
 
+  it("tells the album that a book changed, without saying what, and only its members listen", async () => {
+    const signals = async () => (await db.query<{ topic: string; payload: unknown }>("select topic, payload, event, private from realtime.messages order by id")).rows;
+    const hears = (who: Who | null, topic: string) => db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true), set_config('realtime.topic', $2, true)", [who ? JSON.stringify({ sub: user[who] }) : "", topic]);
+      await tx.exec(`set local role ${who ? "authenticated" : "anon"}`);
+      return (await tx.query("select id from realtime.messages")).rows.length > 0;
+    });
+    const version = (who: Who) => value<string | null>(who, "album_book_version($1)", [book]);
+    const before = await version("friend");
+    expect(await value("friend", "read_album_book($1)->>'version'", [book])).toBe(before);
+    await as("maker", "update books set title = '새 이름' where id = $1", [book]);
+    expect(await signals()).toEqual([{ topic: `book:${book}`, payload: { revision: 1 }, event: "changed", private: true }]);
+    await as("maker", "update books set document = document || '{\"x\": 1}' where id = $1", [book]);
+    expect((await signals())[1]).toMatchObject({ payload: { revision: 2 } });
+    const renamed = await version("friend");
+    expect(renamed).not.toBe(before);
+    await as("friend", "update memories set digital_consent = false where id = $1", [theirs.memory]);
+    expect(await version("friend")).not.toBe(renamed);
+
+    for (const who of ["maker", "friend"] as const) expect(await hears(who, `book:${book}`), who).toBe(true);
+    for (const who of ["pending", "stranger", null] as const) expect(await hears(who, `book:${book}`), String(who)).toBe(false);
+    for (const topic of [`book:${randomUUID()}`, "book:x", `album:${album}`, ""]) expect(await hears("friend", topic), topic).toBe(false);
+    await expect(as("friend", "insert into realtime.messages (topic, extension) values ($1, 'broadcast')", [`book:${book}`])).rejects.toThrow("row-level security");
+    await as("maker", "select decide_member($1, $2, 'revoked')", [album, user.friend]);
+    expect(await hears("friend", `book:${book}`)).toBe(false);
+    expect(await version("friend")).toBeNull();
+
+    // A broken signal does not stop saving.
+    await db.exec("drop function realtime.send");
+    expect((await as("maker", "update books set title = '또 새 이름' where id = $1", [book])).affectedRows).toBe(1);
+  });
+
   it("is on the shelf once for a friend who also got it as a gift", async () => {
     const id = await open("friend", await gift());
     expect(await shelf("friend")).toEqual([book]);

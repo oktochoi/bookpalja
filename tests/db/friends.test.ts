@@ -132,18 +132,27 @@ describe("invitations, sharing and books", () => {
     expect(await feed("owner", digital)).toBeUndefined();
   });
 
-  it("keeps books to the album owner who made them", async () => {
+  it("lets members make books, and closes them when the maker leaves", async () => {
     await befriend();
     const add = (who: Who) => as(who, "insert into books (id, album_id, title, document) values ($1, $2, '책', $3)", [randomUUID(), album, { pageCount: 8, spreads: [{ elements: [{ id: "a" }] }] }]);
     await add("owner");
-    await expect(add("friend")).rejects.toThrow("row-level security");
+    await add("friend");
     await expect(add("outsider")).rejects.toThrow("row-level security");
     expect((await as("owner", "select page_count, cover from book_shelf")).rows).toEqual([{ page_count: 8, cover: [{ id: "a" }] }]);
-    for (const who of ["friend", "outsider"] as const) {
-      expect((await as(who, "select id from books")).rows).toEqual([]);
-      expect((await as(who, "select id from book_shelf")).rows).toEqual([]);
-      expect((await as(who, "delete from books")).affectedRows).toBe(0);
-    }
+    const mine = async (who: Who) => (await as<{ creator_id: string }>(who, "select creator_id from books")).rows.map((row) => row.creator_id);
+    expect(await mine("friend")).toEqual([user.friend]);
+    expect(await mine("owner")).toEqual([user.owner]);
+    expect(await mine("outsider")).toEqual([]);
+    expect((await as("outsider", "delete from books")).affectedRows).toBe(0);
+    const [{ id }] = (await as<{ id: string }>("friend", "select id from books")).rows;
+    await decide("owner", "friend", "revoked");
+    expect(await mine("friend")).toEqual([]);
+    expect((await as("friend", "update books set title = 'x'")).affectedRows).toBe(0);
+    expect((await as("friend", "delete from books")).affectedRows).toBe(0);
+    await expect(as("friend", "select publish_book($1)", [id])).rejects.toThrow("not your book");
+    await expect(add("friend")).rejects.toThrow("row-level security");
+    // The others keep it.
+    expect((await as<{ book: object | null }>("owner", "select read_album_book($1) as book", [id])).rows[0].book).not.toBeNull();
     const save = () => as<{ revision: number }>("owner", "update books set document = '{}' where revision = 1 returning revision");
     expect((await save()).rows).toEqual([{ revision: 2 }]);
     expect((await save()).rows).toEqual([]);

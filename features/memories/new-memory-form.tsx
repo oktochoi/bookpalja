@@ -34,14 +34,14 @@ async function upload(albumId: string, blob: Blob): Promise<{ assetId?: string; 
   }
 }
 
-type Props = { albumId: string; today: string; askConsent: boolean };
+type Props = { albumId: string; today: string };
 
 /** Next keeps a visited form alive when you leave; a new visit has to start empty. */
 export function NewMemoryForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
-function Form({ albumId, today, askConsent }: Props) {
+function Form({ albumId, today }: Props) {
   const router = useRouter();
   // Kept across retries, so a lost answer cannot create the memory twice.
   const idRef = useRef<string | null>(null);
@@ -172,7 +172,7 @@ function Form({ albumId, today, askConsent }: Props) {
 
       <div className="space-y-6">
         <MemoryFields caption={caption} onCaption={setCaption} day={day} onDay={setDay} disabled={locked} />
-        <SharingFields value={sharing} onChange={setSharing} askConsent={askConsent} disabled={locked} />
+        <SharingFields value={sharing} onChange={setSharing} disabled={locked} />
         {error && <p role="alert" className="whitespace-pre-line break-keep font-bold text-destructive [overflow-wrap:anywhere]">{error}</p>}
         <div className="sticky bottom-0 -mx-5 bg-background px-5 py-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:static md:mx-0 md:p-0">
           <Button className="h-12 w-full text-base font-bold" disabled={locked}><span aria-live="polite">{busy ?? "기록 남기기"}</span></Button>

@@ -6,7 +6,7 @@
 - 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
 - 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
 - 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
-- 다음: 여섯 번째 migration(20261227230000_album_books) 적용 → 실제 Supabase에서 두 사람이 사진과 책을 서로 보는지 확인. COEDIT_DESIGN.md 6번의 결정 후 함께 편집 1단계. 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 다음: 여섯 번째(20261227230000)·일곱 번째(20261227233000) migration 적용 → 실제 Supabase에서 두 사람이 서로의 책을 보고 새로고침 없이 바뀌는지 확인. 이후 COEDIT_DESIGN.md Phase 2(함께 고치기). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
 - 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
 
 ## 기록 템플릿
@@ -154,3 +154,13 @@
 - 실기기/실물 검사: 없음. 여섯 번째 migration은 실제 Supabase에 적용 전.
 - 미해결: 친구 화면은 새로고침해야 바뀜(함께 편집 1단계). 함께 편집은 설계만 있고 구현 없음.
 - 관련 결정 문서: DECISIONS.md ADR-016, COEDIT_DESIGN.md.
+
+### 2026-12-27 | 함께 편집 Phase 0·1: 멤버의 책 만들기, 새로고침 없이 함께 보기
+- 목표: 사용자가 고쳐 확정한 COEDIT_DESIGN.md v2.0의 Phase 0에서 빠진 권한과 Phase 1.
+- 실제 변경 파일: supabase/migrations/20261227233000_live_books.sql, features/editor/(live-book.tsx 신규, book-preview, book-reader, album-picker), app/books/[bookId]/, app/albums/[albumId]/, features/(books, friends, memories)/, lib/books.ts, lib/supabase/database.types.ts, tests/db/, e2e/(live.spec.ts 신규, fake-supabase.ts), docs/.
+- 동작: 앨범 멤버 누구나 책을 만든다. 만든 사람이 고치면 보고 있던 친구 화면이 읽던 자리 그대로 바뀐다. 강퇴되면 열어 둔 책도 닫히고, 자신이 만든 책도 열 수 없다. 책 담기 동의는 방장에게도 묻고 친구 화면에서 한 번에 허락할 수 있다. '나만 보기' 기록은 새로 책에 넣을 수 없다.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage·Realtime은 모의 서버): 저장 전 1.2초 대기를 포함해 약 1.9초 만에 친구 화면에 반영(한 번 측정, 같은 컴퓨터). 신호가 빠지거나 연결이 끊겨도 따라잡음. 승인 대기자·외부인·강퇴된 사람은 채널을 들을 수 없음. 신호 함수가 고장 나도 저장은 됨.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 145개, e2e 49개 통과(묶음으로 나눠 실행).
+- 실기기/실물 검사: 없음. 실제 Supabase Realtime의 연결·지연 시간·한도는 확인하지 않음.
+- 미해결: 동시에 고치기(Phase 2), 앨범 사진 목록의 실시간 반영, 만든 사람이 떠난 책의 정리.
+- 관련 결정 문서: DECISIONS.md ADR-017, COEDIT_DESIGN.md 27장.

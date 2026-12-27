@@ -9,7 +9,7 @@ import { MemoryFields } from "./memory-fields";
 import { SharingFields } from "./sharing-fields";
 
 /** The author's own words, with ways to change or delete them. */
-export function OwnMemoryText({ memory, askConsent }: { memory: Memory; askConsent: boolean }) {
+export function OwnMemoryText({ memory }: { memory: Memory }) {
   const { id, album_id: albumId, revision } = memory;
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -43,7 +43,7 @@ export function OwnMemoryText({ memory, askConsent }: { memory: Memory; askConse
     return (
       <form onSubmit={save} className="space-y-6">
         <MemoryFields caption={draft.caption} onCaption={(caption) => setDraft({ ...draft, caption })} day={draft.day} onDay={(day) => setDraft({ ...draft, day })} disabled={pending} />
-        <SharingFields value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} askConsent={askConsent} disabled={pending} />
+        <SharingFields value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} disabled={pending} />
         {problem}
         <div className="flex gap-3">
           <Button className="h-12 px-8 text-base font-bold" disabled={pending}>{pending ? "저장하는 중…" : "저장"}</Button>
@@ -55,7 +55,7 @@ export function OwnMemoryText({ memory, askConsent }: { memory: Memory; askConse
   return (
     <>
       <MemoryText memory={memory} />
-      {askConsent && memory.visibility === "members" && <p className="mt-6 text-sm text-muted-foreground">책에 담기: {memory.print_consent ? "디지털과 인쇄 모두 동의" : memory.digital_consent ? "디지털만 동의" : "동의 안 함"}</p>}
+      {memory.visibility === "members" && <p className="mt-6 text-sm text-muted-foreground">친구가 만드는 책에 담기: {memory.print_consent ? "디지털과 인쇄 모두 동의" : memory.digital_consent ? "디지털만 동의" : "동의 안 함"}</p>}
       <div className="mt-6 flex gap-5 text-sm">
         <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing: { visibility: memory.visibility, digital_consent: memory.digital_consent, print_consent: memory.print_consent } })}>수정하기</button>
         <button type="button" className="min-h-11 cursor-pointer underline underline-offset-4" onClick={() => dialogRef.current?.showModal()}>삭제</button>

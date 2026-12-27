@@ -7,7 +7,7 @@ const CHOICES = [
   ["private", "나만 보기", "나 말고는 아무도 볼 수 없어요."],
 ] as const;
 
-export function SharingFields({ value, onChange, askConsent, disabled }: { value: Sharing; onChange: (value: Sharing) => void; /** The album's owner makes the book, so only others are asked. */ askConsent: boolean; disabled: boolean }) {
+export function SharingFields({ value, onChange, disabled }: { value: Sharing; onChange: (value: Sharing) => void; disabled: boolean }) {
   const name = useId();
   const { visibility, digital_consent, print_consent } = value;
   return (
@@ -28,9 +28,9 @@ export function SharingFields({ value, onChange, askConsent, disabled }: { value
           </label>
         ))}
       </div>
-      {askConsent && visibility === "members" && (
+      {visibility === "members" && (
         <div className="mt-4 text-sm">
-          <p className="font-bold">책에 담아도 될까요? <span className="font-normal text-muted-foreground">(선택)</span></p>
+          <p className="font-bold">친구가 만드는 책에 담아도 될까요? <span className="font-normal text-muted-foreground">(선택)</span></p>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={digital_consent} onChange={(event) => onChange({ ...value, digital_consent: event.target.checked, print_consent: event.target.checked && print_consent })} />
             <span className="break-keep">디지털 책에 담아도 좋아요.</span>

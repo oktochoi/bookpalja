@@ -16,7 +16,7 @@ export const bookTitleSchema = z
 export const newBookSchema = z.object({ id: z.uuid(), albumId: z.uuid(), title: bookTitleSchema, coverId: z.uuid().nullable() });
 export type NewBook = z.input<typeof newBookSchema>;
 
-export type BookMemory = Pick<Memory, "id" | "author_id" | "author_name" | "caption" | "occurred_on" | "photos" | "print_ok">;
+export type BookMemory = Pick<Memory, "id" | "author_id" | "author_name" | "caption" | "occurred_on" | "photos" | "print_ok" | "visibility">;
 type Client = SupabaseClient<Database>;
 const PAGE = 1000; // Supabase returns at most this many rows at once.
 
@@ -26,7 +26,7 @@ export async function bookMemories(supabase: Client, albumId: string): Promise<B
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("memory_feed")
-      .select("id,author_id,author_name,caption,occurred_on,photos,print_ok")
+      .select("id,author_id,author_name,caption,occurred_on,photos,print_ok,visibility")
       .eq("album_id", albumId)
       .eq("book_ok", true)
       .order("occurred_on", { ascending: true, nullsFirst: false })
@@ -41,6 +41,9 @@ export async function bookMemories(supabase: Client, albumId: string): Promise<B
     if (data.length < PAGE) return all;
   }
 }
+
+/** What can be put in from now on. Older books may still hold private memories of their maker. */
+export const offered = (memories: BookMemory[]) => memories.filter((memory) => memory.visibility === "members");
 
 export const usableIn = (memories: BookMemory[]) => ({
   assets: new Set(memories.flatMap((memory) => memory.photos.map((photo) => photo.id))),

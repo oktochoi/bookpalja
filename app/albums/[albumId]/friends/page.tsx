@@ -6,7 +6,7 @@ import { AlbumHidden } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { InviteLink } from "@/features/friends/invite-link";
-import { AnswerRequest, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
+import { AllowInBooks, AnswerRequest, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
 import { requireUser } from "@/lib/auth/user";
 import { formatShortDay } from "@/lib/friends";
 
@@ -21,10 +21,11 @@ async function Friends({ params }: { params: Params }) {
   if (!album) return <AlbumHidden />;
   const isOwner = album.owner_id === userId;
 
-  const [members, invites, mine] = await Promise.all([
+  const [members, invites, mine, unasked] = await Promise.all([
     supabase.from("album_members").select("user_id,role,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase.from("album_invites").select("expires_at").eq("album_id", albumId),
     supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("visibility", "private").limit(1),
+    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("visibility", "members").eq("digital_consent", false).limit(1000),
   ]);
   const names = members.data && (await supabase.from("profiles").select("id,display_name").in("id", members.data.map((member) => member.user_id)));
   const error = members.error ?? invites.error ?? names?.error;
@@ -76,6 +77,13 @@ async function Friends({ params }: { params: Params }) {
             <h2 id="mine" className="text-lg font-bold">나만 보기로 둔 내 기록이 있어요</h2>
             <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">친구들에게 보여 주려면 함께 보기로 바꿔 주세요. 기록마다 따로 바꿀 수도 있어요.</p>
             <ShareAllMine albumId={albumId} />
+          </section>
+        )}
+        {approved.length > 1 && !!unasked.data?.length && (
+          <section aria-labelledby="in-books" className="border-t pt-6">
+            <h2 id="in-books" className="text-lg font-bold">친구가 만드는 책에 내 기록 담기</h2>
+            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">아직 허락하지 않은 내 기록이 {unasked.data.length}개 있어요. 허락하면 친구가 책에 담을 수 있고, 그 책은 선물 링크를 받은 사람도 볼 수 있어요. 인쇄는 기록마다 따로 허락해요.</p>
+            <AllowInBooks albumId={albumId} />
           </section>
         )}
         {!isOwner && <section className="border-t pt-6"><LeaveAlbum albumId={albumId} /></section>}

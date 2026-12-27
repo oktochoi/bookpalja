@@ -3,6 +3,7 @@
 // the small part of the REST API that the app calls are imitated.
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
+import { createRequire } from "node:module";
 import { type Claims, addUser, openLocalDb, queryAs } from "../tests/db/local-db.ts";
 
 type Account = { id: string; /** Empty for people who joined with just a name. */ email: string; password: string; confirmed: boolean; name: string };
@@ -191,7 +192,49 @@ async function storage(path: string, request: IncomingMessage, data: Buffer, bod
   return { body: { Id: randomUUID(), Key: key } };
 }
 
-createServer(async (request: IncomingMessage, response: ServerResponse) => {
+/** Realtime: who may listen is decided by the real policy, and what the database sends is passed on. */
+type Socket = { on(event: string, run: (data: Buffer) => void): void; send(text: string): void; close(): void };
+const { WebSocketServer } = createRequire(import.meta.url)("next/dist/compiled/ws");
+const sockets = new WebSocketServer({ noServer: true });
+const listeners = new Map<Socket, Set<string>>();
+let signalsLost = false;
+let lastSignal = 0;
+const claimsIn = (token = "") => { try { return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as Claims; } catch { return null; } };
+
+function listen(socket: Socket) {
+  const topics = new Set<string>();
+  listeners.set(socket, topics);
+  socket.on("close", () => listeners.delete(socket));
+  socket.on("message", async (data) => {
+    const [joinRef, ref, topic, event, payload] = JSON.parse(data.toString());
+    const reply = (status: string, response: object = {}) => socket.send(JSON.stringify([joinRef, ref, topic, "phx_reply", { status, response }]));
+    if (event === "heartbeat") return reply("ok");
+    if (event === "phx_leave") { topics.delete(topic); return reply("ok"); }
+    if (event !== "phx_join") return;
+    const allowed = payload.config?.private && await db.transaction(async (tx) => {
+      const claims = claimsIn(payload.access_token);
+      const name = topic.replace(/^realtime:/, "");
+      await tx.query("insert into realtime.messages (topic, extension) values ($1, 'broadcast')", [name]);
+      await tx.query("select set_config('request.jwt.claims', $1, true), set_config('realtime.topic', $2, true)", [claims ? JSON.stringify(claims) : "", name]);
+      await tx.exec(`set local role ${claims ? "authenticated" : "anon"}`);
+      const { rows } = await tx.query("select id from realtime.messages limit 1");
+      await tx.rollback();
+      return rows.length > 0;
+    });
+    if (allowed) topics.add(topic);
+    reply(allowed ? "ok" : "error", allowed ? { postgres_changes: [] } : { reason: "Unauthorized" });
+  });
+}
+async function passOnSignals() {
+  const { rows } = await db.query<{ id: number; topic: string; event: string; payload: object }>("select id, topic, event, payload from realtime.messages where id > $1 order by id", [lastSignal]);
+  for (const { id, topic, event, payload } of rows) {
+    lastSignal = id;
+    if (signalsLost) continue;
+    for (const [socket, topics] of listeners) if (topics.has(`realtime:${topic}`)) socket.send(JSON.stringify([null, null, `realtime:${topic}`, "broadcast", { type: "broadcast", event, payload }]));
+  }
+}
+
+const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
   const url = new URL(request.url!, "http://fake");
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
@@ -206,6 +249,11 @@ createServer(async (request: IncomingMessage, response: ServerResponse) => {
   if (url.pathname === "/test/mail") reply = { body: { link: mailbox.get(url.searchParams.get("email")!) ?? null } };
   if (url.pathname === "/test/rest") reply = { body: { down: (restDown = url.searchParams.get("down") || null) } };
   if (url.pathname === "/test/uploads") reply = { body: (failingUploads = { email: url.searchParams.get("email")!, left: 1 }) };
+  if (url.pathname === "/test/signals") {
+    signalsLost = url.searchParams.get("lost") === "1";
+    if (url.searchParams.get("drop")) for (const socket of listeners.keys()) socket.close();
+    reply = { body: { listening: [...listeners.values()].reduce((sum, topics) => sum + topics.size, 0) } };
+  }
   if (url.pathname === "/test/admin") {
     await db.query("insert into private.admins (user_id) values ($1)", [accounts.get(url.searchParams.get("email")!)!.id]);
     reply = { body: {} };
@@ -217,8 +265,13 @@ createServer(async (request: IncomingMessage, response: ServerResponse) => {
   }
   if (url.pathname.startsWith("/storage/v1/")) reply = await storage(url.pathname.slice(12), request, data, body);
   if (url.pathname.startsWith("/auth/v1/")) reply = await auth(url.pathname.slice(9), request, url, body);
-  if (url.pathname.startsWith("/rest/v1/")) reply = await rest(url.pathname.slice(9), request, url, body);
+  if (url.pathname.startsWith("/rest/v1/")) {
+    reply = await rest(url.pathname.slice(9), request, url, body);
+    if (request.method !== "GET") await passOnSignals();
+  }
   if (reply.raw) return response.writeHead(200, { "content-type": reply.raw.type }).end(reply.raw.data);
   response.writeHead(reply.status ?? 200, { "content-type": "application/json", ...reply.headers });
   response.end(reply.body === undefined || request.method === "HEAD" ? undefined : JSON.stringify(reply.body));
-}).listen(Number(process.argv[2]), "127.0.0.1");
+});
+server.on("upgrade", (request, socket, head) => sockets.handleUpgrade(request, socket, head, listen));
+server.listen(Number(process.argv[2]), "127.0.0.1");

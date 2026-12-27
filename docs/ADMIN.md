@@ -12,7 +12,8 @@
 3. 다시 접속하면 화면 위쪽에 ‘주문 관리’가 보인다. 주소는 `/admin`.
 4. 이어서 `supabase/migrations/20261227210000_shared_books.sql`을 실행한다. 책 공유와 선물 링크에 필요하다. 없으면 터미널에 `PGRST202 ... shared_shelf` 오류가 보인다.
 5. 이어서 `supabase/migrations/20261227230000_album_books.sql`을 실행한다. 앨범 친구가 책을 바로 보는 데 필요하다.
-6. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
+6. 이어서 `supabase/migrations/20261227233000_live_books.sql`을 실행한다. 멤버가 책을 만들고, 열린 책이 새로고침 없이 바뀌는 데 필요하다.
+7. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
 
 ## 2. 주문이 흐르는 순서
 | 상태 | 누가 | 하는 일 |

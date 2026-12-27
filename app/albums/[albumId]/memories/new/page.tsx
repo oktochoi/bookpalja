@@ -14,14 +14,14 @@ type Params = Promise<{ albumId: string }>;
 async function Form({ params }: { params: Params }) {
   const { albumId } = await params;
   if (!z.uuid().safeParse(albumId).success) return <AlbumHidden />;
-  const { supabase, userId } = await requireUser(`/albums/${albumId}/memories/new`);
-  const { data } = await supabase.from("albums").select("title,owner_id").eq("id", albumId).maybeSingle();
+  const { supabase } = await requireUser(`/albums/${albumId}/memories/new`);
+  const { data } = await supabase.from("albums").select("title").eq("id", albumId).maybeSingle();
   if (!data) return <AlbumHidden />;
   return (
     <>
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {data.title}</Link>
       <h1 className="mb-8 mt-2 break-keep text-[28px] font-bold leading-tight lg:text-4xl">어떤 순간을 기억하고 싶나요?</h1>
-      <NewMemoryForm albumId={albumId} today={todayInKorea()} askConsent={data.owner_id !== userId} />
+      <NewMemoryForm albumId={albumId} today={todayInKorea()} />
     </>
   );
 }
