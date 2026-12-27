@@ -1,0 +1,229 @@
+// Written by hand to match supabase/migrations. Replace with
+// `supabase gen types typescript` once the migrations run on a real project.
+import type { BookDocument } from "@/lib/print/book";
+import type { Step } from "@/lib/print/book-ops";
+import type { PageElement } from "@/lib/print/page-schema";
+
+type Timestamps = { created_at: string; updated_at: string };
+type Purpose = "daily" | "travel" | "couple" | "friends" | "school" | "club" | "gift" | "faith" | "game" | "anniversary" | "diary" | "other";
+type CoverColor = "cobalt" | "navy" | "sky" | "lavender" | "blush" | "coral" | "wine" | "butter" | "ivory" | "sage" | "forest" | "charcoal";
+type CoverStyle = "classic" | "photo" | "polaroid" | "full" | "collage" | "custom";
+/** Only of the "custom" design. */
+export type CoverLayout = { title: "top" | "middle" | "bottom"; align: "left" | "center"; photo: "none" | "window" | "circle" | "full" };
+
+export type InviteInfo = {
+  album_id: string;
+  title: string;
+  cover_color: CoverColor;
+  owner_name: string;
+  my_status: "pending" | "approved" | "blocked" | null;
+};
+
+type MemoryFeedRow = {
+  id: string;
+  album_id: string;
+  author_id: string;
+  author_name: string | null;
+  caption: string;
+  occurred_on: string | null;
+  visibility: "private" | "members";
+  revision: number;
+  created_at: string;
+  photos: { id: string; width: number; height: number }[];
+  digital_consent: boolean;
+  print_consent: boolean;
+  /** May the person asking put this in a book, or print it? */
+  book_ok: boolean;
+  print_ok: boolean;
+};
+
+export type SharedBook = { title: string; creator_name: string; updated_at: string; document: BookDocument; /** The book itself, for its maker only. */ my_book: string | null };
+/** `in_album`: a book of an album you are in, by its own id; otherwise one you were given, by the id of its copy. */
+export type SharedCover = { id: string; title: string; creator_name: string; in_album: boolean; cover: PageElement[] };
+export type AlbumBook = { album_id: string; title: string; creator_name: string; mine: boolean; document: unknown; /** Changes with anything this reader sees. */ version: string };
+/** A book for an editor, in full or what changed since a revision. Parts are checked when they are read. */
+export type BookState = {
+  revision: number;
+  title: string;
+  album_id: string;
+  mine: boolean;
+  order: string[];
+  spreads: { id: string; elements: unknown[] }[];
+  assets: Record<string, { width: number; height: number }>;
+  /** Parts that may no longer be in the book; only when all of it was asked for. */
+  lost: number | null;
+};
+/** Where people in the same book see each other; `room` changes when someone leaves the album. */
+export type BookRoom = { room: string; me: string; people: { id: string; name: string }[] };
+export type BookSharing = {
+  shared_id: string | null;
+  friends: number;
+  has_gift: boolean;
+  gift_until: string | null;
+  readers: number;
+  /** Changed since it was last sent. */
+  outdated: boolean;
+};
+export type GiftInfo = { title: string; from_name: string; message: string; opened: string | null };
+
+export type OrderStatus = "requested" | "confirmed" | "printing" | "shipped" | "delivered" | "canceled";
+type PrintOrderRow = {
+  id: string;
+  orderer_id: string | null;
+  orderer_name: string;
+  book_id: string | null;
+  book_title: string;
+  page_count: number;
+  file_path: string;
+  quantity: number;
+  recipient: string;
+  phone: string;
+  postcode: string;
+  address: string;
+  address_detail: string;
+  request_note: string;
+  status: OrderStatus;
+  price_won: number | null;
+  tracking: string;
+  message: string;
+} & Timestamps;
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: { id: string; display_name: string } & Timestamps;
+        Insert: never;
+        Update: { display_name?: string };
+        Relationships: [];
+      };
+      albums: {
+        Row: {
+          id: string;
+          owner_id: string;
+          title: string;
+          purpose: Purpose | null;
+          cover_color: CoverColor;
+          status: "open" | "closed" | "archived";
+          closes_on: string | null;
+          /** In the owner's words, for the category "other". */
+          custom_category: string | null;
+          cover_style: CoverStyle;
+          cover_layout: CoverLayout | null;
+          cover_photos: string[];
+        } & Timestamps;
+        Insert: { id?: string; title: string; purpose?: Purpose | null; custom_category?: string | null; cover_color?: CoverColor; closes_on?: string | null };
+        Update: { title?: string; purpose?: Purpose | null; custom_category?: string | null; cover_color?: CoverColor; closes_on?: string | null };
+        Relationships: [];
+      };
+      album_members: {
+        Row: {
+          album_id: string;
+          user_id: string;
+          role: "owner" | "member";
+          status: "pending" | "approved" | "rejected" | "revoked";
+          approved_at: string | null;
+          changed_at: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      assets: {
+        Row: {
+          id: string;
+          album_id: string;
+          uploader_id: string;
+          width: number;
+          height: number;
+          byte_size: number;
+          status: "pending" | "ready";
+          created_at: string;
+        };
+        Insert: { id: string; album_id: string; width: number; height: number; byte_size: number };
+        Update: { status: "ready" };
+        Relationships: [];
+      };
+      books: {
+        Row: { id: string; album_id: string; creator_id: string; title: string; document: BookDocument; revision: number } & Timestamps;
+        Insert: { id: string; album_id: string; title: string; document: BookDocument };
+        Update: { title?: string }; // pages change through change_book only
+        Relationships: [];
+      };
+      print_orders: {
+        Row: PrintOrderRow;
+        Insert: never;
+        Update: Partial<Pick<PrintOrderRow, "status" | "price_won" | "tracking" | "message">>;
+        Relationships: [];
+      };
+      /** Every time an admin got the PDF of an order; written by open_print_file. */
+      print_file_opens: {
+        Row: { id: number; order_id: string; opened_by: string | null; opener_name: string; opened_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      album_invites: {
+        Row: { album_id: string; expires_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      memories: {
+        Row: Omit<MemoryFeedRow, "author_name" | "photos" | "book_ok" | "print_ok"> & { updated_at: string };
+        Insert: never;
+        Update: Partial<Pick<MemoryFeedRow, "caption" | "occurred_on" | "visibility" | "digital_consent" | "print_consent">>;
+        Relationships: [];
+      };
+    };
+    Views: {
+      memory_feed: { Row: MemoryFeedRow; Relationships: [] };
+      book_shelf: {
+        Row: { id: string; album_id: string; title: string; created_at: string; updated_at: string; page_count: number; cover: PageElement[] };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      create_memory: {
+        Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[]; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean };
+        Returns: undefined;
+      };
+      create_invite: { Args: { target_album: string }; Returns: string };
+      invite_info: { Args: { token: string }; Returns: InviteInfo | null };
+      join_album: { Args: { token: string }; Returns: undefined };
+      decide_member: { Args: { target_album: string; target_user: string; decision: "approved" | "rejected" | "revoked" }; Returns: boolean };
+      leave_album: { Args: { target_album: string }; Returns: boolean };
+      am_i_admin: { Args: Record<never, never>; Returns: boolean };
+      place_order: {
+        Args: { order_id: string; target_book: string; print_file: string } & Pick<PrintOrderRow, "quantity" | "recipient" | "phone" | "postcode" | "address" | "address_detail" | "request_note">;
+        Returns: undefined;
+      };
+      open_print_file: { Args: { target_order: string }; Returns: string };
+      cancel_order: { Args: { target_order: string }; Returns: boolean };
+      publish_book: { Args: { target_book: string }; Returns: string };
+      album_book_version: { Args: { target_book: string }; Returns: string | null };
+      book_state: { Args: { target_book: string; since: number | null }; Returns: BookState | null };
+      change_book: { Args: { target_book: string; this_change: string; steps: Step[]; since: number | null; this_session: string }; Returns: BookState & { refused: number; /** Left out because someone else is typing there. */ shut: number } };
+      /** Kinds of parts a book can hold in this database. */
+      album_cover_styles: { Args: Record<string, never>; Returns: CoverStyle[] };
+      set_album_cover: { Args: { target_album: string; style: CoverStyle; layout: CoverLayout | null; photos: string[] }; Returns: undefined };
+      book_part_types: { Args: Record<string, never>; Returns: string[] };
+      book_room: { Args: { target_book: string }; Returns: BookRoom | null };
+      hold_text: { Args: { target_book: string; part: string; this_session: string }; Returns: { held: boolean; by: string; revision: number } };
+      release_text: { Args: { target_book: string; part: string; this_session: string }; Returns: undefined };
+      read_album_book: { Args: { target_book: string }; Returns: AlbumBook | null };
+      book_sharing: { Args: { target_book: string }; Returns: BookSharing | null };
+      read_shared_book: { Args: { target: string }; Returns: SharedBook | null };
+      shared_shelf: { Args: { only_album?: string }; Returns: SharedCover[] };
+      create_gift: { Args: { target_book: string; message: string }; Returns: string };
+      take_back_gift: { Args: { target_book: string }; Returns: undefined };
+      gift_info: { Args: { token: string }; Returns: GiftInfo | null };
+      open_gift: { Args: { token: string }; Returns: string };
+      can_see_photo: { Args: { target_asset: string }; Returns: boolean };
+      my_requests: { Args: Record<never, never>; Returns: { album_id: string; title: string }[] };
+    };
+    Enums: Record<never, never>;
+    CompositeTypes: Record<never, never>;
+  };
+};

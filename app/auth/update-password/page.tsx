@@ -1,11 +1,13 @@
-import { UpdatePasswordForm } from "@/components/update-password-form";
+import type { Metadata } from "next";
+import { AuthForm } from "@/features/auth/auth-form";
+import { AuthPage } from "@/features/auth/auth-page";
 
-export default function Page() {
+export const metadata: Metadata = { title: "새 비밀번호" };
+
+export default function UpdatePasswordPage() {
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <UpdatePasswordForm />
-      </div>
-    </div>
+    <AuthPage title="새 비밀번호를 정해 주세요." lead="바꾼 뒤에는 바로 책장으로 이동해요.">
+      <AuthForm kind="update" />
+    </AuthPage>
   );
 }

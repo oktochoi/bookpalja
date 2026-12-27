@@ -1,0 +1,348 @@
+# PROGRESS — 실제 진행 기록
+2026-12-28
+
+## 현재 상태
+- 완료: v2.0 제품 방향, 디자인 기준, 기술·DB·UX·보안·인쇄 계획, 개발 로드맵 문서화.
+- 완료: 단계 0 중 저장소 조사·개발 도구 정리, 단계 1의 1-1~1-6(스키마, 줄바꿈, PDF, 사진 업로드, 편집 화면, 저장/복원/PDF 내려받기).
+- 미완료: 1-7 실기기·실물 인쇄·카카오톡 외부 브라우저, 고해상도 실제 사진, Supabase dev 연결. 서비스 화면은 가입·앨범·사진 기록·앨범으로 책 만들기(빈 책에 사진·글·날짜를 골라 넣기, 편집, 자동 저장, PDF)·친구 초대와 함께 보기까지. 사진 기록까지는 사용자가 실제 Supabase에서 동작을 확인했고(2026-12-27), 세 번째 migration(20261227150000)은 적용 전. `/lab/book-editor`는 개발 전용, 로컬 파일 저장이며 인증 없음.
+- 진행 중: 단계 2. S01/S05/S06/S10 회색조 와이어프레임(`/lab/wireframes`, 개발 전용, 예시 데이터) 작성, 사용자 1차 확인. 사용자 요청으로 실제 편집되는 펼친 책자 에디터(`/lab/book-editor`)를 코발트·아이보리로 먼저 제작.
+- 다음: DEPLOY.md 순서대로 사용자가 Vercel에 배포하고, 열세 번째 migration(20261229000000, 하루 제한)을 적용하고, 휴대폰에서 7번 목록을 확인. 열두 번째 migration(20261228090000, 앨범 표지)은 실제 Supabase에 적용됨(2026-12-28, 새 칸과 함수가 있는 것을 읽기 요청으로 확인). 표지 저장은 사용자가 화면에서 확인할 차례. 실제 Supabase에서 두 사람이 동시에 고치고 서로의 커서가 보이는지 확인. 이후 PHOTOBOOK_EDITOR_REDESIGN.md 5단계(펜과 실기기), COEDIT_DESIGN.md Phase 5(끊김 복구). 이후 순서는 MVP_ROADMAP.md "지금부터의 순서". 1-7 실기기 확인과 인쇄 업체 문의는 병행.
+- 차단/결정: 인쇄 업체 2곳 규격(출혈, CMYK, PDF/X), 휴대폰 원본 사진, 실기기 목록, 이모지와 HEIC 지원 방법.
+
+## 기록 템플릿
+### YYYY-MM-DD | 단계/작업
+- 목표:
+- 실제 변경 파일:
+- 확인된 결과:
+- 실행한 명령과 결과:
+- 실기기/실물 검사(해당 시):
+- 미해결 및 다음 작업:
+- 관련 결정 문서:
+
+## 기록
+### 2026-12-27 | 단계 0 일부, 단계 1의 1-1~1-3
+- 목표: 개발 환경 정리, 사진·텍스트·손글씨 고정 JSON을 A5 디지털/인쇄 후보 PDF로 출력.
+- 실제 변경 파일: package.json, lockfile, .nvmrc, ESLint/Next/Tailwind/Vitest 설정, CI, theme-switcher, lib/print/, tests/print/, scripts/generate-font-metrics.mjs, assets/fonts/.
+- 버전: Node 26.15.1, Next 16.5.3, React 19.3.1, TypeScript 5.9.3, PDFKit 0.21.0, sharp 0.35.6, Pretendard 1.3.9.
+- 실행한 명령과 결과: `npm run lint`, `npm run typecheck`, `npm run build` 통과. `npm test` 43개 통과. CI는 작성만 했고 GitHub에서 실행한 적 없음.
+- 확인된 결과: MediaBox 148×210 / 154×216mm와 TrimBox, 글꼴 서브셋 포함, 한글 추출, 줄 시작 위치 오차 0.05mm 미만, 손글씨 벡터 path. 일회성 검사로 현대 한글 11,172자를 Regular/Bold로 출력해 macOS Quartz에서 빈 글자·중복 모양 0건.
+- 실기기/실물 검사: 없음. 사진은 합성 이미지이며 실제 휴대폰 사진(HEIC, EXIF 회전)은 미검증.
+- 미해결: 화면과 PDF 비교(화면이 아직 없음), 이모지 미지원(경고만), RGB 출력만 지원.
+- 관련 결정 문서: DECISIONS.md ADR-007.
+
+### 2026-12-27 | 단계 1의 1-4~1-6
+- 목표: 사진 업로드 → A5 화면 편집 → 저장/복원 → PDF, 화면과 PDF 일치 확인.
+- 실제 변경 파일: app/lab/, app/api/lab/, features/editor/, lib/lab/, lib/storage/, lib/print/(crop·크기 조절·경고), e2e/, tests/, Tailwind/Next/Playwright 설정, lib/supabase/proxy.ts(개발 중 lab 경로만 로그인 예외).
+- 확인된 결과(Chrome): 화면과 PDF의 위치 차이 사진·글 0mm, 손글씨 0.1mm(0.1mm 단위 측정). 390/768/1440px에서 같은 조작의 좌표 차이 0.3mm 이하, 저장 파일은 화면 크기를 바꿔도 동일. EXIF 회전 적용, EXIF/GPS 제거, 저장 충돌 차단, 프로덕션에서 lab 화면·API 404.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 58개, `npm run test:e2e` 6개 통과. e2e는 같은 폴더에서 `next dev`가 실행 중이면 시작되지 않는다.
+- 실기기/실물 검사: 없음. 펜 필압은 모의 이벤트로만 확인. 사용자 제공 사진 3장(380~471px 캡처본)으로 저해상도 경고와 출력을 확인했고, 사진은 Git에서 제외.
+- 미해결: HEIC는 안내 후 거절, 이모지 미지원, undo/redo와 자동 저장 없음(단계 5), 업로드 후 안 쓰는 임시 사진은 자동 삭제되지 않음.
+- 관련 결정 문서: DECISIONS.md ADR-007.
+
+### 2026-12-27 | 단계 2 와이어프레임 1차
+- 목표: 핵심 네 화면의 배치·순서와 빈/실패/권한 상태 확정용 회색조 화면.
+- 실제 변경 파일: app/lab/wireframes/, features/wireframes/, lib/print/booklet.ts, e2e/wireframes.spec.ts, 관련 문서.
+- 확인된 결과(Chrome): 네 화면의 16개 상태가 390/768/1440px에서 가로 넘침과 콘솔 오류 없음. 책 포함 동의는 함께 보기일 때만, 인쇄 동의는 디지털 동의 후에만 선택 가능.
+- 한계: 모두 예시 데이터이며 저장·업로드·로그인은 동작하지 않음. 에디터의 속성 조절과 실행 취소는 모양만 있음. 1-5의 편집 기능은 아직 합치지 않음. 1-5 편집 화면의 안내선은 아직 사방 8mm.
+- 관련 결정 문서: DECISIONS.md ADR-008.
+
+### 2026-12-27 | 펼친 책자 에디터
+- 목표: A4를 가로로 눕혀 접은 책자처럼 보고 넘기며 사진 위치 조절, 글, 손글씨를 하는 편집 화면. 1쪽짜리 PoC 편집기를 대체.
+- 실제 변경 파일: lib/print/book.ts, render-pdf.ts, warnings.ts, lib/lab/store.ts, app/lab/book-editor/, app/api/lab/book/, app/api/lab/pdf/, features/editor/, app/globals.css, features/wireframes/album.tsx(날짜별 묶음 대신 이어지는 격자), e2e/book-editor.spec.ts, tests/. 삭제: app/lab/page-editor, app/api/lab/page, features/editor/page-editor.tsx, e2e/page-editor.spec.ts.
+- 동작: 표지~뒤표지 넘기기, 4쪽 추가, 두 쪽에 걸친 배치, 한쪽/두 쪽 가득 채우기, 펜·지우개(획 단위), 실행 취소·다시 실행, 저장·복원, 전체 쪽 PDF. PC·태블릿은 두 쪽, 모바일은 한 쪽씩.
+- 확인된 결과(Chrome): 접는 선을 넘는 사진·손글씨가 PDF 2쪽과 3쪽에 이어짐. 화면과 PDF 위치 차이는 사진 0mm, 글 0.2mm, 손글씨 0.14mm 이하(기준 0.3mm). 390/768/1440px에서 같은 조작의 좌표 차이 0.3mm 이하.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 77개, `npm run test:e2e` 15개 통과. 프로덕션 빌드에서 로그인하지 않은 lab 요청은 로그인 화면으로 이동(307), 인증을 뺀 빌드로 확인한 lab 화면·API 자체는 404. 로그인한 상태의 프로덕션 접근은 실행해 보지 않음.
+- 실기기/실물 검사: 없음. 펜 필압과 손바닥 무시는 모의 이벤트로만 확인.
+- 미해결: 자동 저장·쪽 삭제·쪽 순서 변경·템플릿 없음, HEIC와 이모지 미지원, 로컬 파일 저장(인증 없음).
+- 관련 결정 문서: DECISIONS.md ADR-009.
+
+### 2026-12-27 | 책자 에디터: 가로 A4 한 장을 한 페이지로
+- 목표: 사용자 의견 반영. 모든 면을 가로 A4 한 장으로 보여주고, 한 장을 한 페이지처럼 쓸 수 있게 한다.
+- 실제 변경 파일: lib/print/book.ts(schemaVersion 2, 겉장 합치기, 이전 저장본 변환), lib/lab/store.ts, features/editor/, tests/print/book.test.ts, e2e/book-editor.spec.ts, DECISIONS.md ADR-009.
+- 동작: 면마다 한 장/두 쪽 선택, 표지를 감싸는 사진·손글씨, 휴대폰에서 펼친 책 전체 보기와 한쪽 확대, 새 사진·글이 같은 자리에 겹치지 않게 조금 옮겨 넣기.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 79개, `npm run test:e2e` 17개 통과. 이전 구조로 저장된 로컬 책이 그대로 열림을 확인.
+- 실기기/실물 검사: 없음. 한 장을 가로지르는 글이 접는 선에서 잘 읽히는지는 인쇄 샘플로 확인 필요.
+- 관련 결정 문서: DECISIONS.md ADR-009.
+
+### 2026-12-27 | 책자 에디터: 접는 선과 완성 미리보기
+- 목표: 사용자 의견 반영. 의미 없는 한 장/두 쪽 선택을 없애고, 접는 선과 책으로 나왔을 때의 모습을 보여준다.
+- 실제 변경 파일: features/editor/book-preview.tsx(신규), features/editor/, lib/print/book.ts(종이 배치, 접는 선에 걸린 글 검사), lib/print/warnings.ts, tests/print/book.test.ts, e2e/book-editor.spec.ts, DECISIONS.md ADR-009.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 82개, `npm run test:e2e` 18개 통과.
+- 실기기/실물 검사: 없음. 다른 종이가 맞닿는 면에서 실제로 얼마나 어긋나는지는 인쇄 샘플로 확인 필요.
+- 관련 결정 문서: DECISIONS.md ADR-009.
+
+### 2026-12-27 | 단계 3의 첫 조각: 랜딩, 계정, 앨범, 내 책장
+- 목표: 예시가 아닌 실제 서비스 화면으로 가입 → 앨범 만들기 → 내 책장까지 연결.
+- 실제 변경 파일: app/(page, layout, login, signup, auth, library, albums), features/{auth,albums,landing}/, components/{book-cover,app-shell}.tsx, components/ui/text-field.tsx, lib/{albums.ts,auth,supabase}, supabase/migrations/20261227090000_profiles_albums.sql, tests/{db,auth}, e2e/{accounts.spec.ts,fake-supabase.ts}, 설정 파일.
+- 확인된 결과: 로컬 Postgres에서 방장·승인·대기·철회·외부인·비로그인별 조회/수정 권한 확인. 브라우저(Chrome)에서 가입 메일 링크, 로그인, 비밀번호 재설정, 앨범 생성, 타인 접근 차단, DB 장애 시 입력 유지, 360/390/768/1440px 가로 넘침 없음 확인. 로그인 뒤 외부 주소로 보내는 링크 차단.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 102개, `npm run test:e2e` 24개 통과.
+- 검증하지 못한 것: 실제 Supabase(migration 미적용, 실제 메일 발송·PostgREST·Auth 동작 미확인), 실기기.
+- 미해결: 초대·사진 추가 없음(앨범 화면에 준비 중으로 표시), 앨범 이름 수정·삭제 화면 없음, 랜딩은 예시 그림(실제 인쇄 샘플 사진으로 교체 필요), 공유 미리보기 이미지는 아직 스타터 그림.
+- 관련 결정 문서: DECISIONS.md ADR-010.
+
+### 2026-12-27 | 단계 4 일부: 혼자 쓰는 사진 기록
+- 목표: 사용자 요청("사진 추가부터, 혼자서 잘되면 그 이후에 멀티로"). 사진 여러 장·짧은 글·날짜를 남기고, 앨범에서 보고, 크게 보고, 고치고, 지운다.
+- 실제 변경 파일: supabase/migrations/20261227120000_memories_photos.sql, app/albums/[albumId]/, app/api/albums/, app/api/photos/, features/memories/, features/albums/(앨범 id 생성 시점), components/album-hidden.tsx, lib/memories.ts, lib/new-id.ts, lib/storage/process-photo.ts, lib/supabase/, tests/, e2e/.
+- 동작: 한 번에 10장까지 선택·순서 변경·빼기, 실패한 사진만 다시 올리기, 최신순/오래된순, 30개씩 더 보기, 글·날짜 수정(다른 창에서 먼저 고쳤으면 덮어쓰지 않음), 삭제 시 사진 파일도 삭제. 새 기록은 나만 보기.
+- 함께 고친 문제: 새로고침 없이 앨범을 두 번 만들면 두 번째가 첫 앨범 id를 재사용하던 오류.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage는 모의 서버): 다른 사람·로그아웃 상태에서 기록과 사진 주소 접근 불가, 390/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 113개, `npm run test:e2e` 32개 통과.
+- 실기기/실물 검사: 없음. 실제 Supabase(Storage 정책, 업로드 속도, 배포 환경의 요청 크기 제한)와 휴대폰 원본 사진은 미검증.
+- 미해결: 저장한 기록의 사진 추가·교체, 앨범 이름 변경·삭제, 마감일 이후 작성 차단, 올린 뒤 저장하지 않은 사진 정리, HEIC(브라우저가 열 수 있을 때만 가능), 수정 이력 보관, 공개·책 포함 동의(초대와 함께).
+- 관련 결정 문서: DECISIONS.md ADR-011.
+
+### 2026-12-27 | 앨범으로 책 만들기, 친구 초대와 함께 보기
+- 목표: 사용자 요청. 앨범에서 책이 보이지 않던 문제를 해결하고, 친구 추가·삭제 화면을 만든다.
+- 실제 변경 파일: supabase/migrations/20261227150000_books_friends.sql, app/albums/[albumId]/(books/new, friends), app/books/, app/api/books/, app/invite/, features/books/, features/friends/, features/editor/(저장 주소·앨범 사진·자동 저장), features/memories/(공개 범위·책 동의), lib/books.ts, lib/friends.ts, lib/print/draft-book.ts, app/library/page.tsx, tests/, e2e/.
+- 동작(책): 앨범에서 담을 기록을 고르면 표지와 본문 초안을 날짜순으로 배치. 편집은 기존 책자 에디터를 쓰며 앨범 사진을 골라 넣고 1.2초 뒤 자동 저장. 디지털/인쇄 후보 PDF, 책 지우기. 앨범과 내 책장에 표지가 보임. 책은 방장만 만들고 본인만 본다.
+- 동작(친구): 7일짜리 초대 링크 만들기·복사·공유·끄기, 참여 요청 승인·거절, 내보내기, 나가기. 기록마다 나만 보기/함께 보기, 친구에게는 책 담기(디지털·인쇄) 동의를 따로 묻는다. 동의가 없거나 거두어진 사진·글은 책을 열 때 빠지고 PDF에서도 거절한다.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage는 모의 서버): 두 계정으로 초대→가입→요청→승인→함께 보기→책 담기→동의 철회→내보내기 흐름 통과. 다른 계정의 책 열기·저장·PDF 거절. 360/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 125개, `npm run test:e2e` 36개 통과.
+- 실기기/실물 검사: 없음. 세 번째 migration과 이 기능은 실제 Supabase에서 아직 확인하지 않음. 카카오톡 인앱 브라우저에서 초대 링크 열기도 미확인.
+- 미해결: 책 확정본과 친구에게 완성본 보여주기, 책 제목 바꾸기, 쪽 삭제·순서 변경, 가입 없는 게스트 참여, 새 요청 알림(앨범을 열어야 보임), 동의 변경 이력, 초대·업로드 요청 횟수 제한, 저장한 기록의 사진 교체, 앨범 이름 변경·삭제.
+- 관련 결정 문서: DECISIONS.md ADR-012.
+
+### 2026-12-27 | 책 편집: 종이 위에서 글 고치기, 자동 배치 제거
+- 목표: 사용자 의견 반영. 넣은 글을 바로 고칠 수 있게 하고, 사진·글·날짜를 모두 따로 고치고 지울 수 있게 하며, 사진이 자동으로 들어가지 않게 한다.
+- 실제 변경 파일: features/editor/(on-paper.tsx 신규, album-photos.tsx → album-picker.tsx, book-editor, book-canvas, element-ops, element-panel), lib/print/(draft-book.ts → new-book.ts, book.ts), lib/books.ts, features/books/, app/albums/[albumId]/, app/books/[bookId]/edit/, tests/print/, e2e/, DECISIONS.md, MVP_ROADMAP.md, PRODUCT.md.
+- 동작: 새 책은 표지 제목만 있는 빈 8쪽. '사진'에서 앨범 사진·글·날짜를 하나씩 골라 넣는다. 글은 선택한 뒤 한 번 더 누르면 PC에서는 종이 위에서, 휴대폰·태블릿에서는 위쪽 입력칸에서 고친다. 선택한 것 옆에 글자 크기·굵게·사진 바꾸기·지우기 도구가 뜬다. Delete 키로 지우기, 빈 4쪽 빼기. 새 글은 이미 있는 사진·글 아래에 놓인다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 125개, e2e 38개 통과(세 묶음으로 나눠 실행). 새 migration 없음.
+- 실기기/실물 검사: 없음. 휴대폰 화면은 Chrome의 모의 환경에서만 확인했고, 실제 키보드가 올라왔을 때의 모습은 미확인.
+- 미해결: 이전에 만든 책은 자동 배치된 내용이 그대로 남는다(하나씩 고치거나 지울 수 있음). 쪽 삭제는 빈 4쪽만, 쪽 순서 변경과 책 제목 바꾸기 없음.
+- 관련 결정 문서: DECISIONS.md ADR-012.
+
+### 2026-12-27 | 책 정리, 인쇄 주문과 관리자, 가입 없는 참여
+- 목표: 사용자 요청. 책 삭제를 책장에서도 하고, 주문을 받고 관리자가 보는 화면을 만들며, 친구는 가입 없이 참여하게 한다. 원할 때만 쓰는 쪽 배치도 넣는다.
+- 실제 변경 파일: supabase/migrations/20261227180000_print_orders.sql, app/books/[bookId]/order/, app/orders/, app/admin/, app/api/orders/, app/account/, app/invite/, app/library/, features/orders/, features/books/(book-tools.tsx), features/editor/(layout-picker, photo-grid, book-editor), features/friends/guest-join.tsx, features/auth/, lib/orders.ts, lib/print/(album-pdf, page-layouts, book), tests/, e2e/, docs/ADMIN.md.
+- 동작(책): 책장과 앨범의 ⋯에서 제목 바꾸기·주문·지우기. 면 순서 바꾸기와 면 빼기. '배치'에서 사진 한 장·네 컷·편지를 골라 놓기.
+- 동작(주문): 신청하면 그 순간의 인쇄용 PDF를 보관. '내 주문'에서 상태·금액·안내 확인, 확인 전 취소. 관리자는 상태별 목록, 배송 정보, PDF, 상태·금액·송장·안내 저장. 결제는 없음.
+- 동작(참여): 초대 링크에서 이름만 적고 요청. 나중에 이메일로 계정을 만들면 기록이 그대로 이어짐.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage는 모의 서버): 다른 사람은 주문과 파일에 접근 불가, 관리자도 앨범·책은 못 봄, 책을 지운 뒤에도 주문 PDF 유지, 취소된 주문을 관리자가 모르고 덮어쓰지 못함.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 136개, e2e 43개 통과(묶음으로 나눠 실행. 빌드와 동시에 돌린 첫 실행에서는 2개가 시간 초과로 실패했고, 그 묶음만 부하를 줄여 다시 돌려 통과).
+- 실기기/실물 검사: 없음. 네 번째 migration, 익명 로그인, 이메일 연결은 실제 Supabase에서 확인하지 않음.
+- 미해결: 새 주문 알림, 배송 정보 보관 기간·삭제, 개인정보 처리방침, 인쇄소 규격에 맞춘 PDF, 신청하다 만 PDF 파일 정리, 책 확정본과 친구에게 보여주기.
+- 관련 결정 문서: DECISIONS.md ADR-013, ADMIN.md.
+
+### 2026-12-27 | 책 완성, 친구에게 보여주기, 선물 링크
+- 목표: 사용자 승인. 만든 책을 완성본으로 고정하고, 앨범 친구의 책장과 선물 링크로 보여준다. 이후 계획도 정리한다.
+- 실제 변경 파일: supabase/migrations/20261227210000_finished_books.sql, app/books/[bookId]/finish/, app/finished/, app/gift/, app/api/finished/, app/api/photos/, app/library/, app/albums/[albumId]/, app/invite/, features/finished/, features/editor/(book-reader, use-media, book-preview, book-editor), features/friends/, features/memories/(안내 문구), components/share-link.tsx, lib/, tests/, e2e/finished.spec.ts, docs/.
+- 동작: 편집 화면·미리보기·⋯ 메뉴에서 '책 완성하기' → 마지막 확인 → 책장에 '완성한 책'으로 보관. 펼쳐 보기와 한 쪽씩 보기(휴대폰 기본, 밀어서 넘김). 앨범 친구들에게 보여주기/나만 보기, 한마디를 적은 선물 링크, 연 사람 수, 선물 거두기, PDF 받기. 선물은 가입 없이 열 수 있고 앨범은 보이지 않는다.
+- 함께 고친 문제: 동의가 거두어진 부분이 책을 열 때 화면에서만 빠지고 저장되지 않아, 안내대로 책을 다시 열어도 인쇄 주문이 계속 막힐 수 있던 오류.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage는 모의 서버): 외부인·승인 대기자·내보낸 친구는 완성본과 사진에 접근 불가, 선물 받은 사람은 그 책의 화면용 사진만 열람, 거둔 뒤에는 책과 사진 모두 차단, 동의 철회 즉시 반영. 360/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 143개 통과(테스트 DB를 복제해 쓰도록 바꿈). e2e 46개는 묶음으로 나눠 모두 통과. 단, 컴퓨터 부하가 큰 상태에서 동시에 돌릴 때 친구 1개와 주문 1개가 시간 초과로 실패했고, 다시 돌려 통과.
+- 실기기/실물 검사: 없음. 네 번째·다섯 번째 migration과 익명 로그인은 실제 Supabase에서 확인하지 않음. 카카오톡 안에서 선물 링크 열기도 미확인.
+- 미해결: 완성본으로 바로 주문하기, 받은 사람의 PDF 받기, 받은 책을 책장에서 빼기.
+- 관련 결정 문서: DECISIONS.md ADR-014, MVP_ROADMAP.md "지금부터의 순서".
+
+### 2026-12-27 | 완성하기를 없애고 공유로 합치기, 사진이 먼저 보이는 책장과 앨범
+- 목표: 사용자 의견 반영("친구 초대하기도 없네", "완성하기가 굳이 필요한가", "구색을 갖추지 못한 티가 난다"). 바로 앞 기록의 '책 완성하기'를 대체한다.
+- 실제 변경 파일: supabase/migrations/20261227210000_shared_books.sql(적용 전인 finished_books를 대체), app/books/[bookId]/share/, app/read/, app/library/, app/albums/[albumId]/, features/sharing/, features/albums/album-card.tsx, features/books/, features/editor/book-editor.tsx, components/(avatars, app-shell), lib/, tests/, e2e/, docs/.
+- 동작(공유): 편집 화면 오른쪽 위 '공유' 하나에서 선물 링크, 앨범 친구에게 보여주기, 종이책 주문. 고친 뒤에는 '바뀐 내용 보내기'. 저장은 자동이므로 저장 단추는 실패했을 때만 보인다.
+- 동작(화면): 책장은 앨범을 최근 사진 묶음으로 보여준다. 앨범은 첫 화면부터 사진이 보이고 '사진 추가·친구 초대·책 만들기'가 나란히 있으며 책은 탭으로 나눴다. 혼자인 앨범에는 친구에게 링크 보내기 안내. 새 책의 표지 사진을 고를 수 있다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 143개, e2e 47개 통과(두 묶음씩 실행). 손님 참여 테스트가 특정 순서에서 실패해 원인을 찾아 고침: 테스트용 모의 서버가 장애 흉내를 끈 뒤에도 이메일 없는 손님을 막던 문제로, 앱 코드의 문제는 아님.
+- 실기기/실물 검사: 없음. 사용자의 사진 3장으로 390/1440px 화면을 눈으로 확인(Chrome).
+- 미해결: 다섯 번째 migration과 익명 로그인은 실제 Supabase에서 미확인. 앨범 이름 바꾸기·삭제 화면 없음.
+- 관련 결정 문서: DECISIONS.md ADR-014, ADR-015.
+
+### 2026-12-27 | 앨범에 들어오면 서로의 사진과 책 보기, 함께 편집 설계
+- 목표: 사용자 요청. 실제로 두 사람이 한 앨범에 들어왔지만 새로 온 사람에게 사진과 책이 보이지 않았다. 원인: 혼자일 때 쓴 기록은 '나만 보기'로 저장됐고, 책은 만든 사람이 따로 보여줘야 했다.
+- 실제 변경 파일: supabase/migrations/20261227230000_album_books.sql, app/books/[bookId]/(page.tsx 신규, share/), app/albums/[albumId]/, app/library/, app/read/, features/(sharing, memories, books)/, lib/supabase/database.types.ts, tests/db/shared-books.test.ts, e2e/, docs/(COEDIT_DESIGN.md 신규, DECISIONS, DATABASE, ADMIN, MVP_ROADMAP).
+- 동작: 새 기록은 '함께 보기'가 기본. 앨범 친구는 책장과 '책' 탭에서 모든 책을 지금 모습대로 본다(고치기는 만든 사람만). '나만 보기'로 남은 내 기록은 앨범 화면에서 개수를 알리고 한 번에 바꾼다. 초대·승인·내보내기는 방장만(기존 규칙), 단추 이름과 방장 표시를 더함.
+- 함께 고친 문제: 띄어쓰기 없는 긴 앨범 이름이 휴대폰 폭의 책장을 가로로 밀어내던 오류. 테스트가 내용이 뜨기 전에 폭을 재서 놓치고 있었으므로 기다렸다 재도록 바꿈.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage는 모의 서버): 승인된 친구는 책을 바로 봄, 승인 대기자·외부인·내보낸 친구는 못 봄, '나만 보기' 사진은 친구가 보는 책에서도 빠짐, 친구는 책을 고치거나 지울 수 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 144개, e2e 47개 통과(묶음으로 나눠 실행. 처음 실행에서 위의 가로 넘침 1개가 실패했고 고친 뒤 통과).
+- 실기기/실물 검사: 없음. 여섯 번째 migration은 실제 Supabase에 적용 전.
+- 미해결: 친구 화면은 새로고침해야 바뀜(함께 편집 1단계). 함께 편집은 설계만 있고 구현 없음.
+- 관련 결정 문서: DECISIONS.md ADR-016, COEDIT_DESIGN.md.
+
+### 2026-12-27 | 함께 편집 Phase 0·1: 멤버의 책 만들기, 새로고침 없이 함께 보기
+- 목표: 사용자가 고쳐 확정한 COEDIT_DESIGN.md v2.0의 Phase 0에서 빠진 권한과 Phase 1.
+- 실제 변경 파일: supabase/migrations/20261227233000_live_books.sql, features/editor/(live-book.tsx 신규, book-preview, book-reader, album-picker), app/books/[bookId]/, app/albums/[albumId]/, features/(books, friends, memories)/, lib/books.ts, lib/supabase/database.types.ts, tests/db/, e2e/(live.spec.ts 신규, fake-supabase.ts), docs/.
+- 동작: 앨범 멤버 누구나 책을 만든다. 만든 사람이 고치면 보고 있던 친구 화면이 읽던 자리 그대로 바뀐다. 강퇴되면 열어 둔 책도 닫히고, 자신이 만든 책도 열 수 없다. 책 담기 동의는 방장에게도 묻고 친구 화면에서 한 번에 허락할 수 있다. '나만 보기' 기록은 새로 책에 넣을 수 없다.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage·Realtime은 모의 서버): 저장 전 1.2초 대기를 포함해 약 1.9초 만에 친구 화면에 반영(한 번 측정, 같은 컴퓨터). 신호가 빠지거나 연결이 끊겨도 따라잡음. 승인 대기자·외부인·강퇴된 사람은 채널을 들을 수 없음. 신호 함수가 고장 나도 저장은 됨.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 145개, e2e 49개 통과(묶음으로 나눠 실행).
+- 실기기/실물 검사: 없음. 실제 Supabase Realtime의 연결·지연 시간·한도는 확인하지 않음.
+- 미해결: 동시에 고치기(Phase 2), 앨범 사진 목록의 실시간 반영, 만든 사람이 떠난 책의 정리.
+- 관련 결정 문서: DECISIONS.md ADR-017, COEDIT_DESIGN.md 27장.
+
+### 2026-12-27 | 함께 편집 Phase 2: 한 책을 동시에 고치기
+- 목표: COEDIT_DESIGN.md Phase 2. 승인된 멤버 누구나 같은 책을 동시에 고치고 서로의 작업을 덮어쓰지 않는다.
+- 실제 변경 파일: supabase/migrations/20261227235000_shared_editing.sql, supabase/rollback/(신규), lib/print/(book-ops.ts 신규, book, new-book, page-schema), features/editor/(use-shared-book, use-book-signal, book-state 신규, book-editor, live-book, use-book-history), app/api/books/[bookId]/, app/books/[bookId]/, app/read/, features/orders/, lib/, tests/, e2e/, docs/.
+- 동작: 친구의 책을 읽는 화면에서 '함께 꾸미기'를 누르면 편집한다. 바뀐 부분만 0.6초마다 저장해 합치고, 친구의 변경은 새로고침 없이 나타난다. 실행 취소는 내 변경만 되돌린다. 앨범을 떠난 사람의 책은 방장이 이어받는다.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage·Realtime은 모의 서버): 같은 글을 한 사람은 옮기고 한 사람은 고쳐도 둘 다 남음, 지워진 것이 되살아나지 않음, 응답을 못 받은 저장을 다시 보내도 한 번만 적용, 끊긴 동안의 작업이 다시 연결된 뒤 합쳐짐, 강퇴되면 열린 편집 화면이 멈춤. 저장 전 0.6초 대기를 포함해 0.9~1.9초 만에 상대 화면에 나타남(같은 컴퓨터).
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 164개, e2e 51개 통과. 공유 테스트 하나가 가끔 실패했는데 책이 열리기 전에 넘어가는 테스트의 문제여서 고친 뒤 8번 연속 통과. 그 반복 실행 중 한 번 앨범 화면이 오래 열리지 않았으나 다시 나타나지 않아 원인은 모름.
+- 실기기/실물 검사: 없음. 여덟 번째 migration은 실제 Supabase에 적용 전.
+- 미해결: 같은 글상자를 함께 쓰면 나중 것이 남음(Phase 3 잠금), 새로고침하면 보내지 못한 변경이 사라짐(Phase 5).
+- 관련 결정 문서: DECISIONS.md ADR-018, COEDIT_DESIGN.md 27장.
+
+### 2026-12-27 | 함께 편집 Phase 3과 커서: 서로를 보면서 고치기
+- 목표: 사용자가 COEDIT_DESIGN.md 끝에 추가한 8~11장 가운데 접속자, 커서, 선택 표시, 글상자 잠금, 상태 문구.
+- 실제 변경 파일: supabase/migrations/20261228000000_presence.sql, supabase/rollback/, features/editor/(use-room, use-text-hold, peers 신규, book-editor, element-panel, spread-thumbnails, use-shared-book, use-book-signal), app/api/books/[bookId]/, lib/supabase/database.types.ts, tests/, e2e/(presence.spec.ts 신규, fake-supabase.ts), docs/.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 인증·REST·Storage·Realtime은 모의 서버): 화면 크기와 확대가 달라도 커서가 종이의 같은 자리에 보임, 한 사람이 쓰는 글을 다른 사람이 고치거나 지울 수 없고 다른 요소는 고칠 수 있음, 창을 닫으면 표시는 바로 사라지고 잠금은 20초 안에 풀림, 내보낸 사람은 새 방에 들어갈 수 없고 열린 편집 화면이 멈춤, 표시가 화면에 있을 때와 없을 때 PDF 크기가 같음. 1초 동안 커서를 40번 움직여도 메시지는 9개.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 168개 통과. e2e 53개 모두 통과했으나 한 번에 이어서는 아님: 전체 실행 도중 Next 개발 서버(Turbopack)가 스스로 종료되어 주문·공유 5개가 실패했고, 그 두 파일을 다시 실행해 통과. 설정 칸 잠금을 더한 뒤에는 편집 관련 파일과 주문·공유를 다시 실행해 통과.
+- 실기기/실물 검사: 없음. 세 사람이 있는 화면을 390/1440px에서 눈으로 확인(Chrome).
+- 미해결: 실제 Realtime의 지연·한도, 5명·10명 동시 접속, 휴대폰·카카오톡 확인. 드래그 중 미리보기와 새로고침 뒤 미저장 변경 복구 없음. 개인정보처리방침 등 정책 문서 없음.
+- 관련 결정 문서: DECISIONS.md ADR-019, COEDIT_DESIGN.md 27장.
+
+### 2026-12-27 | 편집기 개편 1단계: PDF 권한과 책 관리 자리 옮기기
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 1단계.
+- 실제 변경 파일: supabase/migrations/20261228030000_admin_only_pdf.sql(신규)과 rollback, features/orders/actions.ts, app/api/orders/, app/admin/orders/, features/books/book-tools.tsx, features/editor/book-editor.tsx, lib/, tests/db/orders.test.ts, e2e/, docs/. 삭제: app/api/books/[bookId]/pdf.
+- 확인된 결과(Chrome, 로컬 Postgres에서 실제 migration·RLS, 나머지는 모의 서버): 책을 만든 사람과 주문한 사람이 화면·API·Storage 어느 쪽으로도 PDF를 받지 못함. 관리자는 기록이 남은 뒤에만 파일을 읽음. 취소된 주문은 관리자도 받지 못함. SQL을 되돌렸다가 다시 적용해도 오류 없음.
+- 실행한 명령과 결과: lint, typecheck 통과. `npm test` 169개 통과. e2e는 책·친구·주문·공유·실시간·접속자·편집·계정 파일을 나눠 실행해 모두 통과.
+- 실기기/실물 검사: 없음. 열 번째 migration은 실제 Supabase에 적용 전.
+- 미해결: 실패한 주문이 남긴 파일은 관리자가 직접 지워야 함(ADMIN.md). 사용자가 책을 파일로 보관할 방법이 없음.
+- 관련 결정 문서: DECISIONS.md ADR-020.
+
+### 2026-12-27 | 편집기 개편 2단계: 화면 배치
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 2단계.
+- 실제 변경 파일: features/editor/(editor-tools·print-check 신규, spread-strip은 spread-thumbnails 대체, book-editor, book-canvas), lib/print/book.ts(면 복제, 원하는 자리로 옮기기), tests/print/page-layouts.test.ts, e2e/, docs/.
+- 동작: 왼쪽 도구, 아래쪽 펼침면 목록(끌어서 순서 바꾸기, 복제, 빼기, 4쪽 추가), 고른 것에 맞는 오른쪽 속성, 300%까지 확대, 접히는 속성 패널, 휴대폰 시트. Esc로 선택을 푼다.
+- 실행한 명령과 결과: lint, typecheck 통과. `npm test` 170개 통과. e2e는 나눠 실행해 모두 통과했으나, 네 묶음을 동시에 돌렸을 때 두 테스트가 첫 저장을 5초 안에 마치지 못해 실패했고 두 묶음으로 다시 실행해 통과. 원인은 개발 서버의 첫 컴파일로 추정하며 확정하지 않음.
+- 실기기/실물 검사: 없음.
+
+### 2026-12-28 | 편집기 개편 3단계: 자유 편집
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 3단계.
+- 실제 변경 파일: features/editor/(arrange·moving 신규, book-canvas, book-editor, element-panel, element-view, on-paper, use-room), lib/print/(page-schema, book-ops, frame, text-layout, render-pdf), tests/editor/(arrange·moving 신규), e2e/(lab·free-editing·moving 신규, book-editor, presence), docs/. 새 SQL 없음.
+- 동작: 회전, 변으로 크기 바꾸기, 자르기, 여러 개 고르기와 묶기, 정렬, 자석선, 겹치는 순서, 복제, 잠금, 투명도, 테두리, 둥근 모서리, 자간. 끄는 동안의 모습이 친구 화면에 보이고 저장되지는 않는다.
+- 확인된 결과(Chrome, 로컬 Postgres와 모의 서버): 끄는 중에는 DB의 책이 그대로이고 친구 화면만 움직임, 손을 뗀 뒤 되돌아가는 일이 없음, 새 속성이 저장되고 친구와 새로고침한 화면에도 남음, 화면과 PDF의 위치 차이 0.22mm 이하. 커서를 1초에 40번 움직였을 때 메시지 9~10개로 전과 같음.
+- 고친 결함: 글이나 손잡이를 누른 직후 다시 누르면 두 번 누른 것으로 잘못 세어 글쓰기가 열리던 문제. 고친 뒤 해당 테스트 10번 연속 통과.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 186개 통과. e2e는 13개 파일을 나눠 실행해 모두 통과. 접속자 테스트 하나는 화면이 준비되기 전에 키를 눌러 한 번 실패해, 선택된 것을 확인하고 누르도록 테스트를 고침.
+- 실기기/실물 검사: 없음. 실제 Supabase Realtime에서도 확인하지 않음.
+- 미해결: 여러 개를 함께 돌리기, 실제 휴대폰·태블릿에서 손가락으로 자르기와 여러 개 고르기, 투명도의 실물 인쇄.
+- 다음: 4단계 소재(도형, 테이프, 스티커, 날짜 스탬프, 배경). `shape` 요소를 받는 새 SQL이 필요하다.
+- 관련 결정 문서: DECISIONS.md ADR-021.
+
+### 2026-12-28 | 자동 저장 실패 복구
+- 증상: 실제 Supabase에서 "저장하지 못했어요". 로그는 `change_book` PGRST202.
+- 원인: 아홉 번째 migration이 적용되지 않은 채 새 코드를 썼다. 이후 여덟 번째의 rollback이 실행되어 `book_state`와 `change_book`이 모두 없어졌다(읽기 확인으로 파악).
+- 실제 변경 파일: supabase/repair/restore_editing.sql(신규), supabase/rollback/(실수로 실행하면 멈추게 함), tests/db/(restore-editing 신규, local-db, edit-together), docs/ADMIN.md.
+- 확인된 결과(로컬 Postgres): 되돌린 DB에 복구 SQL을 실행하면 책 내용이 그대로 남고 저장이 다시 되며, 함수·권한·정책이 처음부터 적용한 DB와 같다. 다시 실행하면 아무것도 바꾸지 않고 멈춘다.
+- 실행한 명령과 결과: lint, typecheck 통과. `npm test` 190개 통과. 앱 코드는 바뀌지 않아 e2e는 실행하지 않음.
+- 이후: 사용자가 복구 SQL을 실행했고 저장이 다시 된다고 확인함. 함수 네 개가 실제 DB에 있는 것을 읽기로 확인.
+
+### 2026-12-28 | 편집기 개편 4단계: 소재, 그리고 영역 잡고 옮기기
+- 목표: PHOTOBOOK_EDITOR_REDESIGN.md 4단계와, 사용자가 요청한 "드래그로 영역 지정한 것과 그린 것도 이동".
+- 실제 변경 파일: supabase/migrations/20261228060000_materials.sql(신규)과 rollback, lib/print/(materials·paper 신규, page-schema, book-ops, render-pdf), features/editor/(background·material-picker·paper-settings·palette 신규, book-canvas, book-editor, arrange, element-panel, element-view, editor-tools, element-ops, use-shared-book), app/books/[bookId]/edit/, tests/, e2e/materials.spec.ts(신규), docs/.
+- 동작: 고른 영역 안의 빈 곳을 잡아도 손글씨까지 함께 움직인다. 가는 선은 근처를 눌러도 잡힌다. 여러 개를 함께 돌릴 수 있다. 스티커, 테이프, 도형, 선, 날짜 도장, 배경, 폴라로이드 틀, 색상표, 사인펜·붓펜·형광펜.
+- 확인된 결과(Chrome, 로컬 Postgres와 모의 서버): 도안 31종과 폴라로이드 사진의 화면·PDF 위치 차이 최대 0.28mm, 친구 화면에 바로 보임, 새 SQL이 없는 DB에서도 '꾸미기'만 빠지고 저장은 됨.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 236개 통과. e2e 14개 파일을 나눠 실행해 모두 통과.
+- 실기기/실물 검사: 없음. 실제 Supabase에는 새 SQL 적용 전.
+- 미해결: 배경의 가는 무늬와 투명 테이프의 실물 인쇄, 휴대폰·태블릿 확인.
+- 다음: 5단계 펜과 실기기.
+- 관련 결정 문서: DECISIONS.md ADR-022.
+
+### 2026-12-28 | 책 글꼴 추가
+- 목표: 상업적으로 쓸 수 있는 글꼴을 책에서 고르기(사용자 요청).
+- 실제 변경 파일: assets/fonts/google-fonts-d50d12f/(신규), lib/print/(fonts 신규, text-layout, page-schema, render-pdf, font-metrics), features/editor/(font-picker·font-names 신규, fonts, element-panel, element-view, on-paper), features/books/book-shelf.tsx, scripts/generate-font-metrics.mjs, tests/print/, e2e/fonts.spec.ts(신규), docs/. 새 SQL 없음.
+- 동작: 글을 고르면 설정에서 10종 중 고른다. 굵은 글꼴이 있는 것만 굵게가 된다. 표지 글꼴은 책장에서도 같다.
+- 확인된 결과(Chrome): 글꼴 파일 14개의 화면·PDF 위치 차이 최대 0.22mm, 쓰는 중과 쓴 뒤의 줄 수가 같음, 쓴 글꼴만 받음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개 통과. e2e 15개 파일을 나눠 실행해 모두 통과.
+- 실기기/실물 검사: 없음. 고운바탕·나눔명조의 가는 획은 작은 크기로 시험 인쇄해 봐야 한다.
+- 다음: 5단계 펜과 실기기.
+- 관련 결정 문서: DECISIONS.md ADR-023.
+
+### 2026-12-28 | UI 다듬기 1단계: 감사, 랜딩, 인쇄 확인
+- 목표: 사용자의 UI/UX REFINEMENT 지침. 감사와 계획은 UI_REFINEMENT.md.
+- 실제 변경 파일: app/(page, layout), features/landing/(sample-book 신규, scenes 삭제), components/display-font.ts(신규), assets/landing/(신규), scripts/landing-books.ts(신규), features/editor/(print-check, book-preview, book-editor, fonts), lib/print/fonts.ts, e2e/, docs/.
+- 동작: 랜딩을 앱의 렌더러로 만든 예시 책 중심으로 바꿨다. 인쇄 확인은 편집 중에 뜨지 않고 미리보기에서 주문할 때만 뜬다. 글꼴 이름 '프리텐다드'를 원래 이름 'Pretendard'로 바꿨다.
+- 고친 결함: 글꼴 추가(8a0c19f) 뒤 책장·앨범·주문·공유 화면이 쓰지 않는 Pretendard TTF 약 5MB를 미리 받게 되어 있었다. Next가 글꼴 CSS를 한 파일로 합치기 때문이며, 책 글꼴의 미리 받기를 모두 껐다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개 통과. e2e 15개 파일을 나눠 실행해 모두 통과. 390·768·1440px에서 가로 넘침 없음.
+- 실기기/실물 검사: 없음. 랜딩의 책은 실물 사진이 아니라 렌더러 출력이며 '예시 책'으로 표시했다.
+- 다음: UI_REFINEMENT.md 2단계(편집기 도움말, 상시 설명문 제거).
+- 관련 결정 문서: DECISIONS.md ADR-024.
+
+### 2026-12-28 | UI 다듬기 2단계: 편집기 안내와 공통 컴포넌트
+- 목표: UI_REFINEMENT.md 2단계.
+- 실제 변경 파일: components/ui/(button, dialog·tooltip 신규), features/editor/(help·use-kept 신규, book-editor, book-canvas 등), 창과 단추를 쓰는 화면 전체, e2e/, docs/. 새 SQL과 패키지 없음.
+- 동작: 도움말 창, 첫 안내 한 번, 가이드 네 가지 켜고 끄기, 툴팁. 단추 높이를 44/48/56으로, 창을 Dialog 하나로 합쳤다. 1440px에서 종이가 전보다 약 7% 넓다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개 통과. e2e 15개 파일을 나눠 실행했다. 첫 실행에서 6개가 실패했다. 셋은 지우기 창의 이름이 바뀌어 테스트를 고쳤고, 하나는 확대가 125%보다 작게 되는 실제 결함이라 고쳤다. 둘(첫 저장 5초 초과, 글쓰기 칸이 5초 안에 안 열림)은 다시 실행해 통과했으며 원인은 확정하지 않았다.
+- 실기기/실물 검사: 없음.
+- 이후: 사용자 확인을 받아 쓰이지 않는 스타터 화면과 컴포넌트 26개 파일을 지움. 옛 주소의 이동 규칙은 남김.
+- 관련 결정 문서: DECISIONS.md ADR-025.
+
+### 2026-12-28 | 브랜드를 모아(MOA)로 바꿈
+- 목표: 사용자의 Brand Identity 지침(BRAND.md). 기능은 바꾸지 않고 브랜드와 디자인 층만.
+- 실제 변경 파일: components/(brand 신규, display-font, book-cover, app-shell), scripts/brand.ts(신규), assets/brand/(신규), assets/fonts/(wanted-sans, cafe24-ssurround 신규), app/(page, layout, globals.css, 아이콘과 공유 그림, 제목이 있는 화면), features/, docs/. 새 SQL과 패키지 없음.
+- 동작: 이름·로고·파비콘·공유 그림, 새 색과 글꼴, 주요 CTA pill, 랜딩 재구성(흩어진 사진이 책으로 모이는 첫 화면, '따로 찍고, 같이 모아.').
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 278개, e2e 15개 파일 68개 통과. 랜딩은 390·768·1440px, 로그인 뒤 화면 7개는 390·1440px에서 가로 넘침 없음.
+- 랜딩 화면: docs/ui/moa-index-1440.webp, moa-index-768.webp, moa-index-390.webp.
+- 실기기/실물 검사: 없음. 랜딩의 책은 실물 사진이 아니라 렌더러 출력이며 '예시 책'으로 적었다.
+- 미해결: 상표와 도메인은 확인하지 않음.
+- 다음: UI_REFINEMENT.md 3단계(편집기·책장·앨범).
+- 관련 결정 문서: DECISIONS.md ADR-026.
+
+### 2026-12-28 | 랜딩: 한 화면씩, 등장 효과
+- 목표: 첫 화면에 시작하기 구역까지만 보이게, 간단한 fade(사용자 요청). 로고는 이 안으로 확정.
+- 실제 변경 파일: app/page.tsx, features/landing/reveal.tsx(신규), docs/. 패키지 추가 없음.
+- 확인된 결과(Chrome, 프로덕션 빌드): 1440×900, 1280×680, 768×1024, 390×844, 375×667에서 첫 화면 높이가 창 높이와 같고 가로 넘침 없음. 움직임 줄이기 설정에서 애니메이션 0개, 숨은 요소 0개.
+- 실기기 검사: 없음.
+
+### 2026-12-28 | 앨범 만들기 화면 개편
+- 목표: 앨범 만들기를 표지를 꾸미는 화면으로 바꾸고, 저장된 표지가 미리보기와 같게 보이게 한다. 헤더의 계정 메뉴를 정리한다.
+- 실제 변경 파일: supabase/migrations/20261228090000_album_covers.sql(+rollback), components/(book-cover, app-shell, profile-menu), features/albums/(new-album-form, actions, album-card, covers, cover-help), features/memories/(upload-photo로 업로드 함수 분리), lib/albums.ts, app/(albums/new, albums/[albumId], library, invite), 테스트, docs/ui/album-new-*.webp, library-covers-1440.webp.
+- 확인된 결과: 여섯 디자인 모두 저장됨. 미리보기, 썸네일, 책장의 표지가 색·글·요소 위치에서 같음(콜라주, 39자 제목). 승인된 친구는 표지 사진을 보고 모르는 사람은 404. 업로드 실패 뒤 다시 눌러도 앨범은 하나. SQL 적용 전에는 4색·4분류만 나오고 앨범이 만들어짐. 390/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 287개 통과. e2e 16개 파일 73개 중 72개 통과, memories 1개 실패(숨은 앨범 폼의 파일 입력을 테스트가 잡음) → 테스트를 고치고 memories 7개 다시 통과.
+- 실기기/실물 검사: 없음. 실제 Supabase 적용 전.
+- 미해결: 만든 뒤에는 표지와 분류를 바꾸는 화면이 없다. 표지 사진의 보이는 위치를 옮길 수 없고 가운데가 보인다. 업로드 뒤 다른 사진으로 바꾸면 앞서 올린 사진이 저장소에 남는다.
+- 관련 결정 문서: DECISIONS.md ADR-027.
+
+### 2026-12-28 | 앨범 꾸미기(만든 뒤 수정)
+- 목표: 만든 앨범의 이름, 분류, 표지, 마감일을 방장이 바꾼다. 교체한 사진이 저장소에 남지 않게 한다. 새 SQL은 없다.
+- 실제 변경 파일: app/albums/[albumId]/(edit/page, page), features/albums/(album-form ← new-album-form, actions, covers, photo-addresses, album-card), e2e/(covers).
+- 확인된 결과: 저장된 값으로 폼이 열리고, 그대로 둔 사진은 다시 올리지 않음. 표지에서 뺀 사진과 올린 뒤 바꾼 사진은 파일과 행이 모두 지워짐. 친구에게는 링크와 폼이 보이지 않음. 화면이 준비되기 전에 고른 사진이 무시되던 문제를 고침. 390/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 287개 통과. e2e 75개 중 74개 통과, friends 1개는 책 편집기의 첫 저장이 5초를 넘겨 실패. 다시 세 번 돌려 모두 통과했고 원인은 확인하지 못함(이전에도 한 번 있었음). 사진 선택 수정 뒤 covers, accounts, friends를 다시 돌려 통과.
+- 실기기/실물 검사: 없음. 지난 마감일을 그대로 저장하는 경우는 자동 테스트가 없음.
+- 미해결: 표지 사진의 보이는 위치는 옮길 수 없다. 만들다가 그만둔 앨범에 먼저 올라간 사진은 남는다.
+
+### 2026-12-28 | 공통 Footer와 안내 페이지
+- 목표: 개발 중 안내와 출처 문구를 페이지 하단에서 없애고, 공통 Footer와 소개·이용 안내·라이선스 페이지를 만든다.
+- 실제 변경 파일: components/(site-footer, info-page, app-shell), app/(about, help, contact, terms, privacy, licenses), lib/(site, licenses, auth/paths), features/auth/auth-page.tsx, app/page.tsx, 앨범 화면의 휴대폰 '사진 추가' 막대(fixed → sticky).
+- 확인된 결과: Footer의 모든 링크가 열림. 짧은 화면에서도 맨 아래에 있고 본문과 겹치지 않음. 사진 11장은 Wikimedia Commons API로 CC0를 다시 확인. 공개 빌드에서 /contact, /terms, /privacy는 404.
+- 미해결: 문의, 약관, 처리방침은 사용자의 결정이 필요해 공개하지 않음(ADR-028). 가입 화면의 약관·개인정보 동의도 그 뒤에 붙인다.
+- 관련 결정 문서: DECISIONS.md ADR-028.
+
+### 2026-12-28 | 편집기: 첫 저장이 "저장 중…"에 멈추던 문제
+- 원인: 책을 열면 최신 상태를 한 번 불러오는데, 그 요청이 끝나기 전에 자동 저장 타이머(0.6초)가 울리면 저장이 나가지 않고 타이머도 다시 걸리지 않았다. 다음 편집이나 60초 주기 확인 때에야 저장됐다. 앞서 두 번 기록한 '첫 저장이 5초를 넘김'과 같은 증상이다.
+- 실제 변경 파일: features/editor/use-shared-book.ts, e2e/edit-together.spec.ts.
+- 확인된 결과: 불러오기를 4초 늦춘 테스트가 수정 전에는 실패, 수정 후에는 통과. 수정 전 네 번 중 두 번 실패하던 동시 편집 테스트가 수정 후 여덟 번 모두 통과.
+- 실기기 검사: 없음. 실제 Supabase에서는 확인하지 않음.
+
+### 2026-12-28 | 랜딩: 예시 책을 탭 갤러리 하나로
+- 목표: 화면 세 개를 차지하던 여행·모임·둘이서 예시를 한 자리에서 골라 보게 한다. 기능과 백엔드는 바꾸지 않는다.
+- 실제 변경 파일: features/landing/showcase.tsx(신규), app/page.tsx, e2e/landing.spec.ts(신규), docs/(UI_SCREEN_SPEC, BRAND, ui/showcase-*.webp, ui/index-flow-1440.webp). 사진과 패키지 추가 없음.
+- 동작: 첫 화면 바로 다음. 표지와 펼친 면을 같은 축척으로 함께 보여 주고, 휴대폰은 펼친 면이 먼저다. 탭은 클릭과 방향키·Home·End로 바꾼다. 자동으로 넘기지 않는다.
+- 확인된 결과(Chrome): 탭을 바꿔도 구역 높이가 같음(1440px 883, 768px 629, 390px 726). 세 너비에서 가로 넘침 없음. 전체 스크롤 흐름을 스크린샷으로 확인.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 292개 통과. e2e 전체 80개 중 79개 통과, 1개는 위 저장 문제용 새 테스트가 다른 쪽을 보던 실수로 실패 → 고친 뒤 edit-together 3개를 세 번 돌려 모두 통과.
+- 실기기 검사: 없음.
+- 미해결: 종이책을 보여 주는 구역은 없다. 실제 제작 사진과 배송 안내가 있어야 만들 수 있다.
+- 다음: UI_REFINEMENT.md 3단계(편집기·책장·앨범).
+
+### 2026-12-28 | UI 다듬기 3단계: 편집기·책장·앨범
+- 목표: 알림을 한 줄로, 겹치는 단추 정리, 종이를 더 넓게, 커서와 이름표를 작게, Toast, 휴대폰 Bottom Sheet(UI_REFINEMENT.md).
+- 실제 변경 파일: components/ui/(toast, sheet 신규, dialog), app/(layout, library, albums/[albumId]), features/editor/(book-editor, peers, spread-strip), features/(friends, orders), components/share-link.tsx, e2e/. 새 SQL과 패키지 없음.
+- 동작: 앨범의 색 상자 셋을 없애고 참여 요청은 이름 옆 링크, 나만 보기 안내는 사진 위 한 줄. 편집기의 지나가는 알림은 Toast, 오류는 닫을 수 있는 띠. 친구가 무엇을 고르고 있으면 이름은 한 번만. 휴대폰의 쪽 목록·설정은 끌어내려 닫는 시트, 고르는 창은 아래에서 올라옴.
+- 확인된 결과(Chrome): 1440×900에서 종이 너비 847 → 916px, 768px에서 644 → 652px, 390px은 366px 그대로. 알림이 떠도 종이 크기가 변하지 않음(전에는 784px로 줄었음). 세 너비에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 292개, e2e 82개 통과.
+- 테스트 수정: 화면과 PDF 비교가 스크린샷을 정수 픽셀로 넓혀 잘라 최대 0.3mm 어긋났다. 정확한 자리에서 자르게 고쳤고 허용 기준은 그대로다. 화면이 보이기 전에 찍거나 누르던 간헐적 실패도 고쳤다.
+- 실기기 검사: 없음. 시트를 손가락으로 끌어내리는 동작은 마우스로만 확인.
+- 다음: UI_REFINEMENT.md 4단계(가입, 초대, 친구, 기록, 공유, 주문, 관리자).
+
+### 2026-12-28 | UI 다듬기 4단계: 가입·초대·친구·기록·공유·주문·관리자
+- 목표: 카드 상자와 긴 설명을 줄이고 화면마다 같은 모양을 쓴다(UI_REFINEMENT.md). 기능과 권한은 바꾸지 않는다.
+- 실제 변경 파일: app/(admin, albums/[albumId]/friends, books/[bookId]/(order, share), gift, invite, orders), features/(auth, books, friends, memories, orders, sharing), components/avatars.tsx, docs/ui/. 새 SQL과 패키지 없음.
+- 동작: 로그인 옆에 렌더러로 만든 예시 책('예시' 표기). 공유·친구·선물은 카드 대신 구분선. 주문 폼은 짝이 되는 칸을 나란히(1440px에서 화면 높이 1695 → 1434px). 고른 사진이 한 장이면 크게, 자르지 않고 보임. 관리자 목록은 휴대폰에서 여섯 줄 → 네 줄.
+- 문구: 동의와 공개 범위(선물 받은 사람도 봄, 이미 받은 PDF와 인쇄본에서는 뺄 수 없음, 개인정보 전달 대상)는 내용을 남기고 길이만 줄였다.
+- 확인된 결과(Chrome): 16개 화면이 390/768/1440px에서 가로 넘침 없음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 292개 통과. e2e 82개 중 81개 통과, books 1개는 새 안내 문구가 편집기 문구와 겹쳐 실패 → 문구를 바꾼 뒤 books, sharing, orders, friends, memories, accounts 28개 다시 통과.
+- 실기기 검사: 없음. 배포 뒤 확인한다.
+- 다음: MVP_ROADMAP.md B(앨범 삭제, 저장한 기록의 사진 추가·빼기, 마감일, HEIC)와 C(배포).
+
+### 2026-12-28 | 배포 준비 (Vercel)
+- 목표: 휴대폰에서 확인할 수 있도록 Vercel에 올릴 준비를 한다. 실제 배포는 사용자가 한다.
+- 실제 변경 파일: vercel.json, lib/(deploy, limits), instrumentation.ts, next.config.ts, app/(error, global-error, not-found, layout), components/(notice-page, error-notice), features/(albums, books, memories, orders), app/api/albums/[albumId]/photos, supabase/(migrations, rollback)/20261229000000_daily_limits.sql, package.json(engines), .env.example, tests/(deploy, db/daily-limits), e2e/deploy.spec.ts, docs/DEPLOY.md(신규).
+- 동작: 서울 서버, 환경 변수가 없거나 비밀 키이면 빌드 중단, 한국어 오류·없는 페이지 화면과 오류 번호, 주소와 메시지를 뺀 오류 기록, 보안 헤더, 하루 제한.
+- 확인된 결과: VERCEL=1로 만든 프로덕션 빌드에서 변수 누락 시 중단, 오류 화면의 번호와 서버 기록의 번호가 같음, 보안 헤더, 미리보기 그림이 공개 주소를 가리킴. 책 글꼴이 PDF 함수에 포함되고 가장 큰 함수는 약 88MB(Mac, 제한 250MB).
+- 실제 Supabase 확인(읽기만): 익명 로그인이 꺼져 있고 가입에는 메일 확인이 필요하다. 기본 메일은 팀원에게만 가므로, 지금 상태로는 다른 사람이 들어올 수 없다. 해결 방법은 DEPLOY.md 5, 6번.
+- 실행한 명령과 결과: lint, typecheck, build 통과. e2e 84개 통과. `npm test` 301개 중 1개 실패 → 예전부터 가끔 실패하던 테스트(두 사람의 참여 시각이 같은 밀리초)로, 테스트를 고친 뒤 301개 통과.
+- 하지 않은 것: 실제 배포, 새 SQL의 실제 적용, 실기기, Vercel에서 PDF 만드는 시간과 메모리, 백업과 복구, CAPTCHA, 스크립트 CSP.
+- 관련 결정 문서: DECISIONS.md ADR-029.
