@@ -11,9 +11,10 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await write(page, album, [], "편지", "2026-12-21");
 
   await page.getByRole("link", { name: "책 만들기" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "자유롭게 만들기" }).click();
   await expect(page.getByLabel("책 제목")).toHaveValue("겨울 이야기");
   await page.getByLabel("책 제목").fill("우리의 겨울");
-  await page.getByRole("button", { name: "책 만들기" }).click();
+  await page.getByRole("button", { name: "책 만들기", exact: true }).click();
   await expect(page.getByRole("heading", { name: "우리의 겨울" })).toBeVisible();
   // Nothing but the title is put in for them, and that can go too.
   await expect(page.getByTestId("book-canvas")).toBeVisible();
@@ -117,7 +118,7 @@ test("spreads move and leave, and ready-made layouts place chosen photos", async
   await tool(page, "템플릿");
   const dialog = page.getByRole("dialog", { name: "쪽 배치 고르기" });
   await expect(dialog.getByRole("button", { name: "사진 놓기" })).toBeDisabled();
-  await dialog.getByText("네 컷").click();
+  await dialog.getByText("사진 네 장").click();
   for (const n of [1, 2, 3, 4]) await dialog.getByRole("button", { name: `사진 ${n} 고르기` }).click();
   await dialog.getByRole("button", { name: "사진 놓기" }).click();
   await expect(items(page)).toHaveCount(4);
@@ -188,10 +189,12 @@ test("a photo picked for the cover fills it and stays an ordinary photo", async 
   const album = await createAlbum(page, "표지 앨범");
   await write(page, album, ["#c0392b", "#3248be"], "둘", "2026-12-18");
   await page.goto(`${album}/books/new`);
-  await page.getByRole("button", { name: "사진 1 고르기" }).click();
-  await page.getByRole("button", { name: "사진 2 고르기" }).click(); // instead of the first
-  await expect(page.getByRole("button", { name: "사진 1 고르기" })).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("button", { name: "책 만들기" }).click();
+  await page.getByRole("button", { name: "자유롭게 만들기" }).click();
+  await page.getByText("흰 표지").click();
+  await page.getByRole("button", { name: "표지 사진 1" }).click();
+  await page.getByRole("button", { name: "표지 사진 2" }).click(); // instead of the first
+  await expect(page.getByRole("button", { name: "표지 사진 1" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "책 만들기", exact: true }).click();
   await page.getByRole("button", { name: "뒤표지–앞표지", exact: true }).click();
   await expect(items(page)).toHaveCount(2);
   await expect(page.getByText("흰 선이 남을 수", { exact: false })).toHaveCount(0);

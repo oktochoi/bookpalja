@@ -14,7 +14,8 @@ import { newId } from "@/lib/new-id";
 import { type Frame, roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
-import { type PageLayout, photoFrames } from "@/lib/print/page-layouts";
+import { PAGE_LAYOUTS, type PageLayout, arrange } from "@/lib/print/page-layouts";
+import { themeUsed } from "@/lib/print/themes";
 import { cn } from "@/lib/utils";
 import { align, copies, findSpot, freeSpot, restack, spotAround } from "./arrange";
 import { AlbumPicker, type AlbumWords } from "./album-picker";
@@ -475,11 +476,12 @@ export function BookEditor({
     setPage(onto);
     if (layout === "letter") return place(textFrom({ x: pageOffset(onto) + 14, y: 30, lineHeight: 1.9 }), true);
     endEditing();
-    setAssets((all) => ({ ...all, ...Object.fromEntries(photos.map(({ id, ...size }) => [id, size])) }));
-    const frames = photoFrames(layout, photos);
-    const added = frames.map((frame, i): PageElement => ({
-      type: "image", ...nextElement(i), ...frame, x: roundMm(frame.x + pageOffset(onto)), assetId: photos[i].id, crop: coverCrop(photos[i], frame),
-    }));
+    setAssets((all) => ({ ...all, ...Object.fromEntries(photos.map(({ id, width, height, printOk }) => [id, { width, height, printOk }])) }));
+    // In the letters of the rest of the book, with the words that belong to the photo.
+    const theme = themeUsed(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "text" ? [el.fontId] : []))));
+    const memory = PAGE_LAYOUTS[layout].words ? album?.words.find((entry) => entry.memoryId === photos[0].memoryId) : undefined;
+    const words = memory && (memory.caption || memory.date) ? { memoryId: memory.memoryId, text: memory.caption, date: memory.date } : null;
+    const added = arrange(layout, theme, onto, photos, words, onto).map((el, i) => ({ ...el, zIndex: nextElement(i).zIndex }));
     setElements((all) => [...all, ...added]);
     setSelectedIds([]);
     setTool("select");
@@ -746,7 +748,7 @@ export function BookEditor({
           photos={album.photos}
           words={picking === "swap" ? null : album.words}
           used={usedPhotos}
-          onPhoto={({ id, ...size }) => { (picking === "swap" ? swapPhoto : addPhoto)(id, size); setPicking(null); }}
+          onPhoto={({ id, width, height, printOk }) => { (picking === "swap" ? swapPhoto : addPhoto)(id, { width, height, printOk }); setPicking(null); }}
           onWords={(text, memoryId, small) => { putText({ text, memoryId, ...(small && { sizePt: 9, color: "#686a63" }) }); setPicking(null); }}
           onClose={() => setPicking(null)}
         />

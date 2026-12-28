@@ -441,3 +441,12 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 341개, 편집기와 공동 편집을 포함한 e2e 68개 통과. 390·768·1024·1440px 화면 확인.
 - 실기기 검사: 없음. 휴대폰 키보드가 올라온 화면은 창 높이를 줄여 흉내만 냈다.
 - 다음: 4단계 책 만들기.
+
+### 2026-12-28 | 사용자 테스트 개선 4단계: 책 만들기
+- 목표: IMPLEMENTATION_PLAN.md 4단계(B5, D1, C15).
+- 실제 변경 파일: lib/print/(themes, covers, draft 신규, page-layouts, new-book), lib/(books, albums), features/books/(new-book-form, theme-samples 신규, actions, book-shelf), features/editor/(spread-picture 신규, layout-picker, photo-grid, album-picker, spread-strip, book-editor), features/albums/album-form.tsx, app/(albums/[albumId]/books/new, books/[bookId]/edit), scripts/template-samples.ts, assets/templates/, tests/print/, e2e/(templates 신규, books, covers, book-steps). 새 SQL 없음.
+- 동작: 새 책은 "템플릿으로 시작하기"(스타일 → 기록 → 미리보기 → 만들기)와 "자유롭게 만들기" 중에서 고른다. 확정하기 전에는 아무것도 저장하지 않는다. 스타일 4가지, 배치 10가지. 표지는 앨범의 색·제목·디자인을 이어받는다. 앨범 만들기에서 "커스텀"을 고르면 설정이 화면 안으로 들어온다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 통과. e2e 107개 중 106개 통과, 나머지 1개(memories)는 네 묶음을 동시에 돌리는 동안 5초를 넘겼고 따로 다시 돌려 9개 모두 통과. 2027년 SQL이 없는 DB에서 templates·books 10개 중 9개 통과. 남은 1개는 화면 검사이며 "아직 없는 함수"라는 개발 모드 서버 기록이 콘솔 오류로 잡힌 것이다. 390·768·1024·1440px 화면 확인.
+- 실기기/실물 검사: 없음. 스타일이 종이에서 어떻게 보이는지 확인하지 않았다.
+- 다음: 5단계 앨범.
+- 관련 결정 문서: DECISIONS.md ADR-039.

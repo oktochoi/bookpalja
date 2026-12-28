@@ -42,6 +42,13 @@ const Group = ({ title, note, children }: { title: string; note?: ReactNode; chi
     <div className="mt-3">{children}</div>
   </fieldset>
 );
+/** Settings that appear when they are asked for, and come onto the screen by themselves. */
+function Opened({ show, className, children }: { show: boolean; className: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const bring = useEffectEvent(() => { if (show) ref.current?.scrollIntoView({ block: "nearest" }); });
+  useEffect(() => bring(), []);
+  return <div ref={ref} className={cn("scroll-my-6", className)}>{children}</div>;
+}
 /** One of several, chosen by what it looks like. */
 const Choice = ({ className, children, ...input }: ComponentProps<"input">) => (
   <label className={cn("relative cursor-pointer has-[:focus-visible]:[outline:2px_solid_hsl(var(--foreground))] has-[:focus-visible]:outline-offset-2", className)}>
@@ -65,6 +72,8 @@ function Form({ today, styles, album }: Props) {
   const [more, setMore] = useState(!!album?.closesOn);
   const [color, setColor] = useState<CoverColor>(album?.color ?? "cobalt");
   const [style, setStyle] = useState<CoverStyle>(album?.cover.style ?? "classic");
+  /** A design was chosen here, not only opened with the album. */
+  const [asked, setAsked] = useState(false);
   const [layout, setLayout] = useState<CoverLayout>(album?.cover.layout ?? DEFAULT_LAYOUT);
   const [items, setItems] = useState<Item[]>(() => photoAddresses(album?.cover.photos ?? []).map((url, i) => ({ key: url, name: `사진 ${i + 1}`, url, assetId: album!.cover.photos[i] })));
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -230,7 +239,7 @@ function Form({ today, styles, album }: Props) {
             <Group title="표지 디자인">
               <div className="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-6 md:grid-cols-3 md:gap-x-6 lg:grid-cols-6 lg:gap-x-4">
                 {styles.map((value) => (
-                  <Choice key={value} name="cover_style" value={value} aria-label={COVER_STYLES[value]} checked={style === value} onChange={() => setStyle(value)} className="rounded text-center text-sm">
+                  <Choice key={value} name="cover_style" value={value} aria-label={COVER_STYLES[value]} checked={style === value} onChange={() => { setStyle(value); setAsked(true); }} className="rounded text-center text-sm">
                     <span aria-hidden className={cn("relative block rounded", style === value && "ring-2 ring-primary ring-offset-4 ring-offset-background")}>
                       <BookCover {...cover} style={value} layout={value === "custom" ? layout : null} photos={items.slice(0, coverPhotos(value, layout)[1]).map((item) => item.url)} className="w-full" />
                       {style === value && <Chosen className="absolute -right-3 -top-3" />}
@@ -242,7 +251,7 @@ function Form({ today, styles, album }: Props) {
             </Group>
             <IconButton label="표지 도움말" onClick={() => setHelp(true)} className="absolute right-0 top-[18px] text-muted-foreground"><CircleHelp /></IconButton>
             {style === "custom" && (
-              <div className="mt-6 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-6 sm:gap-y-3">
+              <Opened show={asked} className="mt-5 grid gap-5 rounded-xl bg-card p-5 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-6 sm:gap-y-3">
                 {(Object.keys(LAYOUTS) as (keyof typeof LAYOUTS)[]).map((part) => (
                   <div key={part} role="radiogroup" aria-label={LAYOUTS[part][0]} className="gap-x-6 sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-center">
                     <span aria-hidden className="text-sm">{LAYOUTS[part][0]}</span>
@@ -251,7 +260,7 @@ function Form({ today, styles, album }: Props) {
                     </div>
                   </div>
                 ))}
-              </div>
+              </Opened>
             )}
           </div>
         )}

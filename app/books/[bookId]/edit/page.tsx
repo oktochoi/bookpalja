@@ -8,7 +8,7 @@ import { BookEditor } from "@/features/editor/book-editor";
 import { withState } from "@/features/editor/book-state";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
-import { bookMemories, offered } from "@/lib/books";
+import { bookMemories, offered, photoFrom } from "@/lib/books";
 import { formatDay } from "@/lib/memories";
 
 export const metadata: Metadata = { title: "책 만들기", robots: { index: false } };
@@ -31,9 +31,9 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
     return <Notice title="책을 열지 못했어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
   const { mine, title, album_id: albumId } = state;
-  const photosOf = (from: typeof memories) => from.flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok })));
+  const photosOf = (from: typeof memories) => from.flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok, memoryId: memory.id, from: photoFrom(memory) })));
   const choices = offered(memories, mine);
-  const words = choices.map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on) }));
+  const words = choices.map((memory) => ({ memoryId: memory.id, caption: memory.caption, day: memory.occurred_on && formatDay(memory.occurred_on), date: memory.occurred_on }));
   return (
     <BookEditor
       // Another person may have become its maker while this page was kept.
@@ -43,7 +43,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
       initialBook={document}
       materials={!!types.data?.includes("shape")}
       initialRevision={state.revision}
-      initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size])) }}
+      initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, width, height, printOk }) => [id, { width, height, printOk }])) }}
       initialNotice={state.lost ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${state.lost}개가 빠졌어요.` : undefined}
       album={{
         href: mine ? `/albums/${albumId}` : `/books/${bookId}`,

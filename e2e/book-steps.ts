@@ -48,8 +48,9 @@ export async function put(page: Page, what: { photo: number } | { words: string;
 }
 export async function makeBook(page: Page, album: string, title: string) {
   await page.goto(`${album}/books/new`);
+  await page.getByRole("button", { name: "자유롭게 만들기" }).click();
   await page.getByLabel("책 제목").fill(title);
-  await page.getByRole("button", { name: "책 만들기" }).click();
+  await page.getByRole("button", { name: "책 만들기", exact: true }).click();
   await expect(page.getByTestId("book-canvas")).toBeVisible();
   return page.url();
 }

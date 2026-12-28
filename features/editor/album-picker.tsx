@@ -6,7 +6,7 @@ import { Dialog, DialogHead } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { type AlbumPhoto, PhotoGrid } from "./photo-grid";
 
-export type AlbumWords = { memoryId: string; caption: string; day: string | null };
+export type AlbumWords = { memoryId: string; caption: string; day: string | null; /** YYYY-MM-DD */ date: string | null };
 
 /** Photos, words and dates of the album, each put on the page one by one. `words` null: choosing a photo only. */
 export function AlbumPicker({ photos, words, used, onPhoto, onWords, onClose }: {
