@@ -10,8 +10,8 @@ import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
 import { preparePhoto } from "./prepare-photo";
-import { shared } from "./sharing-fields";
-import { SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
+import { shared, whereItGoes } from "./sharing-fields";
+import { FILE_OVER, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 const EVENT = "moa-shot";
 type Look = { variant?: "default" | "outline"; size?: "default" | "lg"; className?: string };
@@ -27,10 +27,10 @@ export function Shutter({ label = "사진 찍기", picture = false, onChange, va
     if (file) window.dispatchEvent(new CustomEvent(EVENT, { detail: file }));
   };
   return (
-    <Button asChild variant={variant} size={size} className={cn("hidden [@media(pointer:coarse)]:inline-flex", className)}>
+    <Button asChild variant={variant} size={size} className={cn("relative hidden [@media(pointer:coarse)]:inline-flex", className)}>
       <label>
         <Camera aria-hidden /><span className={cn(picture && "sr-only")}>{label}</span>
-        <input type="file" accept="image/*" capture="environment" onChange={onChange ?? send} className="sr-only" />
+        <input type="file" accept="image/*" capture="environment" onChange={onChange ?? send} className={FILE_OVER} />
       </label>
     </Button>
   );
@@ -91,6 +91,7 @@ export function ShotLayer({ albumId, answers }: { albumId: string; answers: Defa
       {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
       <img src={shot.url} alt="찍은 사진" className={cn("max-h-[50dvh] w-full rounded-[2px] object-contain", state === "sending" && "opacity-60")} />
       <p role={failed ? "alert" : "status"} className={cn("mt-4 break-keep text-center font-bold", failed && "text-destructive")}>{failed ? state.error : state === "done" ? "앨범에 넣었어요." : "앨범에 넣는 중…"}</p>
+      <p className="mt-1 break-keep text-center text-sm text-muted-foreground">{whereItGoes(shared(answers))}</p>
       {state !== "sending" && (
         <div className="mt-5 flex gap-2">
           <Button type="button" variant="outline" size="lg" className="flex-1 px-3" onClick={close}>{failed ? "사진 버리기" : "완료"}</Button>

@@ -1,3 +1,4 @@
+import { FILE_OVER } from "@/features/memories/upload-photo";
 import { Eraser, ImagePlus, Sticker, LayoutTemplate, MousePointer2, PenLine, Type } from "lucide-react";
 import type { ChangeEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,9 @@ export function EditorTools({ tool, onTool, onTemplate, onPhoto, onText, onMater
       <ToolButton icon={<MousePointer2 />} label="선택" active={tool === "select"} onClick={() => onTool("select")} />
       {onTemplate && <ToolButton icon={<LayoutTemplate />} label="템플릿" onClick={onTemplate} />}
       {typeof onPhoto === "function" ? <ToolButton icon={<ImagePlus />} label="사진" onClick={onPhoto} /> : (
-        <label className={toolClass()}>
+        <label className={cn(toolClass(), "relative")}>
           <ImagePlus />사진
-          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={onPhoto.upload} disabled={onPhoto.disabled} />
+          <input type="file" className={FILE_OVER} accept="image/jpeg,image/png,image/webp" onChange={onPhoto.upload} disabled={onPhoto.disabled} />
         </label>
       )}
       <ToolButton icon={<Type />} label="텍스트" onClick={onText} />

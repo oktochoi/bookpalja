@@ -19,6 +19,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # One test uses the engine of iPhones; the others use the Chrome that is there.
+      - if: matrix.task == 'test:e2e'
+        run: npx playwright install --with-deps webkit
       - run: npm run ${{ matrix.task }}
         env:
           NEXT_TELEMETRY_DISABLED: "1"

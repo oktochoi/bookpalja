@@ -37,9 +37,11 @@ test("an album tells its days, and its photos open large and turn", async ({ pag
   // By finger.
   await page.getByRole("button", { name: /16일.*크게 보기/ }).click();
   await viewer.getByRole("img").evaluate((img) => {
-    const at = (x: number) => new Touch({ identifier: 1, target: img, clientX: x, clientY: 300 });
-    img.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [at(300)], changedTouches: [at(300)] }));
-    img.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [at(120)] }));
+    Element.prototype.setPointerCapture = () => {}; // there is no real finger
+    const send = (type: string, x: number) => img.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", clientX: x, clientY: 300 }));
+    send("pointerdown", 300);
+    send("pointermove", 200);
+    send("pointerup", 120);
   });
   await expect(viewer.getByText("2 / 3")).toBeVisible();
   await viewer.getByRole("link", { name: "수정·삭제" }).click();
@@ -118,9 +120,9 @@ test("photos bring their day, and those that do not fit are named", async ({ pag
   await expect(page.getByAltText(/고른 사진/)).toHaveCount(10);
   await expect(page.getByRole("alert").filter({ hasText: "10장까지" })).toHaveText("사진은 한 기록에 10장까지예요. 3장은 담지 않았어요: more-6.jpg, more-7.jpg, more-8.jpg");
   await expect(day).toHaveValue("2026-08-15");
-  // Ten photos do not push the words away.
+  // All ten are in sight, and the words still begin on the same screen.
   const [photos, words] = [await page.getByAltText("고른 사진 1", { exact: true }).boundingBox(), await page.getByLabel("그때 어떤 일이 있었나요?").boundingBox()];
-  expect(words!.y - photos!.y).toBeLessThan(500);
+  expect(words!.y - photos!.y).toBeLessThan(560);
   await page.route("**/photos", async (route) => { await new Promise((resolve) => setTimeout(resolve, 150)); await route.continue(); });
   await page.getByRole("button", { name: "기록 남기기" }).click();
   await expect(page.getByRole("progressbar", { name: "사진 올리기" })).toBeVisible();

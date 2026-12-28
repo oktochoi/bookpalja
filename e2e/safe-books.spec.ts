@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { befriend, createAlbum, signUp } from "./accounts";
-import { orderFromShelf, saved, visible, write } from "./book-steps";
+import { orderFromShelf, saved, visible, write, unprinted } from "./book-steps";
 
 /** A diary of everything in the album, up to where it is confirmed. */
 async function diary(page: Page, album: string) {
@@ -18,6 +18,7 @@ test("who has to allow printing is known before the book is made, and asked alon
   await write(page, album, ["#3248be"], "내 바다", "2026-08-14");
   const friend = await befriend(page, browser, album, "하린");
   await write(friend, album, ["#c0392b"], "하린의 바다", "2026-08-15");
+  await unprinted(friend, "하린의 바다"); // from when printing was asked for
   await friend.goto(album);
 
   await diary(page, album);

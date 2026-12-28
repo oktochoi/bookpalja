@@ -30,7 +30,13 @@ test("photos and words become a memory that can be changed and deleted", async (
     file("c.jpg", await jpeg(900, 900, "#f4c86b")),
   ]);
   await expect(page.getByAltText(/고른 사진/)).toHaveCount(3);
-  await page.getByRole("button", { name: "사진 2 앞으로" }).click(); // the blue portrait first
+  // The blue portrait first.
+  await page.getByRole("button", { name: "사진 2 크게 보기" }).click();
+  const large = page.getByRole("dialog", { name: "고른 사진 크게 보기" });
+  await expect(large.getByText("2 / 3")).toBeVisible();
+  await large.getByRole("button", { name: "앞으로" }).click();
+  await expect(large.getByText("1 / 3 · 대표 사진")).toBeVisible();
+  await large.getByRole("button", { name: "닫기" }).click();
   await page.getByRole("button", { name: "사진 3 빼기" }).click();
   await page.getByLabel("그때 어떤 일이 있었나요?").fill("첫눈 오던 날\n다 같이 뛰어나갔다");
   await page.getByLabel("날짜 (선택)").fill("2026-12-18");

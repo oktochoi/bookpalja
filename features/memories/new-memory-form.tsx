@@ -1,23 +1,24 @@
 "use client";
 
 import { chip } from "@/components/ui/choice";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { LeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import type { Defaults } from "@/lib/consent";
-import { PHOTOS_MAX, type Sharing, formatDay } from "@/lib/memories";
+import { PHOTOS_MAX, formatDay } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
 import { dayOfPhoto } from "@/lib/photo-date";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
 import { Shutter } from "./camera";
 import { MemoryFields } from "./memory-fields";
+import { PhotoPicks, moved } from "./photo-picks";
 import { preparePhoto } from "./prepare-photo";
-import { SharingFields, shared } from "./sharing-fields";
-import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
+import { shared, whereItGoes } from "./sharing-fields";
+import { FILE_OVER, PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 type Item = { key: string; name: string; blob: Blob; url: string; /** When its camera says it was taken. */ day: string | null; assetId?: string; error?: string };
 
@@ -34,7 +35,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
   const router = useRouter();
   // Kept across retries, so a lost answer cannot create the memory twice.
   const idsRef = useRef(new Map<string, string>());
-  const detailsRef = useRef<HTMLDivElement>(null);
+  const detailsRef = useRef<HTMLParagraphElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [caption, setCaption] = useState("");
   /** Null until someone chooses: then it is the day the photos were taken, or else today. */
@@ -43,7 +44,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
   const [apart, setApart] = useState<boolean | null>(null);
   /** For the photos among them that do not say. */
   const [undatedDay, setUndatedDay] = useState("");
-  const [sharing, setSharing] = useState<Sharing>(() => shared(answers));
+  const sharing = shared(answers);
   const [busy, setBusy] = useState<string | null>(null);
   /** How many of the photos have been sent. */
   const [sent, setSent] = useState<number | null>(null);
@@ -102,15 +103,9 @@ function Form({ albumId, today, lastDay, answers }: Props) {
   const pickEarly = useEffectEvent(() => { if (inputRef.current?.files?.length) void pick(inputRef.current); });
   useEffect(() => pickEarly(), []);
 
-  const move = (index: number, by: 1 | -1) =>
-    setItems((all) => {
-      const next = [...all];
-      [next[index], next[index + by]] = [next[index + by], next[index]];
-      return next;
-    });
-  function remove(item: Item) {
-    URL.revokeObjectURL(item.url);
-    setItems((all) => all.filter((other) => other.key !== item.key));
+  function remove(key: string) {
+    URL.revokeObjectURL(items.find((item) => item.key === key)!.url);
+    setItems((all) => all.filter((item) => item.key !== key));
   }
 
   async function submit(event: FormEvent) {
@@ -162,39 +157,25 @@ function Form({ albumId, today, lastDay, answers }: Props) {
   }
 
   const locked = !!busy || done;
+  const adder = (label: string, className: string) => (
+    <label className={cn("relative flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-input bg-card p-2 text-center font-bold text-primary hover:border-primary", className, locked && "pointer-events-none opacity-50")}>
+      <ImagePlus aria-hidden className={items.length ? "size-6" : "size-8"} />
+      <span className={cn("break-keep", items.length > 0 && "text-sm")}>{label}</span>
+      {!items.length && <span className="text-sm font-normal text-muted-foreground">한 번에 {PHOTOS_MAX}장까지</span>}
+      <input type="file" multiple accept={PHOTO_TYPES} ref={inputRef} onChange={(event) => pick(event.target)} className={FILE_OVER} />
+    </label>
+  );
   return (
     <form onSubmit={submit} className="grid gap-8 md:grid-cols-[1fr_minmax(0,400px)] md:gap-14">
       <fieldset disabled={locked} className="min-w-0">
         <legend className="sr-only">사진</legend>
         {notice && <p role="alert" className="mb-3 whitespace-pre-line break-keep rounded-[10px] bg-secondary px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]">{notice}</p>}
         {items.length > 0 && (
-          <ol className={cn("mb-3 grid gap-3", items.length > 1 && "md:grid-cols-2", items.length > 2 && "lg:grid-cols-3", items.length > 1 && "max-md:-mx-5 max-md:auto-cols-[42vw] max-md:grid-flow-col max-md:overflow-x-auto max-md:px-5")}>
-            {items.map((item, i) => (
-              <li key={item.key}>
-                <div className={cn("relative overflow-hidden rounded-[2px] bg-muted", items.length > 1 && "aspect-square", item.error && "ring-2 ring-destructive")}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-                  <img src={item.url} alt={`고른 사진 ${i + 1}`} className={items.length > 1 ? "h-full w-full object-cover" : "max-h-[480px] w-full object-contain"} />
-                  <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => remove(item)} className="absolute right-1 top-1 grid size-11 cursor-pointer place-items-center"><span className="grid size-8 place-items-center rounded-full bg-black/65 text-white"><X className="size-4" /></span></button>
-                </div>
-                {(items.length > 1 || item.error) && (
-                  <div className="flex items-center justify-between text-sm">
-                    <button type="button" aria-label={`사진 ${i + 1} 앞으로`} disabled={i === 0} onClick={() => move(i, -1)} className="size-11 cursor-pointer disabled:opacity-25">←</button>
-                    <span className={cn("break-keep text-center", item.error && "font-bold text-destructive")}>{item.error ?? (i === 0 ? "대표" : i + 1)}</span>
-                    <button type="button" aria-label={`사진 ${i + 1} 뒤로`} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="size-11 cursor-pointer disabled:opacity-25">→</button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
+          <PhotoPicks name="고른 사진" photos={items.map(({ key, url, error }) => ({ key, src: url, error }))} onMove={(from, to) => setItems((all) => moved(all, from, to))} onRemove={remove}>
+            {items.length < PHOTOS_MAX && adder("더 추가", "aspect-square")}
+          </PhotoPicks>
         )}
-        {items.length < PHOTOS_MAX && (
-          <label className={cn("flex cursor-pointer items-center justify-center gap-3 rounded-[10px] border-2 border-dashed border-input bg-card font-bold text-primary hover:border-primary", items.length ? "h-14" : "h-60 flex-col md:h-80", locked && "pointer-events-none opacity-50")}>
-            <ImagePlus className={items.length ? "size-5" : "size-8"} />
-            {items.length ? "사진 더 추가하기" : "사진 고르기"}
-            {!items.length && <span className="text-sm font-normal text-muted-foreground">한 번에 {PHOTOS_MAX}장까지</span>}
-            <input type="file" multiple accept={PHOTO_TYPES} ref={inputRef} onChange={(event) => pick(event.target)} className="sr-only" />
-          </label>
-        )}
+        {!items.length && adder("사진 고르기", "h-60 md:h-80")}
         {items.length < PHOTOS_MAX && <Shutter className={cn("mt-2 w-full bg-card", locked && "pointer-events-none opacity-50")} onChange={(event) => pick(event.target, true)} />}
       </fieldset>
 
@@ -229,14 +210,14 @@ function Form({ albumId, today, lastDay, answers }: Props) {
             </fieldset>
           )}
         </MemoryFields>
-        <div ref={detailsRef} className="scroll-mb-44"><SharingFields value={sharing} onChange={setSharing} disabled={locked} /></div>
+        <p ref={detailsRef} className="scroll-mb-32 break-keep text-sm leading-relaxed text-muted-foreground">{whereItGoes(sharing)}</p>
         <div className="sticky bottom-0 -mx-5 border-t bg-background px-5 py-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:p-0">
           {error && <p role="alert" className="mb-3 whitespace-pre-line break-keep font-bold text-destructive [overflow-wrap:anywhere]">{error}</p>}
           {sent !== null && <progress aria-label="사진 올리기" value={sent} max={items.length} className="mb-3 block h-1.5 w-full overflow-hidden rounded-full bg-border accent-primary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary" />}
           {/* On phones the fields themselves are below this bar. */}
           {!busy && (
             <button type="button" onClick={() => detailsRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })} className="mb-2 flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left text-sm md:hidden">
-              <span className="min-w-0 break-keep"><b>{split ? `기록 ${parts.length}개, ${shortDay(taken[0])}부터` : shortDay(day)}</b><span className="block text-muted-foreground">인쇄 {sharing.print_consent ? "허락함" : "허락 안 함"}{sharing.gift_consent !== undefined && ` · 선물 ${sharing.gift_consent ? "허락함" : "허락 안 함"}`}</span></span>
+              <span className="min-w-0 break-keep"><b>{split ? `기록 ${parts.length}개, ${shortDay(taken[0])}부터` : shortDay(day)}</b></span>
               <span className="shrink-0 font-bold text-primary">바꾸기</span>
             </button>
           )}

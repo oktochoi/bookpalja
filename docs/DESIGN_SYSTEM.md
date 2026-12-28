@@ -59,6 +59,8 @@ UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/dis
 - 입력은 `Input`, `TextField`, `TextArea`, `SelectField`를 쓰고, 그 밖의 칸은 `field`(`components/ui/input.tsx`)를 쓴다.
 - 여럿 가운데 고르는 것은 `chip`, 보이는 내용을 바꾸는 것은 `Tabs`(`components/ui/choice.tsx`). 글 링크는 `textLink("strong" | "quiet")`, 돌아가기는 `BackLink`(`components/ui/text-link.tsx`).
 - 확인 창의 빨간 단추는 잃으면 되찾을 수 없는 일에만 쓴다. 다시 할 수 있는 일은 `tone="default"`.
+- 아이폰: hover는 마우스가 있을 때만 쓴다(`hoverOnlyWhenSupported`). 파일을 고르는 칸은 입력이 라벨 전체를 덮는다(`FILE_OVER`). 사파리는 SVG 안쪽의 `touch-action`을 믿을 수 없으므로, 책 위에서 무언가를 잡고 있는 동안은 `touchmove`를 막아 화면이 움직이지 않게 한다. 손가락의 떨림은 10px까지 누르기로 본다.
+- 크게 보는 사진은 `Zoomable`을 쓴다. 두 손가락, 두 번 두드리기, 단추로 확대한다. 책에서 고른 것은 두 손가락으로 크기를 바꾼다.
 - 편집기에는 사용법을 늘 띄우지 않는다. 사용법은 도움말, 결과는 알림에만 둔다. 처음 여는 사람에게도 안내 띠를 띄우지 않는다.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
 

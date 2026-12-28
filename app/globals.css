@@ -44,9 +44,14 @@
   }
   /* The only place that says where the keyboard is. What is chosen by a hidden input shows it around its label. */
   :focus-visible,
-  label:has(input.sr-only:focus-visible) {
+  label:has(input.sr-only:focus-visible),
+  label:has(input[type="file"]:focus-visible) {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
+  }
+  /* No waiting for a second tap, and no page growing under quick taps. */
+  a, button, label, summary, input, select, textarea, [role="button"], [role="menuitem"] {
+    touch-action: manipulation;
   }
   body {
     @apply bg-background text-foreground;

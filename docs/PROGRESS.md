@@ -549,3 +549,12 @@
 - 실기기/실물 검사: 없음.
 - 미해결 및 다음 작업: 다음은 7단계 첫 화면.
 - 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md, DESIGN_SYSTEM.md.
+
+### 2026-12-28 | 휴대폰에서 사진 추가하기, 아이폰 터치, 종이책 선택 칸 없애기
+- 목표: 사용자 의견. 휴대폰에서 사진을 추가할 때 고르기와 확대가 어렵다, 아이폰에서 터치가 잘 안 된다, 종이책 허락 칸은 필요 없다.
+- 실제 변경 파일: features/memories/(photo-picks, zoomable 새로 만듦, new-memory-form, memory-photos, photo-viewer, sharing-fields, camera, memory-owner-tools), features/editor/book-canvas.tsx, features/friends/(join-form, consent-tools), app/globals.css, tailwind.config.ts, 처리방침과 약관 문구, e2e/iphone.spec.ts, .github/workflows/ci.yml.
+- 확인된 결과: 고른 사진이 한 화면에 모두 보이고, 누르면 크게 열려 확대(두 손가락, 두 번 두드리기, 단추), 순서, 빼기를 한다. 앨범의 크게 보기도 같다. 책에서 고른 것은 두 손가락으로 크기를 바꾼다. 새 기록은 종이책에 바로 쓸 수 있고 선택 칸이 없다(ADR-044).
+- 아이폰에서 고친 것: 책 위에서 사진을 잡은 동안 화면이 스크롤되지 않게 함, 손가락이 조금 떨려도 누르기로 봄, 터치에서 hover가 켜지지 않게 함, 사진 고르는 칸 전체가 바로 눌림, 두 번 두드려도 페이지가 확대되지 않음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개 통과. 새 e2e 1개는 Playwright의 WebKit(사파리 엔진)에서 iPhone 13 크기로 통과했다. e2e 전체 실행은 120개 중 119개 통과, 1개는 새 기록도 인쇄 허락을 묻는다고 본 예전 테스트라 고쳐서 따로 통과했다.
+- 실기기/실물 검사: 없음. 아이폰에서 터치가 안 되던 원인은 코드와 사파리의 알려진 동작으로 추정한 것이다. 실제 아이폰에서 확인해야 한다.
+- 관련 결정 문서: DECISIONS.md ADR-044.

@@ -367,6 +367,11 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
     await db.query("insert into private.server_keys (hash) values (encode(sha256(convert_to($1, 'UTF8')), 'hex')) on conflict do nothing", ["e2e-server-key-e2e-server-key-e2e"]);
     reply = { body: {} };
   }
+  // As written while printing was still asked for.
+  if (url.pathname === "/test/unprinted") {
+    await db.query("update memories set print_consent = false where caption = $1", [url.searchParams.get("caption")]);
+    reply = { body: {} };
+  }
   // As written before albums were shared as a whole.
   if (url.pathname === "/test/old") {
     await db.query("update memories set visibility = $2, digital_consent = false, print_consent = false where caption = $1", [url.searchParams.get("caption"), url.searchParams.get("visibility")]);

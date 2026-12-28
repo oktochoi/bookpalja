@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, someoneElse } from "./accounts";
-import { fillOrder, makeBook, old, put, saved, visible, write } from "./book-steps";
+import { fillOrder, makeBook, old, put, saved, unprinted, visible, write } from "./book-steps";
 
 test("friends join by link, share memories, and leave the book when they say so", async ({ page, browser }) => {
   test.slow();
@@ -55,6 +55,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend.getByRole("button", { name: /내보내기|초대 링크/ })).toHaveCount(0);
 
   await write(friend, album, ["#c0392b"], "하린의 사진", "2026-08-02");
+  await unprinted(friend, "하린의 사진");
   await write(friend, album, [], "하린의 비밀", "2026-08-03");
   await old(friend, "하린의 비밀", "private");
 

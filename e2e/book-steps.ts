@@ -17,6 +17,8 @@ export async function write(page: Page, album: string, colors: string[], caption
 }
 /** Makes a memory one from before albums were shared as a whole. */
 export const old = (page: Page, caption: string, visibility: "private" | "members") => page.request.get(`${FAKE}/test/old?${new URLSearchParams({ caption, visibility })}`);
+/** Makes a memory one from when printing was asked for, and was not allowed. */
+export const unprinted = (page: Page, caption: string) => page.request.get(`${FAKE}/test/unprinted?${new URLSearchParams({ caption })}`);
 export async function fillOrder(page: Page, quantity = "2") {
   // Books in tests are mostly empty, which is told first.
   await page.getByRole("button", { name: "주소 적기" }).or(page.getByLabel("몇 권")).first().waitFor();

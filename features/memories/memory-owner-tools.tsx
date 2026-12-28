@@ -89,13 +89,10 @@ export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be 
     <>
       <MemoryText memory={memory} />
       {memory.digital_consent ? (
-        <>
-        <p className="mt-6 break-keep text-sm font-bold">다른 멤버가 만든 책에 쓰기</p>
-        <dl className="mt-1 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
-          {([["종이책 인쇄", memory.print_consent], ["선물 링크", gift]] as const).map(([what, on]) => on !== undefined && <Fragment key={what}><dt className="text-muted-foreground">{what}</dt><dd>{on ? "허락함" : "허락 안 함"}</dd></Fragment>)}
+        <dl className="mt-6 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
+          {/* Printing is only told where it was never allowed. */}
+          {([["다른 멤버의 종이책", memory.print_consent ? undefined : false], ["선물 링크", gift]] as const).map(([what, on]) => on !== undefined && <Fragment key={what}><dt className="text-muted-foreground">{what}</dt><dd>{on ? "보임" : what === "선물 링크" ? "보이지 않음" : "담지 않음"}</dd></Fragment>)}
         </dl>
-        {(!memory.print_consent || gift === false) && <p className="mt-2 break-keep text-sm text-muted-foreground">내가 만든 책에는 들어가요.</p>}
-        </>
       ) : <p className="mt-6 break-keep text-sm text-muted-foreground">다른 멤버는 책에 담을 수 없는 기록이에요.</p>}
       <div className="mt-6 flex gap-5 text-sm">
         <button type="button" className={textLink("strong")} onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing, photos: kept(memory.photos) })}>수정하기</button>

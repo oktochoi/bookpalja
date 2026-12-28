@@ -1,13 +1,13 @@
 "use client";
 
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { PrivatePhoto } from "@/components/private-photo";
 import { PHOTOS_MAX, type Photo } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
+import { PhotoPicks, moved } from "./photo-picks";
 import { preparePhoto } from "./prepare-photo";
-import { PHOTO_TYPES, unopened } from "./upload-photo";
+import { FILE_OVER, PHOTO_TYPES, unopened } from "./upload-photo";
 
 /** One that is in the memory, or one that was chosen here and is sent when the edit is saved. */
 export type EditPhoto = { key: string; photo: Photo } | { key: string; blob: Blob; url: string; assetId?: string };
@@ -43,22 +43,14 @@ export function MemoryPhotos({ photos, onChange, disabled }: { photos: EditPhoto
     <fieldset disabled={disabled || opening} className="min-w-0">
       <legend className="mb-2 text-sm font-bold">사진 {photos.length}장</legend>
       {notice && <p role="alert" className="mb-3 whitespace-pre-line break-keep rounded-[10px] bg-secondary px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]">{notice}</p>}
-      <ul className="grid grid-cols-4 gap-2">
-        {photos.map((one, i) => (
-          <li key={one.key} className="relative">
-            <PrivatePhoto src={"photo" in one ? `/api/photos/${one.photo.id}/thumb` : one.url} alt={`기록의 사진 ${i + 1}`} className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
-            <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => onChange((all) => all.filter(({ key }) => key !== one.key))} className="absolute right-0 top-0 grid size-11 cursor-pointer place-items-start justify-items-end p-1"><span className="grid size-7 place-items-center rounded-full bg-black/65 text-white"><X className="size-4" /></span></button>
-          </li>
-        ))}
+      <PhotoPicks name="기록의 사진" photos={photos.map((one) => ({ key: one.key, ...("photo" in one ? { src: `/api/photos/${one.photo.id}/thumb`, large: `/api/photos/${one.photo.id}/view` } : { src: one.url }) }))} onMove={(from, to) => onChange((all) => moved(all, from, to))} onRemove={(key) => onChange((all) => all.filter((one) => one.key !== key))}>
         {room > 0 && (
-          <li>
-            <label className={cn("grid aspect-square min-h-11 w-full cursor-pointer place-items-center rounded-[10px] border-2 border-dashed border-input bg-card text-primary hover:border-primary", (disabled || opening) && "pointer-events-none opacity-50")}>
-              <ImagePlus aria-hidden className="size-5" /><span className="sr-only">사진 더 추가하기</span>
-              <input type="file" multiple accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className="sr-only" />
-            </label>
-          </li>
+          <label className={cn("relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-input bg-card text-sm font-bold text-primary hover:border-primary", (disabled || opening) && "pointer-events-none opacity-50")}>
+            <ImagePlus aria-hidden className="size-6" />더 추가
+            <input type="file" multiple accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className={FILE_OVER} />
+          </label>
         )}
-      </ul>
+      </PhotoPicks>
     </fieldset>
   );
 }

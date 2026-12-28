@@ -74,11 +74,9 @@ test("what was written is not left behind without a question, and the phone show
   await page.goto(`${album}/memories/new`);
   await expect(page.getByRole("heading", { level: 1, name: "기록 남기기" })).toBeVisible();
   const change = page.getByRole("button", { name: /바꾸기$/ });
-  await expect(change).toContainText("인쇄 허락 안 함 · 선물 허락 안 함");
   await change.click();
-  await expect(page.getByLabel(/종이책으로 인쇄해도 돼요/)).toBeInViewport();
-  await page.getByLabel(/종이책으로 인쇄해도 돼요/).check();
-  await expect(change).toContainText("인쇄 허락함 · 선물 허락 안 함");
+  await expect(page.getByText("앨범 멤버가 만드는 책과 종이책에 들어가요.", { exact: false })).toBeInViewport();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
   await caption(page).fill("쓰던 글");
   const back = page.getByRole("main").getByRole("link").first();
   const dialog = page.getByRole("dialog", { name: "쓰던 기록을 두고 나갈까요?" });

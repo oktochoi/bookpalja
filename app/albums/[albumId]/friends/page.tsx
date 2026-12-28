@@ -116,9 +116,9 @@ async function Friends({ params }: { params: Params }) {
         )}
         {answers && (
           <section aria-labelledby="answers" className="border-t pt-6">
-            <h2 id="answers" className="text-lg font-bold">다른 멤버가 만든 책에 내 사진 쓰기</h2>
+            <h2 id="answers" className="text-lg font-bold">앨범 밖으로 보내는 책에 내 사진 보이기</h2>
             <MyDefaults key={`${answers.print} ${answers.gift}`} albumId={albumId} answers={{ print: answers.print, gift: answers.gift }} />
-            <p className="break-keep text-sm text-muted-foreground">앞으로 올리는 기록에 처음부터 골라 둘 답이에요. 이미 올린 기록은 그 기록의 ‘수정하기’에서 바꿔요.</p>
+            <p className="break-keep text-sm text-muted-foreground">앞으로 올리는 기록에 적용돼요. 이미 올린 기록은 그 기록의 ‘수정하기’에서 바꿔요.</p>
           </section>
         )}
         {!!kept.data?.length && (

@@ -3,8 +3,7 @@
 import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
-import { PermissionChecks } from "@/features/memories/sharing-fields";
-import type { Defaults } from "@/lib/consent";
+import { GiftCheck } from "@/features/memories/sharing-fields";
 import { createClient } from "@/lib/supabase/client";
 import { askToJoin } from "./actions";
 
@@ -18,7 +17,7 @@ const PROBLEMS: Record<string, string> = {
  * itself, because Supabase counts such sign-ins per address. `asks`: the database keeps the answers.
  */
 export function JoinForm({ token, named, asks }: { token: string; named: boolean; asks: boolean }) {
-  const [answers, setAnswers] = useState<Defaults>({ print: false, gift: false });
+  const [gift, setGift] = useState(false);
   const [error, setError] = useState<string>();
   const [nameError, setNameError] = useState<string>();
   const [pending, start] = useTransition();
@@ -39,7 +38,7 @@ export function JoinForm({ token, named, asks }: { token: string; named: boolean
             if (refused) return setError(PROBLEMS[refused.code ?? ""] ?? "참여하지 못했어요. 잠시 후 다시 시도해 주세요.");
           }
         }
-        setError((await askToJoin(token, asks ? answers : null, name)).error);
+        setError((await askToJoin(token, asks ? { print: true, gift } : null, name)).error);
       } catch {
         setError("연결이 끊겼어요. 다시 시도해 주세요.");
       }
@@ -50,10 +49,9 @@ export function JoinForm({ token, named, asks }: { token: string; named: boolean
       {!named && <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범 멤버에게 보여요. 가입은 하지 않아도 돼요." error={nameError} disabled={pending} />}
       {asks && (
         <fieldset disabled={pending} className="border-t pt-3 text-sm">
-          <legend className="sr-only">다른 멤버가 만든 책에 내 사진 쓰기</legend>
-          <p aria-hidden className="font-bold">다른 멤버가 만든 책에 내 사진 쓰기</p>
-          <PermissionChecks value={answers} onChange={setAnswers} />
-          <p className="break-keep text-muted-foreground">고르지 않아도 참여할 수 있고, 기록마다 바꿀 수 있어요.</p>
+          <legend className="sr-only">앨범 밖으로 보내는 책에 내 사진 보이기</legend>
+          <GiftCheck checked={gift} onChange={setGift} />
+          <p className="break-keep text-muted-foreground">책을 링크로 선물받은 앨범 밖의 사람에게도 내 사진이 보여요. 고르지 않아도 참여할 수 있어요.</p>
         </fieldset>
       )}
       {error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{error}</p>}

@@ -8,7 +8,7 @@ import { BookCover, COVERS, COVER_STYLES, type CoverColor } from "@/components/b
 import { Button, IconButton } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { preparePhoto } from "@/features/memories/prepare-photo";
-import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "@/features/memories/upload-photo";
+import { FILE_OVER, PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "@/features/memories/upload-photo";
 import { CATEGORY_MAX, COVER_PHOTOS_MAX, type Cover, type CoverStyle, DEFAULT_LAYOUT, FIRST_COLORS, FIRST_PURPOSES, PURPOSES, type Purpose, TITLE_MAX, coverPhotos } from "@/lib/albums";
 import { newId } from "@/lib/new-id";
 import { WHO_SEES } from "@/lib/sharing";
@@ -191,9 +191,9 @@ function Form({ today, styles, album }: Props) {
           </span>
         ))}
         {(room === 1 || shown.length < room) && (
-          <label className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border bg-card px-4 text-sm font-bold text-primary hover:border-primary", shown.length ? "h-11" : "h-20 border-dashed border-input px-7", locked && "pointer-events-none opacity-50")}>
+          <label className={cn("relative flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border bg-card px-4 text-sm font-bold text-primary hover:border-primary", shown.length ? "h-11" : "h-20 border-dashed border-input px-7", locked && "pointer-events-none opacity-50")}>
             <ImagePlus className="size-5" />{room === 1 && shown.length ? "사진 바꾸기" : shown.length ? "더 넣기" : "사진 추가"}
-            <input ref={inputRef} type="file" multiple={room > 1} accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className="sr-only" />
+            <input ref={inputRef} type="file" multiple={room > 1} accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className={FILE_OVER} />
           </label>
         )}
       </div>

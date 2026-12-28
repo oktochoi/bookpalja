@@ -2,10 +2,12 @@ import type { Defaults } from "@/lib/consent";
 import type { Sharing } from "@/lib/memories";
 import { cn } from "@/lib/utils";
 
-/** An album is shared by everyone in it. Printing and gifts start with what the writer answered for this album; null when it was not kept. */
-export const shared = (answers: Defaults | null): Sharing => ({
-  visibility: "members", digital_consent: true, print_consent: answers?.print ?? false, ...(answers?.gift !== undefined && { gift_consent: answers.gift }),
+/** An album is shared by everyone in it, also for printing. Only gifts to people outside start with what the writer answered; null when it was not kept. */
+export const shared = (answers: Pick<Defaults, "gift"> | null): Sharing => ({
+  visibility: "members", digital_consent: true, print_consent: true, ...(answers?.gift !== undefined && { gift_consent: answers.gift }),
 });
+export const whereItGoes = ({ gift_consent }: Sharing) =>
+  `앨범 멤버가 만드는 책과 종이책에 들어가요. ${gift_consent === false ? "앨범 밖으로 보내는 선물에는 보이지 않아요." : "선물 링크를 받은 사람도 볼 수 있어요."}`;
 
 export const Check = ({ label, checked, onChange, className }: { label: string; checked: boolean; onChange: (on: boolean) => void; className?: string }) => (
   <label className={cn("flex min-h-11 cursor-pointer items-start gap-3 py-2.5", className)}>
@@ -14,33 +16,17 @@ export const Check = ({ label, checked, onChange, className }: { label: string; 
   </label>
 );
 
-/** The two things that are asked for apart from sharing with the album. Both are about books of others: see ADR-037. */
-export function PermissionChecks({ value, onChange }: { value: Defaults; onChange: (value: Defaults) => void }) {
-  return (
-    <>
-      <Check label="종이책으로 인쇄해도 돼요" checked={value.print} onChange={(print) => onChange({ ...value, print })} />
-      {value.gift !== undefined && <Check label="선물 링크로 보여도 돼요" checked={value.gift} onChange={(gift) => onChange({ ...value, gift })} />}
-    </>
-  );
-}
+/** People outside the album see it only when its writer says so: see ADR-037 and ADR-044. */
+export const GiftCheck = ({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) => <Check label="선물 링크로 보여도 돼요" checked={checked} onChange={onChange} />;
 
-/** `kept`: what was written when it could still be kept from the others is only opened by its writer. */
-export function SharingFields({ value, kept, onChange, disabled }: { value: Sharing; kept?: Sharing; onChange: (value: Sharing) => void; disabled: boolean }) {
+/** `kept`: as it is now. What was written before everything was shared is only opened by its writer. */
+export function SharingFields({ value, kept, onChange, disabled }: { value: Sharing; kept: Sharing; onChange: (value: Sharing) => void; disabled: boolean }) {
   return (
     <fieldset disabled={disabled} className="text-sm disabled:opacity-50">
       <legend className="sr-only">함께 쓰기</legend>
-      {kept && !kept.digital_consent && <Check label="앨범 멤버와 함께 보고 책에 담기" checked={value.digital_consent} onChange={(on) => onChange(on ? shared({ print: false, gift: value.gift_consent }) : kept)} />}
-      {value.digital_consent && (
-        <>
-          <p className="break-keep font-bold">다른 멤버가 만든 책에 내 기록 쓰기</p>
-          <div className="mt-1">
-            <PermissionChecks value={{ print: value.print_consent, gift: value.gift_consent }} onChange={({ print, gift }) => onChange({ ...value, print_consent: print, ...(gift !== undefined && { gift_consent: gift }) })} />
-          </div>
-          <p className="break-keep leading-relaxed text-muted-foreground">{value.gift_consent === undefined
-            ? "앨범 멤버 모두가 보고 책에 담을 수 있어요. 책을 선물하면 받은 사람도 볼 수 있어요."
-            : "앨범 멤버는 모두 볼 수 있어요. 고르지 않으면 다른 멤버의 인쇄와 선물에서 빠져요. 내가 만든 책에는 들어가요."}</p>
-        </>
-      )}
+      {!kept.digital_consent && <Check label="앨범 멤버와 함께 보고 책과 종이책에 담기" checked={value.digital_consent} onChange={(on) => onChange(on ? shared({ gift: value.gift_consent }) : kept)} />}
+      {kept.digital_consent && !kept.print_consent && <Check label="다른 멤버의 종이책에도 담기" checked={value.print_consent} onChange={(print_consent) => onChange({ ...value, print_consent })} />}
+      {value.digital_consent && value.gift_consent !== undefined && <GiftCheck checked={value.gift_consent} onChange={(gift_consent) => onChange({ ...value, gift_consent })} />}
     </fieldset>
   );
 }
