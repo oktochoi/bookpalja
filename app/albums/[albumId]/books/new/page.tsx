@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden } from "@/components/album-hidden";
 import { AppShell } from "@/components/app-shell";
+import { FormLoading } from "@/components/loading";
 import { NewBookForm } from "@/features/books/new-book-form";
 import { requireUser } from "@/lib/auth/user";
 import { bookMemories, offered } from "@/lib/books";
@@ -29,5 +30,5 @@ async function Form({ params }: { params: Params }) {
 }
 
 export default function NewBookPage({ params }: { params: Params }) {
-  return <AppShell path="/library"><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">잠시만 기다려 주세요…</p>}><Form params={params} /></Suspense></AppShell>;
+  return <AppShell path="/library"><Suspense fallback={<FormLoading heading />}><Form params={params} /></Suspense></AppShell>;
 }

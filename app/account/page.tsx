@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
+import { FormLoading } from "@/components/loading";
 import { AuthForm } from "@/features/auth/auth-form";
 import { LeaveGuest } from "@/features/auth/leave-guest";
 import { requireUser } from "@/lib/auth/user";
@@ -26,5 +27,5 @@ async function Account() {
 }
 
 export default function AccountPage() {
-  return <AppShell path="/account"><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">불러오는 중이에요…</p>}><Account /></Suspense></AppShell>;
+  return <AppShell path="/account"><Suspense fallback={<FormLoading />}><Account /></Suspense></AppShell>;
 }

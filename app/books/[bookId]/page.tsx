@@ -7,6 +7,7 @@ import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { BookLoading } from "@/components/loading";
 import { BookReader } from "@/features/editor/book-reader";
 import { LiveBook } from "@/features/editor/live-book";
 import { editorFonts } from "@/features/editor/fonts";
@@ -32,7 +33,7 @@ async function Read({ params }: { params: Params }) {
   }
   return (
     <>
-      <Link href={`/albums/${book.album_id}?tab=books`} className="mb-2 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>
+      <Link href={`/albums/${book.album_id}`} className="mb-2 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>
       <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{book.title}</h1>
       <p className="mb-2 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 만드는 책</p>
       <Button asChild size="lg" className="mb-3"><Link href={`/books/${bookId}/edit`}><PenLine aria-hidden />함께 꾸미기</Link></Button>
@@ -43,5 +44,5 @@ async function Read({ params }: { params: Params }) {
 }
 
 export default function BookPage({ params }: { params: Params }) {
-  return <div className={editorFonts}><AppShell path="/library" footer={false}><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">책을 펼치는 중이에요…</p>}><Read params={params} /></Suspense></AppShell></div>;
+  return <div className={editorFonts}><AppShell path="/library" footer={false}><Suspense fallback={<BookLoading />}><Read params={params} /></Suspense></AppShell></div>;
 }

@@ -90,6 +90,15 @@
   animation-timing-function: cubic-bezier(0.4, 0.1, 0.3, 1);
   animation-fill-mode: forwards;
 }
+/* The same leaf while a book is on its way: over, a short rest, and the next one. */
+@keyframes leaf-loop {
+  0%, 15% { transform: rotateY(0deg); opacity: 1; }
+  80% { transform: rotateY(-180deg); opacity: 1; }
+  100% { transform: rotateY(-180deg); opacity: 0; }
+}
+.leaf-loop {
+  animation: leaf-loop 1.5s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .leaf { display: none; }
 }

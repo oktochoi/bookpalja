@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell, Notice } from "@/components/app-shell";
+import { ListLoading } from "@/components/loading";
 import { NotForYou, requireAdmin } from "@/features/orders/admin-only";
 import { formatShortDay } from "@/lib/friends";
 import { ORDER_STATUS, STATUSES, isStatus, won } from "@/lib/orders";
@@ -63,7 +64,7 @@ export default function AdminPage({ searchParams }: { searchParams: Search }) {
   return (
     <AppShell path="/admin" footer={false}>
       <h1 className="text-[28px] font-bold lg:text-4xl">주문 관리</h1>
-      <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">주문을 불러오는 중이에요…</p>}><Orders search={searchParams} /></Suspense>
+      <Suspense fallback={<ListLoading />}><Orders search={searchParams} /></Suspense>
     </AppShell>
   );
 }

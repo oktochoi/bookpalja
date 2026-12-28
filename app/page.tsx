@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 const container = "mx-auto w-full max-w-[1240px] px-5 lg:px-10";
 const heading = `${displayFont.className} break-keep text-[34px] leading-[1.25] lg:text-[56px]`;
 const lead = "break-keep text-[17px] leading-relaxed lg:text-xl lg:leading-relaxed";
-const Start = ({ className }: { className?: string }) => <Button asChild size="xl" className={className}><Link href="/albums/new">시작하기</Link></Button>;
+const Start = ({ className }: { className?: string }) => <Button asChild size="xl" className={className}><Link href="/library">시작하기</Link></Button>;
 
 /** On opening the page: the words rise, the photos come together. */
 const enter = "animate-in fade-in fill-mode-both duration-700 ease-out motion-reduce:animate-none";

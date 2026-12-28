@@ -11,7 +11,7 @@
 | /login | 정식 인증, 게스트 연결 | 오류/인증 진행 |
 | /albums/new | 이름, 커버, 공동체 목적, 선택적 마감 / 공간 만들기 | form validation |
 | /invite/[token] | 제한 정보, 외부 브라우저, 게스트 이름, 승인 요청 / 참여하기 | 만료/폐기/대기/승인/거절 |
-| /albums/[albumId] | 날짜별 사진/캡션, 기여자와 책 링크 / 사진 추가 | 빈 앨범, 업로드, 초대, 권한 실패 |
+| /albums/[albumId] | 책이 먼저, 그 아래 사진과 글(ADR-031) / 책 만들기 | 빈 앨범, 업로드, 초대, 권한 실패 |
 | /albums/[albumId]/memories/new | 사진 먼저, 한 줄·날짜, 공개 선택, 동의 / 기록 남기기 | 임시저장/재시도 |
 | /albums/[albumId]/memories/[memoryId] | 기록 상세 및 본인 수정 | 조회/수정/삭제/다른 작성자 |
 | /albums/[albumId]/books/new | 책 제목, 커버, 동의된 기록 선택 / 포토북 만들기 | 후보 없음/권한 실패 |

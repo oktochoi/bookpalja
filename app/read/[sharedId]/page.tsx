@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
+import { BookLoading } from "@/components/loading";
 import { BookReader } from "@/features/editor/book-reader";
 import { editorFonts } from "@/features/editor/fonts";
 import { requireUser } from "@/lib/auth/user";
@@ -35,5 +36,5 @@ async function Read({ params }: { params: Params }) {
 }
 
 export default function ReadPage({ params }: { params: Params }) {
-  return <div className={editorFonts}><AppShell path="/library" footer={false}><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">책을 펼치는 중이에요…</p>}><Read params={params} /></Suspense></AppShell></div>;
+  return <div className={editorFonts}><AppShell path="/library" footer={false}><Suspense fallback={<BookLoading />}><Read params={params} /></Suspense></AppShell></div>;
 }

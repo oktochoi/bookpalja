@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden } from "@/components/album-hidden";
 import { AppShell } from "@/components/app-shell";
+import { FormLoading } from "@/components/loading";
 import { NewMemoryForm } from "@/features/memories/new-memory-form";
 import { todayInKorea } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
@@ -28,5 +29,5 @@ async function Form({ params }: { params: Params }) {
 }
 
 export default function NewMemoryPage({ params }: { params: Params }) {
-  return <AppShell path="/library" footer={false}><Suspense fallback={<div className="h-96" />}><Form params={params} /></Suspense></AppShell>;
+  return <AppShell path="/library" footer={false}><Suspense fallback={<FormLoading heading />}><Form params={params} /></Suspense></AppShell>;
 }

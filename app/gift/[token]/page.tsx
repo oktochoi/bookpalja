@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { BookLoading } from "@/components/loading";
 import { OpenGift } from "@/features/sharing/open-gift";
 import { isGiftToken } from "@/lib/sharing";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +62,7 @@ export default function GiftPage({ params }: { params: Params }) {
     <div className="min-h-dvh">
       <AppHeader home="/" />
       <main className="mx-auto max-w-sm px-5 pb-20 pt-8 text-center">
-        <Suspense fallback={<p role="status" className="py-24 text-muted-foreground">선물을 가져오는 중이에요…</p>}><Gift params={params} /></Suspense>
+        <Suspense fallback={<BookLoading label="선물을 여는 중" />}><Gift params={params} /></Suspense>
       </main>
     </div>
   );

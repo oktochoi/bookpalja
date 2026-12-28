@@ -35,7 +35,7 @@ export const AppHeader = ({ home = "/library", children }: { home?: string; chil
 export function AppShell({ path, footer = true, children }: { path: string; footer?: boolean; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <AppHeader><Suspense><Account path={path} /></Suspense></AppHeader>
+      <AppHeader><Suspense fallback={<span aria-hidden className="size-9 rounded-full bg-muted" />}><Account path={path} /></Suspense></AppHeader>
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-5 pb-20 pt-4 lg:pt-8">{children}</main>
       {footer && <SiteFooter />}
     </div>
