@@ -19,6 +19,9 @@ const noMail = ({ code, message = "" }: Problem) => code === "email_address_not_
 /** What to tell the person who asked. */
 export function explainAuth(error: Problem) {
   if (noMail(error)) return "확인 메일을 보내지 못했어요. 모아의 메일 설정에 문제가 있어 지금은 다시 시도해도 받을 수 없어요.";
+  // Between two emails to the same address, or for the whole project in an hour: the code is the same.
+  const seconds = /after (\d+) seconds?/.exec(error.message ?? "")?.[1];
+  if (error.code === "over_email_send_rate_limit" && seconds) return `방금 메일을 보냈어요. ${seconds}초 뒤에 다시 시도해 주세요.`;
   if (ERRORS[error.code ?? ""]) return ERRORS[error.code!];
   if (!error.status || error.status >= 502) return "서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
   return "처리하지 못했어요. 잠시 후 다시 시도해 주세요.";

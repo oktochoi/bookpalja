@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { AuthForm } from "@/features/auth/auth-form";
-import { AuthPage } from "@/features/auth/auth-page";
+import { AuthEntry, AuthPage, type AuthSearch } from "@/features/auth/auth-page";
 
 export const metadata: Metadata = { title: "새 비밀번호" };
 
-export default function UpdatePasswordPage() {
+export default function UpdatePasswordPage({ searchParams }: { searchParams: AuthSearch }) {
   return (
     <AuthPage title="새 비밀번호를 정해 주세요.">
-      <AuthForm kind="update" />
+      <AuthEntry kind="update" search={searchParams} />
     </AuthPage>
   );
 }

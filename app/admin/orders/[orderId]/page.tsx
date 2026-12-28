@@ -95,10 +95,7 @@ async function Order({ params }: { params: Params }) {
             <Row name="남긴 말">{order.request_note || "없음"}</Row>
           </dl>
           {canceled ? <p className="mt-6 break-keep text-sm text-muted-foreground">취소된 주문이라 책 파일을 받을 수 없어요.</p> : (
-            <>
-              <Button asChild variant="outline" size="lg" className="mt-6"><a href={`/api/orders/${orderId}/file`} download>인쇄용 PDF 받기</a></Button>
-              <p className="mt-2 break-keep text-sm text-muted-foreground">신청한 순간의 책이에요. 사방 3mm 도련, 쪽 순서대로. 받으면 이름과 시각이 남아요.</p>
-            </>
+            <Button asChild variant="outline" size="lg" className="mt-6"><a href={`/api/orders/${orderId}/file`} download>인쇄용 PDF 받기</a></Button>
           )}
           {!!events?.length && (
             <section aria-labelledby="events" className="mt-8">

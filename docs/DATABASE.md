@@ -80,6 +80,12 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 ## 판매와 결제 (20261230000000)
 - `shop_settings`(한 줄, 가격표), `print_payments`(토스 결제, 함수만 씀), `print_order_events`(처리 기록, trigger만 씀), `private.server_keys`(서버 열쇠의 해시). 돈의 규칙은 `private.guard_order`, `begin_payment`, `record_payment`, `begin_refund`에 있고 어기면 `PT409`. PAYMENTS.md 4장.
 
+## 사람: 초대 링크, 소식, 탈퇴 (20261231000000)
+- `album_invites.link`: 8글자 링크. 방장만 읽는다. 이름을 token으로 하지 않은 까닭은 `invite_info(token)`처럼 매개변수와 이름이 같으면 SQL 함수에서 열이 이기기 때문이다.
+- `album_members`가 바뀌면 `person:<user id>` 비공개 채널에 빈 신호를 보낸다. 자기 채널만 들을 수 있다. 참여 요청은 방장과 본인에게만 간다. 보내지 못해도 승인은 그대로 된다.
+- 탈퇴는 세 단계이고 각각 다시 해도 된다: `close_account()`(앨범 넘기기, 내 것 삭제, 남은 파일 목록) → Storage에서 파일 삭제 → `delete_account()`(`auth.users` 삭제). 진행 중인 주문이 있거나 파일이 남으면 `PT409`. 지울 파일은 `private.discarded_photos`에 적어 두며 본인만 지울 수 있다.
+- 함께 쓰던 앨범은 계정이 있는 친구 가운데 먼저 들어온 사람이, 없으면 게스트가 이어받는다. 주문은 `orderer_id`를 비우고 남긴다.
+
 ## 하루 제한 (20261229000000)
 - assets 500, memories 500, albums 30, books 50, print_orders 20. 24시간 안에 만든 줄을 `private.limit_per_day` trigger가 세고, 넘으면 `PT429`로 거절한다(PostgREST가 HTTP 429로 답함). 지운 줄은 세지 않는다. 동시에 보낸 요청은 몇 개 더 들어갈 수 있다.
 - 주문하지 않은 인쇄 파일도 쌓일 수 있어 `orders` 저장소에 하루 30개 제한을 restrictive 정책으로 더했다.

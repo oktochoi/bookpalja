@@ -17,7 +17,7 @@ describe("paths", () => {
     }
   });
   it("opens only the front page, the account pages and those to read", () => {
-    expect(["/", "/login", "/signup", "/auth/confirm", "/invite/abc", "/about", "/help", "/contact", "/terms", "/privacy", "/licenses"].every(isPublicPath)).toBe(true);
+    expect(["/", "/login", "/signup", "/auth/confirm", "/invite/abc", "/about", "/help", "/contact", "/terms", "/privacy", "/licenses", "/auth/resend"].every(isPublicPath)).toBe(true);
     expect(["/library", "/albums/new", "/loginx", "/authors", "/invites", "/api/x", "/orders", "/helpers"].some(isPublicPath)).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { nextFromEmail } from "@/lib/auth/paths";
+import { inviteIn } from "@/lib/friends";
 import { createClient } from "@/lib/supabase/server";
 
 /** Where links in emails land: `token_hash` from supabase/templates, `code` from the default emails. */
@@ -17,5 +18,13 @@ export async function GET(request: NextRequest) {
     : tokenHash && type
       ? await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
       : null;
-  redirect(result && !result.error ? nextFromEmail(searchParams.get("next")) : "/login?notice=link");
+  if (!result || result.error) redirect(type === "recovery" ? "/auth/forgot-password?notice=reset" : "/login?notice=link");
+  const next = nextFromEmail(searchParams.get("next"));
+  // Only for the invitation they signed up through; no other link may ask in their name.
+  const invite = inviteIn(next);
+  if (invite && result.data.user?.user_metadata.joining === invite) {
+    const { error } = await supabase.rpc("join_album", { token: invite });
+    if (error) console.error("join after sign-up", error.code, error.message); // the page offers it again
+  }
+  redirect(next);
 }

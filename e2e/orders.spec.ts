@@ -13,17 +13,16 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   const book = await makeBook(page, album, "우리 바다");
   await put(page, { photo: 1 });
   // Ordering at once still takes the latest pages along.
-  await expect(page.getByRole("link", { name: "인쇄 주문하기" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "종이책 주문" })).toBeVisible();
   await page.getByRole("button", { name: "미리보기" }).click();
   const preview = page.getByRole("dialog", { name: "책 미리보기" });
   // What may print badly is told only now, and each leads to its part.
   await expect(preview.getByText("인쇄하면 흐릴 수 있어요")).toHaveCount(0);
-  await preview.getByRole("link", { name: "인쇄 주문하기" }).click();
+  await preview.getByRole("link", { name: "종이책 주문" }).click();
   await preview.getByRole("region", { name: "인쇄 확인" }).getByRole("button", { name: /사진.*인쇄하면 흐릴 수 있어요/ }).click();
   await expect(preview).toHaveCount(0);
   await expect(page.getByRole("region", { name: "선택한 항목" }).getByText("바꾸기")).toBeVisible();
-  await page.getByRole("button", { name: "미리보기" }).click();
-  await preview.getByRole("link", { name: "인쇄 주문하기" }).click();
+  await page.getByRole("link", { name: "종이책 주문" }).click(); // the header leads to the same check
   await preview.getByRole("link", { name: "이대로 주문하기" }).click();
   await expect(page.getByRole("heading", { name: "종이책으로 받아 볼까요?" })).toBeVisible();
 
@@ -106,8 +105,7 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   const album = await createAlbum(page, "취소 앨범");
   const book = await makeBook(page, album, "취소할 책");
   await page.goto("/library");
-  await page.getByRole("button", { name: "취소할 책 관리" }).click();
-  await page.getByRole("menuitem", { name: "인쇄 주문하기" }).click();
+  await page.getByRole("link", { name: "취소할 책 종이책 주문" }).click();
   await expect(page).toHaveURL(book.replace("/edit", "/order"));
   await fillOrder(page, "1");
   await submit(page);

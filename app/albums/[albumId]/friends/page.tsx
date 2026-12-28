@@ -1,4 +1,5 @@
 import { displayFont } from "@/components/display-font";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,11 +11,22 @@ import { Button } from "@/components/ui/button";
 import { ListLoading } from "@/components/loading";
 import { InviteLink } from "@/features/friends/invite-link";
 import { AllowPrinting, AnswerRequest, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
+import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { requireUser } from "@/lib/auth/user";
+import { origin } from "@/lib/origin";
+import type { Database } from "@/lib/supabase/database.types";
 import { formatShortDay } from "@/lib/friends";
 
 export const metadata: Metadata = { title: "함께하는 친구" };
 type Params = Promise<{ albumId: string }>;
+
+/** Without the link itself until the SQL that keeps it is applied. */
+async function readInvite(supabase: SupabaseClient<Database>, albumId: string) {
+  const full = await supabase.from("album_invites").select("expires_at,link").eq("album_id", albumId);
+  if (full.error?.code !== "42703") return full;
+  const { data, error } = await supabase.from("album_invites").select("expires_at").eq("album_id", albumId);
+  return { data: data?.map((invite) => ({ ...invite, link: null })) ?? null, error };
+}
 
 async function Friends({ params }: { params: Params }) {
   const { albumId } = await params;
@@ -26,7 +38,7 @@ async function Friends({ params }: { params: Params }) {
 
   const [members, invites, kept, unprinted] = await Promise.all([
     supabase.from("album_members").select("user_id,role,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
-    supabase.from("album_invites").select("expires_at").eq("album_id", albumId),
+    readInvite(supabase, albumId),
     supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false).limit(1000),
     supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", true).eq("print_consent", false).limit(1000),
   ]);
@@ -40,11 +52,12 @@ async function Friends({ params }: { params: Params }) {
   const people = members.data.map((member) => ({ albumId, userId: member.user_id, role: member.role, status: member.status, name: nameOf.get(member.user_id) ?? "이름 없음" }));
   const requests = isOwner ? people.filter((person) => person.status === "pending") : [];
   const approved = people.filter((person) => person.status === "approved");
-  const expires = invites.data?.[0]?.expires_at;
+  const { expires_at: expires, link } = invites.data?.[0] ?? {};
   const until = expires && new Date(expires) > new Date() ? formatShortDay(expires) : null;
 
   return (
     <>
+      <NewsAboutPeople userId={userId} />
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
       <h1 className={`${displayFont.className} mb-8 mt-2 text-[28px] leading-snug lg:text-4xl`}>함께하는 친구</h1>
       <div className="max-w-2xl space-y-9">
@@ -59,7 +72,7 @@ async function Friends({ params }: { params: Params }) {
             </ul>
           </section>
         )}
-        {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} until={until} />}
+        {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} until={until} link={link ? `${await origin()}/invite/${link}` : null} />}
         <section aria-labelledby="members" className="border-t pt-6">
           <h2 id="members" className="text-lg font-bold">앨범을 보는 사람 {approved.length}</h2>
           <p className="mt-1 break-keep text-sm text-muted-foreground">서로의 사진과 책을 볼 수 있어요.</p>

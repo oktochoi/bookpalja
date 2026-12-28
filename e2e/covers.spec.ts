@@ -140,7 +140,7 @@ test("the cover's help and your own menu work by keyboard", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await openMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["내 주문", "비밀번호 바꾸기", "로그아웃"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["내 주문", "내 계정", "로그아웃"]);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/orders$/);

@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <ul>
           <li>기록과 책은 만든 사람이 지울 때까지 보관하고, 지우면 바로 삭제해요.</li>
           <li>주문의 받는 사람, 연락처, 주소와 인쇄용 파일: {site.orderRetention}</li>
-          <li>계정과 앨범을 지워 달라고 요청하면 {site.deletionPeriod} 안에 삭제해요.</li>
+          <li>‘내 계정’에서 탈퇴하면 계정, 내가 올린 사진과 글, 나만 쓰던 앨범을 바로 삭제해요. 주문 기록과 인쇄용 파일은 위에 적은 기간 동안 남아요.</li>
         </ul>
       </InfoSection>
       <InfoSection title="3. 볼 수 있는 사람">
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         </ul>
       </InfoSection>
       <InfoSection title="5. 쿠키와 브라우저 저장소"><p>로그인을 유지하는 쿠키와, 편집 화면의 설정을 기억하는 브라우저 저장소를 써요. 쿠키를 지우면 로그아웃되고, 가입 없이 참여한 사람은 다시 들어오지 못할 수 있어요.</p></InfoSection>
-      <InfoSection title="6. 이용자의 권리"><p>자신의 정보를 보거나 고치고, 지우거나 처리를 멈춰 달라고 요청할 수 있어요. 기록과 책은 직접 고치고 지울 수 있고, 그 밖의 요청은 {site.email}로 보내 주세요.</p></InfoSection>
+      <InfoSection title="6. 이용자의 권리"><p>자신의 정보를 보거나 고치고, 지우거나 처리를 멈춰 달라고 요청할 수 있어요. 기록과 책은 직접 고치고 지울 수 있고, 탈퇴는 ‘내 계정’에서 할 수 있어요. 그 밖의 요청은 {site.email}로 보내 주세요.</p></InfoSection>
       <InfoSection title="7. 개인정보 보호책임자"><p>{site.privacyOfficer} · {site.email}</p></InfoSection>
     </InfoPage>
   );

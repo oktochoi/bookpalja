@@ -1,5 +1,11 @@
-/** Invitation tokens are 64 hex digits; see create_invite in the migrations. */
-export const isInviteToken = (token: string) => /^[0-9a-f]{64}$/.test(token);
+/** Eight letters; see private.short_token in the migrations. Links from before had 64 hex digits. */
+export const isInviteToken = (token: string) => /^([a-km-np-z2-9]{8}|[0-9a-f]{64})$/.test(token);
+
+/** The invitation an address on this site leads to, if it does. */
+export function inviteIn(path: string): string | null {
+  const token = /^\/invite\/([^/?]+)$/.exec(path)?.[1];
+  return token && isInviteToken(token) ? token : null;
+}
 
 /** "1월 3일" in Korea; written out by hand so server and browser agree. */
 export function formatShortDay(time: string) {

@@ -6,19 +6,23 @@ import { Button } from "@/components/ui/button";
 import { ActionButton } from "./action-button";
 import { closeInvite, createInvite } from "./actions";
 
-/** `until` is when the current link stops working; null when there is none. */
-export function InviteLink({ albumId, albumTitle, until }: { albumId: string; albumTitle: string; until: string | null }) {
-  const [link, setLink] = useState<string | null>(null);
+/** `until` is when the current link stops working, null when there is none; `link` is unknown for old ones. */
+export function InviteLink({ albumId, albumTitle, until, link }: { albumId: string; albumTitle: string; until: string | null; link: string | null }) {
+  // Only until the SQL that keeps links is applied: then the page itself knows it.
+  const [made, setMade] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const shown = until ? link : null; // closed elsewhere: do not offer a dead link
+  const shown = until ? (link ?? made) : null; // closed elsewhere: do not offer a dead link
 
-  const make = () =>
+  const make = async () => {
+    const result = await createInvite(albumId);
+    if (result.token) setMade(`${window.location.origin}/invite/${result.token}`);
+    return result;
+  };
+  const makeFirst = () =>
     start(async () => {
       setError(undefined);
-      const result = await createInvite(albumId).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요.", token: undefined }));
-      if (!result.token) return setError(result.error);
-      setLink(`${window.location.origin}/invite/${result.token}`);
+      setError((await make().catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }))).error);
     });
 
   return (
@@ -26,8 +30,12 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
       <h2 id="invite" className="text-lg font-bold">친구 초대</h2>
       {shown ? (
         <>
-          <p className="mt-1 break-keep text-sm text-muted-foreground">이 링크는 지금만 보여요. {until}까지 쓸 수 있어요.</p>
+          <p className="mt-1 break-keep text-sm text-muted-foreground">{until}까지 쓸 수 있어요. 여러 친구에게 같은 링크를 보내도 돼요. 내가 승인해야 앨범을 볼 수 있어요.</p>
           <ShareLink link={shown} label="초대 링크" title={albumTitle} text={`'${albumTitle}' 앨범에 초대할게요.`} />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <ActionButton label="새 링크로 바꾸기" variant="ghost" className="-ml-4" run={make} confirm={{ title: "새 링크로 바꿀까요?", text: "전에 보낸 링크는 더 이상 열리지 않아요. 이미 들어온 친구는 그대로예요.", label: "바꾸기" }} />
+            <ActionButton label="링크 끄기" variant="ghost" run={() => closeInvite(albumId)} />
+          </div>
         </>
       ) : (
         <>
@@ -35,7 +43,7 @@ export function InviteLink({ albumId, albumTitle, until }: { albumId: string; al
             {until ? `보낸 링크를 ${until}까지 쓸 수 있어요. 새로 만들면 이전 링크는 멈춰요.` : "친구는 가입하지 않고 이름만 적어도 돼요. 내가 승인해야 앨범을 볼 수 있어요."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" size="lg" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 링크 만들기" : "초대 링크 만들기"}</Button>
+            <Button type="button" size="lg" disabled={pending} onClick={makeFirst}>{pending ? "만드는 중…" : until ? "새 링크 만들기" : "초대 링크 만들기"}</Button>
             {until && <ActionButton label="링크 끄기" size="lg" run={() => closeInvite(albumId)} />}
           </div>
         </>

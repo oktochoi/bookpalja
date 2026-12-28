@@ -58,13 +58,6 @@ async function Share({ params }: { params: Params }) {
               </div>
               <Button asChild variant="outline" size="lg"><Link href={`/albums/${book.album_id}/friends`}>{sharing.friends ? "친구 보기" : "친구 초대하기"}</Link></Button>
             </section>
-            <section aria-labelledby="print" className={part}>
-              <div>
-                <h2 id="print" className="text-lg font-bold">종이책으로 받기</h2>
-                <p className="mt-1 break-keep text-sm text-muted-foreground">A5 · {book.page_count}쪽</p>
-              </div>
-              <Button asChild variant="outline" size="lg"><Link href={`/books/${bookId}/order`}>주문하기</Link></Button>
-            </section>
           </div>
         </div>
       </div>

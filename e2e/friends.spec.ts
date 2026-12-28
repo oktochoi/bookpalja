@@ -13,7 +13,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await page.getByRole("link", { name: "친구 초대" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
   const link = await page.getByLabel("초대 링크").inputValue();
-  expect(link).toMatch(/^http:\/\/localhost:3100\/invite\/[0-9a-f]{64}$/);
+  expect(link).toMatch(/^http:\/\/localhost:3100\/invite\/[a-km-np-z2-9]{8}$/);
 
   // The link leads through signing up and back.
   const friend = await someoneElse(browser);
@@ -22,14 +22,14 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend.getByText("나만 보던 기록")).toHaveCount(0);
   await signUp(friend, "하린", (await friend.getByRole("link", { name: "가입하고 참여하기" }).getAttribute("href"))!);
   await expect(friend).toHaveURL(link);
-  await friend.getByRole("button", { name: "참여 요청하기" }).click();
+  // Signing up through the link has asked already.
   await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();
   await friend.goto(album);
   await expect(friend.getByText("이 앨범을 볼 수 없어요.")).toBeVisible();
   await friend.goto("/library");
   await expect(friend.getByText("승인을 기다리는 앨범: 여름 동아리")).toBeVisible();
 
-  await page.goto(album);
+  await page.goto("/library");
   await page.getByRole("link", { name: "참여 요청 1개" }).click();
   await page.getByRole("button", { name: "하린 승인" }).click();
   await expect(visible(page, "앨범을 보는 사람 2")).toBeVisible();
