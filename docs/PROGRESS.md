@@ -478,3 +478,18 @@
 - 실기기 검사: 없음.
 - 미해결: 예시 책의 긴 글은 390px에서 여전히 작다. 봉투는 실제 인쇄본 사진으로 바꿔야 한다.
 - 다음: 사용자가 ADMIN.md 14, 15번 SQL을 적용한 뒤 운영 배포, 실기기 확인. LAUNCH_CHECKLIST.md의 결정.
+
+### 2026-12-28 | 편집기 안내 한 줄 삭제, 초대 링크 문구
+- 목표: 사용자 요청 두 가지.
+- 실제 변경 파일: features/editor/(book-editor, help), app/invite/[token]/page.tsx, app/albums/[albumId]/friends/page.tsx, features/friends/invite-link.tsx, lib/sharing.ts, e2e/, docs/DESIGN_SYSTEM.md. 새 SQL 없음.
+- 동작: 편집기를 처음 열 때 나오던 사용법 한 줄이 없다. 초대 링크의 미리보기가 "○○님이 ‘앨범’ 앨범에 초대했어요."라고 말한다.
+- 실기기 검사: 없음. 실제 카카오톡의 미리보기는 배포한 뒤 확인해야 한다.
+- 미해결: 아직 배포하지 않았다. 다음 수정과 함께 배포하기로 했다(사용자 결정).
+
+### 2026-12-28 | 2차 사용자 테스트와 디자인 감사 (보고서만)
+- 목표: AI 역할 여덟의 독립 테스트와 AI 전문가 역할 여섯의 독립 평가. 서비스 코드는 고치지 않았다.
+- 실제 변경 파일: docs/research/round-02/, docs/research/design-audit-02/, .user-test/personas-round-02.json.
+- 확인된 결과: 문제 45개. 1차 문제 37개 중 14개 해결 확인, 10개 일부 남음, 3개 사용자 결정 대기, 10개는 다시 확인하지 않음. 새로 찾은 가장 큰 문제는 R2-B1: 멤버를 내보내면 책에 빈 액자가 남는데 주문 화면이 알리지 않는다(lib/print/check.ts).
+- 방법: 가입, 수정, 삭제는 모두 시험용 사본(가짜 Supabase)에서 했다. 공개 사이트는 읽기만 했다. 보고서의 문서와 그림 링크를 검사해 깨진 것이 없었다. 코드 변경이 없어 lint와 테스트는 다시 돌리지 않았다.
+- 한계: 실제 고객의 의견이 아니다. 실제 휴대폰, Safari, 카카오톡, 인쇄물은 보지 않았다.
+- 다음: design-audit-02/DESIGN_IMPROVEMENT_PLAN.md 1단계(잘못된 책이 나가지 않게). 사용자가 고른 뒤 시작한다.
