@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { type BookDocument, canCopySpread, canMoveSpread, copySpread, createBook, isOneSheet, moveSpread, takeOutSpread } from "@/lib/print/book";
-import { PAGE_LAYOUTS, type PageLayout, arrange, inRows } from "@/lib/print/page-layouts";
+import { PAGE_LAYOUTS, type PageLayout, arrange, inRows, rearranged } from "@/lib/print/page-layouts";
+import { themeCover } from "@/lib/print/covers";
+import { draftBook } from "@/lib/print/draft";
 import { THEMES, themeUsed } from "@/lib/print/themes";
-import type { PageElement } from "@/lib/print/page-schema";
+import { layoutText } from "@/lib/print/text-layout";
+import type { ImageElement, PageElement, TextElement } from "@/lib/print/page-schema";
 
 const inside = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => x >= 12 && x + w <= 136 && y >= 8 && y + h <= 202;
 
@@ -36,6 +39,78 @@ describe("page layouts", () => {
     expect(themeUsed([])).toBe(minimal);
     expect(themeUsed(["nanum-pen", "gaegu-bold", "pretendard-regular"])).toBe(THEMES.diary);
     expect(themeUsed(["gowun-batang"])).toBe(THEMES.classic);
+  });
+});
+
+describe("two facing pages", () => {
+  const photo = (width: number, height: number) => ({ id: crypto.randomUUID(), width: width * 1000, height: height * 1000 });
+  const spreadOf = (id: "minimal" | "classic" | "diary" | "magazine", ...memories: [text: string, ...photos: ReturnType<typeof photo>[]][]) =>
+    draftBook({ theme: THEMES[id], cover: themeCover(id, "책", "cobalt"), memories: memories.map(([caption, ...photos], i) => ({ id: crypto.randomUUID(), caption, date: `2026-08-1${i}`, photos })) }).book.spreads[1].elements;
+  const images = (elements: PageElement[]) => elements.filter((el): el is ImageElement => el.type === "image");
+  const texts = (elements: PageElement[]) => elements.filter((el): el is TextElement => el.type === "text");
+
+  it("have photos of one shape on one line, whatever is written under them", () => {
+    for (const id of ["minimal", "classic"] as const) for (const [w, h] of [[3, 2], [3, 4]]) {
+      const [left, right] = images(spreadOf(id, ["글이 길게 있는 쪽이다. ".repeat(6), photo(w, h)], ["", photo(w, h)]));
+      expect(left.x).toBeLessThan(148);
+      expect(right.x).toBeGreaterThan(148);
+      expect(right.y).toBeCloseTo(left.y, 1);
+    }
+  });
+  it("have a wide and a tall photo end on one line", () => {
+    const [wide, tall] = images(spreadOf("minimal", ["글", photo(3, 2)], ["글", photo(3, 4)]));
+    expect(wide.y + wide.h).toBeCloseTo(tall.y + tall.h, 1);
+  });
+  it("have narrow photos at their outer edges, with the words where the photo begins", () => {
+    const elements = spreadOf("minimal", ["글", photo(9, 16)], ["글", photo(9, 16)]);
+    const [left, right] = images(elements);
+    expect(left.x).toBeCloseTo(20, 1);
+    expect(right.x + right.w).toBeCloseTo(276, 1);
+    const words = texts(elements).filter((el) => el.x > 148);
+    expect(words.length).toBeGreaterThan(0);
+    for (const el of words) expect(el.x + el.w).toBeLessThanOrEqual(276.1);
+    expect(Math.abs(words[0].x - right.x)).toBeLessThan(8);
+  });
+  it("have the words of a diary on the lines of its paper", () => {
+    const words = texts(spreadOf("diary", ["사진 없이 글만 있는 날이다. ".repeat(12)], ["", photo(3, 2)])).filter((el) => el.x < 148);
+    const baselines = words.flatMap((el) => layoutText(el).lines.map((line) => el.y + line.baseline));
+    expect(baselines.length).toBeGreaterThan(4);
+    baselines.forEach((y, i) => {
+      expect((y + 1 - 16) % 8 < 0.15 || (y + 1 - 16) % 8 > 7.85, `line ${i} at ${y}`).toBe(true);
+      if (i) expect(y - baselines[i - 1]).toBeCloseTo(8, 0);
+    });
+  });
+  it("begin a memory with a large photo in a magazine", () => {
+    const [first, ...others] = images(spreadOf("magazine", ["글", photo(3, 2), photo(3, 2), photo(3, 4)]));
+    expect(first).toMatchObject({ x: -3, y: -3, w: 151 });
+    expect(others.every((el) => el.x >= 148 - 3)).toBe(true);
+  });
+});
+
+describe("another layout for what is on a page", () => {
+  const { minimal } = THEMES;
+  const photo = () => ({ id: crypto.randomUUID(), width: 3000, height: 2000 });
+  const base = { rotation: 0, locked: undefined };
+  const words = (id: string, y: number, x = 162): TextElement => ({ ...base, type: "text", id, x, y, w: 100, h: 20, zIndex: 5, text: "내가 고친 글", ...minimal.note, color: "#000000", align: "left" });
+  it("keeps the words as they are, takes photos with their frames, and touches no other page", () => {
+    const [a, b, c] = [photo(), photo(), photo()];
+    const page = arrange("polaroid", THEMES.diary, 3, [a], null);
+    const elsewhere = [...arrange("one", minimal, 2, [c], null), words("left", 150, 10)];
+    const before: PageElement[] = [...elsewhere, ...page, words("mine", 20)];
+    const after = rearranged(before, "two", minimal, 3, [a, b], new Set([a.id, b.id, c.id]));
+    for (const el of elsewhere) expect(after.find(({ id }) => id === el.id)).toMatchObject({ x: el.x, y: el.y });
+    const here = after.filter((el) => el.x >= 148);
+    expect(here.map(({ type }) => type).sort()).toEqual(["image", "image", "text"]); // no card and no tape without its photo
+    const text = here.find((el): el is TextElement => el.type === "text")!;
+    expect(text).toMatchObject({ id: "mine", text: "내가 고친 글" });
+    for (const el of here) if (el.type === "image") expect(el.y + el.h).toBeLessThanOrEqual(text.y);
+    expect(text.y + text.h).toBeLessThanOrEqual(202);
+  });
+  it("leaves alone photos that are not to be had any more", () => {
+    const [a, gone] = [photo(), photo()];
+    const before = arrange("two", minimal, 3, [a, gone], null);
+    const after = rearranged(before, "one", minimal, 3, [a], new Set([a.id]));
+    expect(after.filter((el) => el.type === "image").map((el) => (el as ImageElement).assetId).sort()).toEqual([a.id, gone.id].sort());
   });
 });
 

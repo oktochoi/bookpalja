@@ -47,6 +47,8 @@ UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/dis
 - 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시. 앨범의 사진은 `PrivatePhoto`, 책 속 사진은 `DrawnPhoto`(`components/private-photo.tsx`)로 그린다. 실패하면 한 번 저절로 다시 부르고, 그래도 안 되면 원래 크기의 자리를 지키며 화면 위에 "다시 불러오기"가 나온다.
 - 랜딩: 펼친 포토북 hero, 짧은 한 줄, CTA '시작하기'. 기능을 아이콘 카드로 나열하지 않는다. 예시 책은 `npm run landing:books`로 앱의 렌더러가 만든다. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
 - 책 스타일을 고르는 화면의 그림도 앱의 렌더러가 만든다. `lib/print/themes.ts`, `covers.ts`, `page-layouts.ts`를 고치면 `npm run templates:samples`로 다시 만든다.
+- 책의 단위는 마주 보는 두 쪽이다. 높이가 비슷한 사진은 윗선을, 다르면 아랫선을 맞추고, 글만 있는 쪽은 맞은편 사진의 윗선에서 시작한다(`levelled`). 좁은 사진은 바깥 여백에 붙인다. 줄 종이의 글은 줄 위에 앉는다(`onLines`). 매거진은 기록마다 첫 사진을 크게 놓는다. 이 규칙은 새로 만드는 책에만 쓰고 이미 만든 책은 옮기지 않는다.
+- 편집기에서 새로 넣는 쪽, 글, 편지는 그 책의 종이와 글꼴로 시작한다. 템플릿은 비어 있지 않은 쪽에서 "다시 배치하기"와 "위에 더하기"를 고른다. 다시 배치해도 글의 내용은 바뀌지 않는다.
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
 - Footer는 `components/site-footer.tsx` 하나다. `AppShell`에 기본으로 붙고, 책을 보거나 작업하는 화면은 `footer={false}`로 뺀다. 고정하지 않으며 내용이 짧으면 화면 맨 아래에 놓인다. 읽는 페이지는 `components/info-page.tsx`를 쓴다.
 - 창은 `components/ui/dialog.tsx`의 `Dialog`(ask·pick·side·full)와 `ConfirmDialog`만 쓴다. 아이콘만 있는 단추는 `IconButton`, 설명은 `data-tip`과 `TooltipLayer`. 높이와 굵기를 화면에서 다시 적지 않는다.

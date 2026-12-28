@@ -12,9 +12,10 @@ import { type AlbumPhoto, Unprinted } from "@/features/editor/photo-grid";
 import { SpreadPicture } from "@/features/editor/spread-picture";
 import { BOOK_TITLE_MAX, type NewBook } from "@/lib/books";
 import { newId } from "@/lib/new-id";
-import { bookSpreads, spreadName } from "@/lib/print/book";
-import { type AlbumLook, coverPlaces } from "@/lib/print/covers";
-import { firstBook } from "@/lib/print/new-book";
+import { bookSpreads, createBook as createDocument, spreadName } from "@/lib/print/book";
+import { withCover } from "@/lib/print/draft";
+import { type AlbumLook, type Cover, coverPlaces, isOwnLook } from "@/lib/print/covers";
+import { firstBook, frontCover } from "@/lib/print/new-book";
 import { THEMES, THEME_IDS, type ThemeId } from "@/lib/print/themes";
 import { cn } from "@/lib/utils";
 import { createBook } from "./actions";
@@ -41,7 +42,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
   const [theme, setTheme] = useState<ThemeId | null>(null);
   const [photoIds, setPhotoIds] = useState<ReadonlySet<string>>(new Set());
   const [memoryIds, setMemoryIds] = useState<ReadonlySet<string>>(new Set());
-  const [cover, setCover] = useState<CoverKind>(decorated ? "album" : "plain");
+  const [cover, setCover] = useState<CoverKind | null>(null);
   /** Null: the first one there is. */
   const [picked, setPicked] = useState<string | null>(null);
   const [ask, setAsk] = useState(false);
@@ -75,13 +76,16 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
   const all = useMemo(() => memories.flatMap((memory) => memory.photos), [memories]);
   const offeredCovers = free ? all : chosen.flatMap((memory) => memory.photos);
   // In a free book no photo is taken without being asked for.
-  const coverId = picked === NO_PHOTO ? null : (offeredCovers.find(({ id }) => id === picked) ?? (free ? null : offeredCovers[0]))?.id ?? null;
-  const kind: CoverKind = !decorated ? "plain" : free && cover === "theme" ? "album" : cover;
+  const coverId = picked === NO_PHOTO ? null : (offeredCovers.find(({ id }) => id === picked) ?? (free ? null : offeredCovers.find(({ printOk }) => printOk) ?? offeredCovers[0]))?.id ?? null;
+  // The cover somebody made for the album goes on; an album without one leaves it to the style.
+  const kind: CoverKind = !decorated ? "plain" : free ? (cover === "plain" ? "plain" : "album") : cover === "album" || (cover !== "theme" && isOwnLook(look)) ? "album" : "theme";
   const wanted: Pick<NewBook, "title" | "cover" | "coverId" | "template"> = {
     title: title.trim() || albumTitle, cover: kind, coverId,
     template: free || !theme ? null : { theme, photoIds: [...photoIds], memoryIds: [...memoryIds] },
   };
   const draft = step === "free" || step === "preview" ? firstBook(wanted, look, all, chosen) : null;
+
+  const coverOf = (one: CoverKind) => frontCover({ ...wanted, cover: one }, look, all, chosen);
 
   function submit() {
     setError(null);
@@ -102,7 +106,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
       {step === "start" && (
         <div className="grid max-w-[760px] gap-4 md:grid-cols-2">
             {decorated && memories.length > 0 && (
-              <Way icon={<LayoutTemplate aria-hidden />} name="템플릿으로 시작하기" onClick={() => { if (cover === "plain") setCover("album"); go("style"); }}>스타일과 기록을 고르면 날짜순으로 놓아 드려요. 다 고칠 수 있어요.</Way>
+              <Way icon={<LayoutTemplate aria-hidden />} name="템플릿으로 시작하기" onClick={() => { if (cover === "plain") setCover(null); go("style"); }}>스타일과 기록을 고르면 날짜순으로 놓아 드려요. 다 고칠 수 있어요.</Way>
             )}
             <Way icon={<PencilRuler aria-hidden />} name="자유롭게 만들기" onClick={() => go("free")}>표지만 있는 빈 책에 사진과 글을 직접 놓아요.</Way>
         </div>
@@ -139,7 +143,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
           <FrontCover cover={draft.book.spreads[0].elements} className="w-40 md:w-full" />
           <div className="space-y-8">
             {name}
-            <CoverChoice kinds={decorated ? ["album", "plain"] : []} value={kind} onChange={setCover} />
+            <CoverChoice kinds={decorated ? ["album", "plain"] : []} draw={coverOf} value={kind} onChange={setCover} />
             {needsPhoto && offeredCovers.length > 0 && <CoverPhoto photos={offeredCovers} value={coverId} onChange={setPicked} />}
             {failed}{make}
           </div>
@@ -162,7 +166,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
             <FrontCover cover={draft.book.spreads[0].elements} className="w-40 md:w-full" />
             <div className="space-y-8">
               {name}
-              <CoverChoice kinds={["album", "theme"]} value={kind} onChange={setCover} />
+              <CoverChoice kinds={["theme", "album"]} draw={coverOf} value={kind} onChange={setCover} />
               {needsPhoto && offeredCovers.length > 0 && <CoverPhoto photos={offeredCovers} value={coverId} onChange={setPicked} />}
             </div>
           </div>
@@ -203,15 +207,16 @@ const Way = ({ icon, name, onClick, children }: { icon: React.ReactNode; name: s
 );
 
 const KINDS: Record<CoverKind, string> = { album: "앨범 표지처럼", theme: "스타일에 맞춰", plain: "흰 표지" };
-function CoverChoice({ kinds, value, onChange }: { kinds: CoverKind[]; value: CoverKind; onChange: (kind: CoverKind) => void }) {
+function CoverChoice({ kinds, draw, value, onChange }: { kinds: CoverKind[]; draw: (kind: CoverKind) => Cover; value: CoverKind; onChange: (kind: CoverKind) => void }) {
   if (!kinds.length) return null;
   return (
     <fieldset>
       <legend className="mb-3 font-bold">표지</legend>
       <div className="flex flex-wrap gap-2">
         {kinds.map((kind) => (
-          <label key={kind} className={cn("flex min-h-11 cursor-pointer items-center rounded-[10px] border px-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", value === kind ? "border-primary bg-secondary font-bold text-primary" : "bg-card")}>
+          <label key={kind} className={cn("w-32 cursor-pointer rounded-[10px] border p-3 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", value === kind ? "border-primary bg-secondary font-bold text-primary" : "bg-card")}>
             <input type="radio" name="cover" className="sr-only" checked={value === kind} onChange={() => onChange(kind)} />
+            <span aria-hidden className="mx-auto mb-2 block w-20"><FrontCover cover={withCover(createDocument(4), draw(kind)).spreads[0].elements} /></span>
             {KINDS[kind]}
           </label>
         ))}

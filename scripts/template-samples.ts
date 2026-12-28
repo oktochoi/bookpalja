@@ -6,7 +6,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import sharp from "sharp";
 import { bookToPages } from "../lib/print/book";
-import { themeCover } from "../lib/print/covers";
+import { THEME_COLORS, themeCover } from "../lib/print/covers";
 import { type DraftMemory, draftBook } from "../lib/print/draft";
 import { renderPagesPdf } from "../lib/print/render-pdf";
 import { THEME_IDS, themeOf } from "../lib/print/themes";
@@ -23,7 +23,6 @@ const MEMORIES: [date: string, caption: string, photos: string[]][] = [
   ["2026-08-17", "마지막 날 저녁에는 다 같이 불꽃놀이를 했다. 바람이 불어서 자꾸 꺼졌는데 아무도 먼저 들어가자고 하지 않았다.\n\n내년에도 여기서 만나기로 했다. 그때는 캠핑 의자를 꼭 챙기고, 수박은 두 통 사기로.", ["sparkler"]],
   ["2026-08-18", "", ["sunset"]],
 ];
-const COLORS = { minimal: "cobalt", diary: "coral", magazine: "butter", classic: "forest" } as const;
 const COVERS = { minimal: "coast", diary: "watermelon", magazine: "shore", classic: "sunset" };
 
 const sizeOf = async (name: string) => {
@@ -35,7 +34,7 @@ const sizeOf = async (name: string) => {
 mkdirSync(OUT, { recursive: true });
 for (const id of THEME_IDS) {
   const memories: DraftMemory[] = await Promise.all(MEMORIES.map(async ([date, caption, photos], i) => ({ id: `memory-${i}`, date, caption, photos: await Promise.all(photos.map(sizeOf)) })));
-  const { book } = draftBook({ theme: themeOf(id), cover: themeCover(id, "여름 바다", COLORS[id], await sizeOf(COVERS[id])), memories });
+  const { book } = draftBook({ theme: themeOf(id), cover: themeCover(id, "여름 바다", THEME_COLORS[id], await sizeOf(COVERS[id])), memories });
   const { pdf } = await renderPagesPdf(bookToPages(book, 0), { format: "digital", loadAsset: async (name) => readFileSync(`${PHOTOS}/${name}.jpg`) });
   const document = await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
   const draw = async (number: number) => {

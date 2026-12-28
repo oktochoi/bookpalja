@@ -13,9 +13,9 @@ import { type BookDocument, SPREAD_WIDTH_MM, addSheet, bookSpreads, bounds, canA
 import { newId } from "@/lib/new-id";
 import { type Frame, roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
-import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
-import { PAGE_LAYOUTS, type PageLayout, arrange } from "@/lib/print/page-layouts";
-import { themeUsed } from "@/lib/print/themes";
+import { type ImageElement, PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
+import { PAGE_LAYOUTS, type PageLayout, arrange, clearArea, onLines, rearranged } from "@/lib/print/page-layouts";
+import { THEMES, themeUsed } from "@/lib/print/themes";
 import { cn } from "@/lib/utils";
 import { align, copies, findSpot, freeSpot, restack, spotAround } from "./arrange";
 import { AlbumPicker, type AlbumWords } from "./album-picker";
@@ -27,7 +27,7 @@ import { ElementPanel } from "./element-panel";
 import { albumPhoto, albumThumb, labPhoto } from "./element-view";
 import { HelpPanel } from "./help";
 import { LayoutPicker } from "./layout-picker";
-import { type Paper, type Side, isBackground, paperOf, withPaper } from "./background";
+import { type Paper, type Side, isBackground, paperOf, withPaper, withUsualPaper } from "./background";
 import { type Material, MaterialPicker, type Stamp } from "./material-picker";
 import { Palette } from "./palette";
 import { PaperSettings } from "./paper-settings";
@@ -266,10 +266,14 @@ export function BookEditor({
   const usedPhotos = new Set(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "image" ? [el.assetId] : []))));
   const isBlank = (shown: number) =>
     !elements.some((el) => {
+      if (isBackground(el)) return false;
       const box = bounds(el);
       const left = pageOffset(shown);
       return box.right > left && box.left < left + PAGE_WIDTH_MM;
     });
+
+  /** The photos of a page, from the top down. */
+  const photosOn = (shown: number) => [...new Set(elements.filter((el): el is ImageElement => el.type === "image" && el.x + el.w / 2 >= pageOffset(shown) && el.x + el.w / 2 < pageOffset(shown) + PAGE_WIDTH_MM).sort((a, b) => a.y - b.y || a.x - b.x).map((el) => el.assetId))];
 
   useEffect(() => {
     if (!dirty) return;
@@ -428,6 +432,9 @@ export function BookEditor({
     if (typed) startTyping(id, element);
   }
 
+  /** The style the pages inside have, told by their letters; the cover may be that of the album. */
+  const theme = themeUsed(book.spreads.slice(1).flatMap((s) => s.elements.flatMap((el) => (el.type === "text" ? [el.fontId] : []))));
+  const styled = theme !== THEMES.minimal;
   const textFrom = (words: Partial<TextElement>) =>
     withText({
       type: "text",
@@ -443,6 +450,7 @@ export function BookEditor({
       lineHeight: 1.6,
       color: "#22241f",
       align: "left",
+      ...(styled && { ...theme.body, color: theme.ink, align: theme.align }),
     }, words);
   /** Under what is already there, as long as this page has room. */
   function putText(words: Partial<TextElement> = {}, typed = false) {
@@ -475,14 +483,26 @@ export function BookEditor({
     setTool("select");
   }
   const setPaper = (side: Side, paper: Paper | null) => setElements((all) => withPaper(all, side, paper, newId), `paper-${index}-${side}`);
-  function placeLayout(layout: PageLayout, onto: number, photos: AlbumPhoto[]) {
+  function placeLayout(layout: PageLayout, onto: number, photos: AlbumPhoto[], again: boolean) {
     setPicking(null);
     setPage(onto);
-    if (layout === "letter") return place(textFrom({ x: pageOffset(onto) + 14, y: 30, lineHeight: 1.9 }), true);
+    if (layout === "letter") {
+      const side = onto % 2 ? "right" : "left";
+      const lined = theme.letterPaper;
+      const under = paperOf(elements, side);
+      if (lined && isBlank(onto) && (!under || under.design === theme.paper?.design)) setPaper(side, lined);
+      const area = clearArea(theme, onto);
+      return place(textFrom(styled ? { x: area.x, w: area.w, y: lined ? onLines(30, theme.body) : 30 } : { x: pageOffset(onto) + 14, y: 30, lineHeight: 1.9 }), true);
+    }
     endEditing();
     setAssets((all) => ({ ...all, ...Object.fromEntries(photos.map(({ id, width, height, printOk }) => [id, { width, height, printOk }])) }));
+    if (again) {
+      const known = new Set(album?.photos.map(({ id }) => id));
+      setElements((all) => rearranged(all, layout, theme, onto, photos, known));
+      setSelectedIds([]);
+      return setTool("select");
+    }
     // In the letters of the rest of the book, with the words that belong to the photo.
-    const theme = themeUsed(book.spreads.flatMap((s) => s.elements.flatMap((el) => (el.type === "text" ? [el.fontId] : []))));
     const memory = PAGE_LAYOUTS[layout].words ? album?.words.find((entry) => entry.memoryId === photos[0].memoryId) : undefined;
     const words = memory && (memory.caption || memory.date) ? { memoryId: memory.memoryId, text: memory.caption, date: memory.date } : null;
     const added = arrange(layout, theme, onto, photos, words, onto).map((el, i) => ({ ...el, zIndex: nextElement(i).zIndex }));
@@ -499,14 +519,15 @@ export function BookEditor({
     endEditing();
     const names = new Map(elements.map((el) => [el.id, newId()]));
     const ids = { spread: newId(), blank: newId(), element: (id: string) => names.get(id)! };
-    change((b) => copySpread(b, index, ids));
+    const paper = newId();
+    change((b) => withUsualPaper(copySpread(b, index, ids), [[ids.blank, paper]]));
     setSelectedIds([]);
     setPage((index + 1) * 2 + (current % 2));
   }
   function dropSpread() {
     select(null);
-    const blank = newId();
-    change((b) => takeOutSpread(b, index, blank));
+    const [blank, paper] = [newId(), newId()];
+    change((b) => withUsualPaper(takeOutSpread(b, index, blank), [[blank, paper]]));
     setMessage({ tone: "info", text: "이 면을 뺐어요. 실행 취소로 되돌릴 수 있어요." });
   }
   function swapPhoto(assetId: string, size: AssetInfo) {
@@ -640,7 +661,7 @@ export function BookEditor({
       onMove={shiftSpread}
       onCopy={canCopySpread(book) ? doubleSpread : null}
       onTakeOut={dropSpread}
-      onAddSheet={canAddSheet(book) ? () => { const ids = [newId(), newId()]; change((b) => addSheet(b, ids)); } : null}
+      onAddSheet={canAddSheet(book) ? () => { const ids = [newId(), newId()]; const papers = ids.map((id): [string, string] => [id, newId()]); change((b) => withUsualPaper(addSheet(b, ids), papers)); } : null}
       onRemoveSheet={canRemoveSheet(book) ? () => { select(null); change(removeSheet); } : null}
     />
   );
@@ -739,7 +760,7 @@ export function BookEditor({
         <LayoutPicker
           photos={album.photos}
           used={usedPhotos}
-          pages={spread.map((shown) => ({ page: shown, name: pageName(shown, book.pageCount), blank: isBlank(shown) }))}
+          pages={spread.map((shown) => ({ page: shown, name: pageName(shown, book.pageCount), blank: isBlank(shown), photos: photosOn(shown) }))}
           firstPage={isBlank(current) ? current : (spread.find(isBlank) ?? current)}
           onPlace={placeLayout}
           onClose={() => setPicking(null)}

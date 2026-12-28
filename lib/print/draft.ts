@@ -1,13 +1,13 @@
 import { newId } from "@/lib/new-id";
 import { type BookDocument, MAX_PAGES, createBook, fillFrame } from "./book";
 import type { Cover } from "./covers";
-import { KEEP, type PageLayout, type PagePhoto, type PageWords, arrange, clearArea, heightOf, kept, pageFill, wordsHeight } from "./page-layouts";
+import { KEEP, type PageLayout, type PagePhoto, type PageWords, arrange, clearArea, heightOf, kept, levelled, linedLoss, pageFill, wordsHeight } from "./page-layouts";
 import type { PageElement } from "./page-schema";
 import type { Letters, Paper, Theme } from "./themes";
 import { coverCrop, effectivePpi } from "./image-fit";
 
 export type DraftMemory = { id: string; caption: string; /** YYYY-MM-DD */ date: string | null; photos: PagePhoto[] };
-type Sheet = { photos: PagePhoto[]; words: PageWords | null; layout: PageLayout; from: string; date: string | null };
+type Sheet = { photos: PagePhoto[]; words: PageWords | null; layout: PageLayout; from: string; date: string | null; /** Has its page to itself. */ lead?: boolean };
 export type Draft = { book: BookDocument; /** Memories there was no page for, or not for all of them. */ left: string[] };
 
 /** Paper lies under everything, as background.ts knows it. */
@@ -53,16 +53,17 @@ function shares(count: number, most: number): number[] {
   return Array.from({ length: pages }, (_, i) => Math.floor(count / pages) + (i < count % pages ? 1 : 0));
 }
 
-function sheetsOf(theme: Theme, memories: DraftMemory[], most: number): Sheet[] {
+function sheetsOf(theme: Theme, memories: DraftMemory[], most: number, leads: boolean): Sheet[] {
   const sheets: Sheet[] = [];
   const { w, h } = clearArea(theme, 2);
   for (const { id, caption, date, photos } of memories) {
     const text = caption.trim();
     const words: PageWords = { memoryId: id, text, date };
-    const add = (some: PagePhoto[], says: PageWords | null, layout: PageLayout = "one") => sheets.push({ photos: some, words: says, layout, from: id, date });
+    const add = (some: PagePhoto[], says: PageWords | null, layout: PageLayout = "one", lead = false) => sheets.push({ photos: some, words: says, layout, from: id, date, lead });
     const last = sheets.at(-1);
     // Photos of the same day without words share a page.
-    if (!text && photos.length && last && last.photos.length && !last.words?.text && last.date === date && date && last.photos.length + photos.length <= most) {
+    const goesOn = !text && !!date && !!last?.photos.length && !last.words?.text && last.date === date;
+    if (goesOn && photos.length && !last.lead && last.photos.length + photos.length <= most) {
       last.photos = [...last.photos, ...photos];
       continue;
     }
@@ -78,7 +79,7 @@ function sheetsOf(theme: Theme, memories: DraftMemory[], most: number): Sheet[] 
         let more = text;
         for (let part = 0; more; part++) {
           const dated = part ? null : date;
-          const room = h - (dated ? wordsHeight(theme, { text: "", date: dated }, theme.body, w) : 0);
+          const room = h - linedLoss(theme) - (dated ? wordsHeight(theme, { text: "", date: dated }, theme.body, w) : 0);
           const [now, later] = cutWords(more, theme.body, w, room);
           add([], { memoryId: id, text: now, date: dated }, "letter");
           more = later;
@@ -86,10 +87,12 @@ function sheetsOf(theme: Theme, memories: DraftMemory[], most: number): Sheet[] 
       }
     }
     if (!rest.length) continue;
-    const told = rest !== photos || (text && high > NOTE_MM);
+    const told = rest !== photos || (text && high > NOTE_MM) || (leads && goesOn);
     let at = 0;
-    shares(rest.length, most).forEach((count, i) => {
-      add(rest.slice(at, (at += count)), i || told || (!text && !date) ? null : words);
+    // A large photo to begin each memory with, and the others after it.
+    const lead = leads && rest.length > 1 && !told;
+    (lead ? [1, ...shares(rest.length - 1, most)] : shares(rest.length, most)).forEach((count, i) => {
+      add(rest.slice(at, (at += count)), i || told || (!text && !date) ? null : words, "one", lead && !i);
     });
   }
   return sheets;
@@ -130,12 +133,12 @@ export function draftBook({ theme, cover, memories }: { theme: Theme; cover: Cov
   const seen = new Set<string>();
   const once = memories.map((memory) => ({ ...memory, photos: memory.photos.filter(({ id }) => !seen.has(id) && seen.add(id)) })).filter((memory) => memory.photos.length || memory.caption.trim());
   // As airy as the theme likes it, or fuller where that leaves out nothing or fewer blank pages.
-  const tries = Array.from({ length: 5 - theme.perPage }, (_, i) => {
-    const all = sheetsOf(theme, once, theme.perPage + i);
+  const tries = (theme.photo === "bleed" ? [true, false] : [false]).flatMap((leads) => Array.from({ length: 5 - theme.perPage }, (_, i) => {
+    const all = sheetsOf(theme, once, theme.perPage + i, leads);
     const sheets = filledUp(all.slice(0, INSIDE));
-    return { sheets, over: all.slice(INSIDE), blanks: blanksAfter(sheets) };
-  });
-  const { sheets, over } = tries.reduce((best, one) => (one.over.length < best.over.length || (one.over.length === best.over.length && one.blanks < best.blanks) ? one : best));
+    return { sheets, leads, over: all.slice(INSIDE), blanks: blanksAfter(sheets) };
+  }));
+  const { sheets, over } = tries.reduce((best, one) => (one.over.length < best.over.length || (one.over.length === best.over.length && one.leads === best.leads && one.blanks < best.blanks) ? one : best));
   const left = [...new Set(over.map((sheet) => sheet.from))];
 
   // Pages after this are fixed: which side of the fold one is on matters now.
@@ -158,11 +161,11 @@ export function draftBook({ theme, cover, memories }: { theme: Theme; cover: Cov
   };
   book.spreads.forEach((spread, i) => {
     if (i === 0) return;
-    const parts: PageElement[] = [];
-    for (const page of [i * 2, i * 2 + 1]) {
+    const [left, right] = [i * 2, i * 2 + 1].map((page) => {
       const sheet = pages[page - 2];
-      if (sheet && sheet !== "covered") parts.push(...arrange(sheet.layout, theme, page, sheet.photos, sheet.words, page));
-    }
+      return { area: clearArea(theme, page), parts: sheet && sheet !== "covered" ? arrange(sheet.layout, theme, page, sheet.photos, sheet.words, page) : [] };
+    });
+    const parts = levelled(theme, left, right).flat();
     spread.elements = [...paperParts(paperOn(i * 2), paperOn(i * 2 + 1)), ...parts.map((part, z) => ({ ...part, zIndex: z + 1 }))];
   });
   return { book: withCover(book, cover), left };

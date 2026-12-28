@@ -28,6 +28,9 @@ export const hasLine = (design: Design) => SHAPES.includes(design) || LINES.incl
 export type Paint = { d: string; fill?: string; line?: { color: string; mm: number }; opacity?: number };
 type Look = { design: Design; w: number; h: number; color: string; lineMm: number };
 
+/** Between the lines of lined paper, and where the first one lies on the cut page. */
+export const LINES_MM = 8;
+export const FIRST_LINE_MM = 16;
 const INK = "#22241f";
 const n = (value: number) => Number(value.toFixed(3));
 const at = (x: number, y: number) => `${n(x)} ${n(y)}`;
@@ -158,7 +161,7 @@ function marks(design: Design, w: number, h: number): string {
   if (known !== undefined) return known;
   let d = "";
   if (design === "paper-grid") for (let x = BLEED_MM; x < w; x += 5) d += `M${at(x, 0)}L${at(x, h)}`;
-  if (design === "paper-grid" || design === "paper-lines") for (let y = BLEED_MM + (design === "paper-lines" ? 16 : 0); y < h; y += design === "paper-grid" ? 5 : 8) d += `M${at(0, y)}L${at(w, y)}`;
+  if (design === "paper-grid" || design === "paper-lines") for (let y = BLEED_MM + (design === "paper-lines" ? FIRST_LINE_MM : 0); y < h; y += design === "paper-grid" ? 5 : LINES_MM) d += `M${at(0, y)}L${at(w, y)}`;
   // A line of almost no length with round ends is a dot, and much shorter to write than a circle.
   if (design === "paper-dots") for (let y = BLEED_MM + 5; y < h; y += 5) for (let x = BLEED_MM + 5; x < w; x += 5) d += `M${at(x, y)}L${at(x + 0.01, y)}`;
   if (design === "paper-fiber") {
