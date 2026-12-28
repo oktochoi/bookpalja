@@ -24,12 +24,14 @@ export function AuthForm({ kind, next }: { kind: keyof typeof FORMS; next?: stri
     return (
       <div role="status" className="border-t-2 border-foreground pt-5 leading-relaxed">
         <p className="text-lg font-bold">메일함을 확인해 주세요.</p>
-        <p className="mt-2 break-words [word-break:keep-all]">
-          <strong className="[word-break:break-all]">{state.sentTo}</strong>로 {kind === "signup" || kind === "keep" ? "확인" : "비밀번호 재설정"} 링크를 보냈어요.
-        </p>
-        {kind !== "keep" && <p className="mt-2 text-sm text-muted-foreground">
-          {kind === "signup" ? "이미 가입한 주소라면 메일이 오지 않아요. 바로 로그인해 주세요." : "가입하지 않은 주소라면 메일이 오지 않아요."}
-        </p>}
+        <p className="mt-3 font-bold [overflow-wrap:anywhere]">{state.sentTo}</p>
+        <p className="break-keep">{kind === "forgot" ? "비밀번호 재설정" : "인증"} 메일을 보냈어요.</p>
+        <ul className="mt-4 list-disc space-y-1 break-keep pl-5 text-sm text-muted-foreground">
+          <li>메일이 안 보이면 스팸함도 확인해 주세요.</li>
+          {/* Whether the address has an account is not told, only what to do in either case. */}
+          {kind === "signup" && <li>이미 가입한 주소에는 메일이 가지 않아요.</li>}
+          {kind === "forgot" && <li>가입한 주소에만 메일이 가요.</li>}
+        </ul>
         {kind !== "keep" && <Link href={`/login${query}`} className="mt-4 inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">로그인으로</Link>}
       </div>
     );

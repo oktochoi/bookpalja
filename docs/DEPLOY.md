@@ -17,7 +17,7 @@
 
 ## 2. Supabase에 새 주소 알리기
 Authentication → URL Configuration
-- Site URL: `https://<공개 주소>` (끝에 `/`를 붙이지 않는다. 메일의 링크와 그림이 이 주소로 만들어진다)
+- Site URL: `https://<공개 주소>` (끝에 `/`를 붙이지 않는다. 메일의 링크와 그림이 이 주소로 만들어진다. `/`가 있으면 그림 주소가 `//email/logo.png`가 되어 308로 답하고, 메일 앱에 따라 그림이 깨질 수 있다)
 - Redirect URLs: `https://<공개 주소>/**`, `http://localhost:3000/**`
 - 미리보기에서도 메일 링크를 쓰려면 `https://*-<Vercel 팀 이름>.vercel.app/**`도 넣는다.
 

@@ -376,3 +376,9 @@
 - 화면: 시작하기는 책장으로 간다. 앨범은 탭 없이 책이 위, 사진과 글이 아래(ADR-031). 로딩은 화면 모양을 닮은 자리 표시와 넘어가는 책.
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 306개 통과. e2e 전체 88개 통과, 그 뒤 앨범 화면과 로딩 색을 다듬고 관련된 32개 다시 통과. 390/768/1440px 화면을 눈으로 확인.
 - 하지 않은 것: 실제 Supabase에서 가입, 실기기.
+
+### 2026-12-28 | 메일 발송 확인과 안내 문구
+- 가입이 안 된 원인은 SMTP 인증 실패였다(Supabase Auth 기록: 535 "Authentication credentials invalid"). 사용자가 설정을 고친 뒤 실제 메일이 도착했다.
+- 메일을 보낸 뒤의 안내를 짧게 고치고 스팸함 안내를 넣었다(features/auth/auth-form.tsx).
+- 받은 메일의 그림이 깨진다. 그림 파일은 공개 주소에서 200으로 열리지만 `//email/logo.png`는 308로 답한다. Site URL 끝의 `/` 때문으로 추정하며, 사용자가 `/`를 지우고 다시 받아 확인해야 한다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. e2e는 관련된 accounts, emails, friends 13개 통과.
