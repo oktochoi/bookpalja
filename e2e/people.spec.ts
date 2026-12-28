@@ -14,6 +14,13 @@ test("requests and answers show up by themselves, and the link stays the same", 
   await page.reload();
   await expect(page.getByLabel("초대 링크")).toHaveValue(link);
 
+  // What KakaoTalk reads to show the link in a chat.
+  const seen = await (await page.request.get(link, { headers: { cookie: "", "user-agent": "facebookexternalhit/1.1; kakaotalk-scrap/1.0; +https://devtalk.kakao.com/t/scrap/33984" } })).text();
+  const head = seen.slice(0, seen.indexOf("</head>"));
+  expect(head).toContain('<meta property="og:title" content="방장님이 ‘겨울 바다’ 앨범에 초대했어요."/>');
+  expect(head).toContain("가입하지 않고 이름만 적어도 참여할 수 있어요.");
+  expect(head).toMatch(/<meta property="og:image" content="[^"]+opengraph-image/);
+
   const friend = await someoneElse(browser);
   await friend.goto(link);
   await friend.getByLabel("이름").fill("하린");

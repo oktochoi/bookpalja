@@ -80,7 +80,7 @@ async function Friends({ params }: { params: Params }) {
             </ul>
           </section>
         )}
-        {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} until={until} link={link ? `${await origin()}/invite/${link}` : null} />}
+        {isOwner && <InviteLink albumId={albumId} albumTitle={album.title} myName={nameOf.get(userId) ?? "방장"} until={until} link={link ? `${await origin()}/invite/${link}` : null} />}
         <section aria-labelledby="members" className="border-t pt-6">
           <h2 id="members" className="text-lg font-bold">앨범을 보는 사람 {approved.length}</h2>
           <p className="mt-1 break-keep text-sm text-muted-foreground">서로의 사진과 책을 볼 수 있어요.</p>
