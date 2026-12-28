@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { AppHeader } from "@/components/app-shell";
@@ -6,10 +7,12 @@ import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
 import { BookLoading } from "@/components/loading";
 import { GuestJoin } from "@/features/friends/guest-join";
+import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { AskToJoin } from "@/features/friends/member-actions";
 import { isGuest } from "@/lib/auth/user";
 import { GUEST_NAME } from "@/lib/sharing";
 import { isInviteToken } from "@/lib/friends";
+import { origin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
 // The address is the secret, so it must not travel in referrers or search results.
@@ -38,20 +41,33 @@ async function Invite({ params }: { params: Params }) {
   // Opening a gift asks for no name, but joining an album does.
   const nameless = !!session?.claims && isGuest(session.claims)
     && (await supabase.from("profiles").select("display_name").eq("id", session.claims.sub).maybeSingle()).data?.display_name === GUEST_NAME;
+  const me = session?.claims?.sub;
+  // Always in the same place, so that it notices the answer.
+  const watch = me && <NewsAboutPeople userId={me} waiting={invite.my_status === "pending"} opens={invite.my_status === "approved" ? `/albums/${invite.album_id}` : null} />;
   const next = new URLSearchParams({ next: `/invite/${token}` });
+  const agent = (await headers()).get("user-agent") ?? "";
+  const kakao = /KAKAOTALK/i.test(agent);
+  const inApp = kakao || /Instagram|FBAN|FBAV|\bLine\/|NAVER\(inapp/i.test(agent);
   const cover = <BookCover title={invite.title} color={invite.cover_color} className="mx-auto mb-10 w-40" />;
-  if (invite.my_status === "approved") return <>{cover}<Card title="이미 함께하고 있는 앨범이에요."><Button asChild size="lg" className={wide}><Link href={`/albums/${invite.album_id}`}>앨범 열기</Link></Button></Card></>;
+  if (invite.my_status === "approved") return <>{watch}{cover}<Card title="이미 함께하고 있는 앨범이에요."><Button asChild size="lg" className={wide}><Link href={`/albums/${invite.album_id}`}>앨범 열기</Link></Button></Card></>;
   if (invite.my_status === "pending") {
-    return <>{cover}<Card title="참여를 요청했어요."><p>{invite.owner_name}님이 승인하면 내 책장에 나타나요.</p>{session?.claims && isGuest(session.claims) && <p className="text-sm">지금은 이 브라우저에서만 다시 들어올 수 있어요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정 만들기</Link></p>}<Button asChild size="lg" variant="outline" className={`${wide} text-foreground`}><Link href="/library">내 책장으로</Link></Button></Card></>;
+    return <>{watch}{cover}<Card title="참여를 요청했어요."><p>{invite.owner_name}님이 승인하면 앨범이 바로 열려요. 이 화면을 닫아도 내 책장에서 볼 수 있어요.</p>{session?.claims && isGuest(session.claims) && <p className="text-sm">지금은 이 브라우저에서만 다시 들어올 수 있어요. <Link href="/account" className="font-bold text-primary underline underline-offset-4">계정 만들기</Link></p>}<Button asChild size="lg" variant="outline" className={`${wide} text-foreground`}><Link href="/library">내 책장으로</Link></Button></Card></>;
   }
-  if (invite.my_status === "blocked") return <Card title="이 링크로는 참여할 수 없어요."><p>{invite.owner_name}님에게 새 초대 링크를 부탁해 주세요.</p></Card>;
+  if (invite.my_status === "blocked") return <>{watch}<Card title="이 링크로는 참여할 수 없어요."><p>{invite.owner_name}님에게 새 초대 링크를 부탁해 주세요.</p></Card></>;
   return (
     <>
+      {watch}
       {cover}
       <Card title={`${invite.owner_name}님이 앨범에 초대했어요.`}>
         <p>비공개 앨범이라 {invite.owner_name}님이 승인하면 볼 수 있어요. 앨범에 올린 사진은 모두 함께 봐요.</p>
         {nameless ? <GuestJoin token={token} /> : session?.claims ? <AskToJoin token={token} /> : (
           <div className="space-y-3">
+            {inApp && (
+              <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">
+                <p>{kakao ? "카카오톡" : "앱"} 안에서 이름만 적고 참여하면 Safari나 Chrome에서는 이어서 볼 수 없어요.</p>
+                {kakao && <Button asChild variant="outline" className="mt-3"><a href={`kakaotalk://web/openExternal?url=${encodeURIComponent(`${await origin()}/invite/${token}`)}`}>다른 브라우저로 열기</a></Button>}
+              </div>
+            )}
             <GuestJoin token={token} />
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>이미 계정이 있어요</Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ClipboardList, KeyRound, LogOut, Package } from "lucide-react";
+import { ChevronDown, ClipboardList, LogOut, Package, UserRound } from "lucide-react";
 import Link from "next/link";
 import { startTransition } from "react";
 import { logout } from "@/features/auth/actions";
@@ -22,7 +22,7 @@ export function ProfileMenu({ name, admin }: { name: string; admin: boolean }) {
         <DropdownMenuLabel className="truncate px-3 sm:hidden">{name}</DropdownMenuLabel>
         <DropdownMenuItem asChild className={item}><Link href="/orders"><Package />내 주문</Link></DropdownMenuItem>
         {admin && <DropdownMenuItem asChild className={item}><Link href="/admin"><ClipboardList />주문 관리</Link></DropdownMenuItem>}
-        <DropdownMenuItem asChild className={item}><Link href="/auth/update-password"><KeyRound />비밀번호 바꾸기</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild className={item}><Link href="/account"><UserRound />내 계정</Link></DropdownMenuItem>
         <DropdownMenuSeparator className="mx-1" />
         <DropdownMenuItem className={item} onSelect={() => startTransition(() => logout())}><LogOut />로그아웃</DropdownMenuItem>
       </DropdownMenuContent>

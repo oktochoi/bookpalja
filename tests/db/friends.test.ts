@@ -39,7 +39,7 @@ describe("invitations, sharing and books", () => {
 
   it("shows only names through a link and nothing of the album until approval", async () => {
     const token = await invite();
-    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(token).toMatch(/^[a-km-np-z2-9]{8}$/);
     expect((await db.query<{ token_hash: string }>("select token_hash from album_invites")).rows[0].token_hash).not.toBe(token);
     expect(await info(null, token)).toMatchObject({ title: "여름", owner_name: "owner", my_status: null });
     expect(await info("friend", "x".repeat(64))).toBeNull();
@@ -68,6 +68,8 @@ describe("invitations, sharing and books", () => {
       expect((await as(who, "select album_id from album_invites")).rows).toEqual([]);
       expect((await as(who, "delete from album_invites where album_id = $1", [album])).affectedRows).toBe(0);
     }
+    // The owner can look the link up again.
+    expect((await as("owner", "select link from album_invites")).rows).toEqual([{ link: token }]);
     await expect(as("owner", "select token_hash from album_invites")).rejects.toThrow("permission denied");
     await expect(as("friend", "update album_members set status = 'approved'")).rejects.toThrow("permission denied");
     await expect(as(null, "select join_album($1)", [token])).rejects.toThrow("permission denied");

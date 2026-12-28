@@ -24,7 +24,7 @@ describe("licenses", () => {
 });
 
 describe("pages that need decisions", () => {
-  const policies: Policies = { operator: "운영자", since: "2027-01-01", privacyOfficer: "담당자", processors: [], orderRetention: "기간", deletionPeriod: "기간", refunds: "기준" };
+  const policies: Policies = { operator: "운영자", since: "2027-01-01", privacyOfficer: "담당자", processors: [], orderRetention: "기간", refunds: "기준" };
   it("are public only once everything is decided", () => {
     expect(published({ contactEmail: null, policies })).toEqual({ contact: false, policies: false });
     expect(published({ contactEmail: "help@example.com", policies: null })).toEqual({ contact: true, policies: false });

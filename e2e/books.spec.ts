@@ -49,7 +49,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   // Leaving at once still keeps the photo.
   await page.getByRole("link", { name: "앨범으로" }).click();
   await expect(page).toHaveURL(album);
-  await page.getByRole("link", { name: /우리의 겨울/ }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: /우리의 겨울.*쪽/ }).filter({ visible: true }).click();
   await expect(items(page).filter({ visible: true })).toHaveCount(3);
   await page.reload();
   await expect(items(page)).toHaveCount(3);
@@ -60,7 +60,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   expect((await page.request.post(address.replace("/books/", "/api/books/").replace("/edit", "/pdf"), { data: { format: "digital" } })).status()).toBe(404);
 
   await page.goto("/library");
-  await expect(page.getByRole("link", { name: /우리의 겨울/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /우리의 겨울.*쪽/ })).toBeVisible();
 
   // Somebody else gets nothing, whichever way they ask.
   const stranger = await someoneElse(browser);

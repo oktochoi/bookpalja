@@ -35,7 +35,8 @@ export async function migrate(last = "9") {
     create table auth.users (
       id uuid primary key default gen_random_uuid(),
       email text unique,
-      raw_user_meta_data jsonb default '{}'
+      raw_user_meta_data jsonb default '{}',
+      is_anonymous boolean generated always as (email is null) stored
     );
     create function auth.jwt() returns jsonb language sql stable as
       $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;

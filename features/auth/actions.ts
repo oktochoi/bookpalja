@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { authLog, explainAuth } from "@/lib/auth/errors";
+import { inviteIn } from "@/lib/friends";
 import { HOME_AFTER_LOGIN, safeNext } from "@/lib/auth/paths";
 import { isGuest } from "@/lib/auth/user";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,8 @@ export type AuthState = {
   /** Typed values to put back after an error; never the password. */
   values?: { name?: string; email?: string };
   sentTo?: string;
+  /** The account is there, but its email was never confirmed. */
+  unconfirmed?: boolean;
 };
 
 const email = z.string().trim().pipe(z.email("이메일 주소를 확인해 주세요."));
@@ -56,7 +59,7 @@ export async function login(_: AuthState, form: FormData): Promise<AuthState> {
   if (!input.success) return invalid(form, input.error);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(input.data);
-  if (error) return { error: explain("login", error), values: typed(form) };
+  if (error) return { error: explain("login", error), values: typed(form), unconfirmed: error.code === "email_not_confirmed" };
   redirect(safeNext(form.get("next")));
 }
 
@@ -68,11 +71,22 @@ export async function signup(_: AuthState, form: FormData): Promise<AuthState> {
   const { data, error } = await supabase.auth.signUp({
     email: input.data.email,
     password: input.data.password,
-    options: { data: { display_name: input.data.name }, emailRedirectTo: await confirmUrl(next) },
+    // Remembered, so that confirming the email also asks to join; see app/auth/confirm.
+    options: { data: { display_name: input.data.name, joining: inviteIn(next) ?? undefined }, emailRedirectTo: await confirmUrl(next) },
   });
   // Say the same thing for a known address, so nobody can test who has an account.
   if (error && error.code !== "user_already_exists") return { error: explain("signup", error), values: typed(form) };
   if (data.session) redirect(next);
+  return { sentTo: input.data.email };
+}
+
+/** Sends the email of a sign-up again. Says the same for every address, as signing up does. */
+export async function resendConfirmation(_: AuthState, form: FormData): Promise<AuthState> {
+  const input = z.object({ email }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(form, input.error);
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({ type: "signup", email: input.data.email, options: { emailRedirectTo: await confirmUrl(safeNext(form.get("next"))) } });
+  if (error) return { error: explain("resendConfirmation", error), values: typed(form) };
   return { sentTo: input.data.email };
 }
 
@@ -81,7 +95,7 @@ export async function requestPasswordReset(_: AuthState, form: FormData): Promis
   if (!input.success) return invalid(form, input.error);
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(input.data.email, {
-    redirectTo: await confirmUrl("/auth/update-password"),
+    redirectTo: await confirmUrl(`/auth/update-password?next=${encodeURIComponent(safeNext(form.get("next")))}`),
   });
   if (error) return { error: explain("requestPasswordReset", error), values: typed(form) };
   return { sentTo: input.data.email };
@@ -107,7 +121,7 @@ export async function updatePassword(_: AuthState, form: FormData): Promise<Auth
   if (!data?.claims) return { error: "링크가 만료됐어요. 비밀번호 찾기를 다시 해 주세요." };
   const { error } = await supabase.auth.updateUser(input.data);
   if (error) return { error: explain("updatePassword", error) };
-  redirect(HOME_AFTER_LOGIN);
+  redirect(safeNext(form.get("next")));
 }
 
 export async function logout() {

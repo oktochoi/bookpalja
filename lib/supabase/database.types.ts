@@ -189,7 +189,7 @@ export type Database = {
         Relationships: [];
       };
       album_invites: {
-        Row: { album_id: string; expires_at: string };
+        Row: { album_id: string; expires_at: string; /** Null for links made before they were kept. */ link: string | null };
         Insert: never;
         Update: never;
         Relationships: [];
@@ -215,6 +215,9 @@ export type Database = {
       };
       create_invite: { Args: { target_album: string }; Returns: string };
       invite_info: { Args: { token: string }; Returns: InviteInfo | null };
+      /** Takes away what is yours; answers with the photos whose files are still there. */
+      close_account: { Args: Record<never, never>; Returns: string[] };
+      delete_account: { Args: Record<never, never>; Returns: undefined };
       join_album: { Args: { token: string }; Returns: undefined };
       decide_member: { Args: { target_album: string; target_user: string; decision: "approved" | "rejected" | "revoked" }; Returns: boolean };
       leave_album: { Args: { target_album: string }; Returns: boolean };

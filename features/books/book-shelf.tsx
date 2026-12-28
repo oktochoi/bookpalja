@@ -1,6 +1,8 @@
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import { Package } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { Button } from "@/components/ui/button";
 import { bookFonts } from "@/features/editor/fonts";
 import { ElementView, albumThumb, elementTransform } from "@/features/editor/element-view";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
@@ -41,6 +43,7 @@ export function BookCard({ book }: { book: ShelfBook }) {
         </Link>
         <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} />
       </div>
+      <Button asChild variant="outline" className="mt-2 w-full bg-card px-3"><Link href={`/books/${book.id}/order`} aria-label={`${book.title} 종이책 주문`}><Package aria-hidden />종이책 주문</Link></Button>
     </div>
   );
 }

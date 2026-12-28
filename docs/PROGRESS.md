@@ -398,3 +398,11 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 324개 통과(브라우저 테스트와 동시에 돌렸을 때는 DB 준비 시간 초과로 실패, 따로 돌려 통과). e2e 전체 92개 통과. 카드와 입금 화면을 390/768/1440px에서 가로 넘침 검사, 390/1440px을 눈으로 확인. 브라우저로 가는 파일에 비밀 키 이름이 없는 것을 확인.
 - 하지 않은 것: **실제 토스페이먼츠 결제창·승인·환불·웹훅**(문서대로 흉내 낸 서버로만 확인), 실제 Supabase에 SQL 적용, 배포, 법률 확인.
 - 다음: 사용자가 PAYMENTS.md 2번 순서대로 SQL, 가격, 테스트 키를 넣고 테스트 결제를 해 본다.
+
+### 2026-12-28 | 가입·초대에서 막히던 곳, 회원 탈퇴, 종이책 주문을 눈에 띄게
+- 목표: 짧은 초대 링크, 요청·승인 자동 갱신, 회원 탈퇴(ADR-035), 종이책 주문 자리와 첫 화면의 실물 배송(ADR-036). 사용자 요청.
+- 실제 변경 파일: supabase/migrations·rollback/20261231000000_people.sql, features/auth/, features/friends/, app/auth/, app/account, app/invite, app/library, app/albums, features/books/, features/editor/book-editor.tsx, app/books/[bookId]/share, app/page.tsx, features/landing/mailer.tsx, 안내·약관·처리방침 문구, e2e/, tests/, 문서.
+- 동작: 초대 링크 8글자와 다시 복사, 인증 메일 다시 받기, 가입 뒤 초대로 이어서 참여, 카카오톡 안에서 기본 브라우저로 열기 안내, 요청·승인이 새로고침 없이 보임, 이름 바꾸기와 탈퇴. 책 카드와 편집 화면 위의 ‘종이책 주문’. 관리자 PDF 설명 등 필요 없는 문구를 지웠다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 328개 통과. e2e 96개 중 95개 통과. 나머지 1개(books)는 새 버튼과 선택자가 겹쳐 실패했고, 고친 뒤 books 7개와 orders 4개를 다시 돌려 모두 통과(서버를 막 켠 직후의 첫 화면이 5초를 넘겨 한 번 더 돌렸다). 첫 화면·편집·앨범을 390/768/1440px에서 가로 넘침 검사와 눈으로 확인.
+- 하지 않은 것: 실제 Supabase에 SQL 적용과 탈퇴·자동 갱신 확인, 휴대폰 카카오톡에서 외부 브라우저 열기, 배포, 법률 확인.
+- 다음: 사용자가 ADMIN.md 1번의 13번 SQL을 적용한다.

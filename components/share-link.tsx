@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
 /** A link to send: copy it, or hand it to the phone's share sheet. */
 export function ShareLink({ link, label, title, text }: { link: string; label: string; title: string; text: string }) {
   const fieldRef = useRef<HTMLInputElement>(null);
+  const canShare = useSyncExternalStore(() => () => {}, () => "share" in navigator, () => false);
   const [note, setNote] = useState<string>();
   async function copy() {
     try {
@@ -31,7 +32,7 @@ export function ShareLink({ link, label, title, text }: { link: string; label: s
       <input ref={fieldRef} readOnly value={link} aria-label={label} onFocus={(event) => event.target.select()} className="mt-4 h-12 w-full rounded-[10px] border bg-background px-3 text-sm" />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="lg" onClick={copy}>링크 복사</Button>
-        {typeof navigator !== "undefined" && "share" in navigator && <Button type="button" variant="outline" size="lg" onClick={share}>공유하기</Button>}
+        {canShare && <Button type="button" variant="outline" size="lg" onClick={share}>공유하기</Button>}
       </div>
       {note && <p role="status" className="mt-3 break-keep text-sm">{note}</p>}
     </>

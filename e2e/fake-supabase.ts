@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { type Claims, addUser, openLocalDb, queryAs } from "../tests/db/local-db.ts";
 
-type Account = { id: string; /** Empty for people who joined with just a name. */ email: string; password: string; confirmed: boolean; name: string };
+type Account = { id: string; /** Empty for people who joined with just a name. */ email: string; password: string; confirmed: boolean; name: string; joining?: string };
 type Reply = { status?: number; body?: unknown; headers?: Record<string, string>; raw?: { data: Buffer; type: string } };
 
 const db = await openLocalDb();
@@ -27,7 +27,7 @@ const sign = (text: string) => createHmac("sha256", "test-only").update(text).di
 const fail = (status: number, code: string): Reply => ({ status, body: { code, error_code: code, msg: code } });
 const userOf = (account: Account) => ({
   id: account.id, aud: "authenticated", role: "authenticated", email: account.email,
-  app_metadata: {}, user_metadata: { display_name: account.name }, identities: [], created_at: new Date().toISOString(),
+  app_metadata: {}, user_metadata: { display_name: account.name, joining: account.joining }, identities: [], created_at: new Date().toISOString(),
 });
 
 function session(account: Account): Reply {
@@ -57,7 +57,7 @@ function mail(template: "confirm-signup" | "reset-password" | "change-email", ac
   mailbox.set(email, { link: link.toString(), html });
 }
 
-async function auth(path: string, request: IncomingMessage, url: URL, body: Record<string, string> & { code_challenge?: string; data?: { display_name?: string } }): Promise<Reply> {
+async function auth(path: string, request: IncomingMessage, url: URL, body: Record<string, string> & { code_challenge?: string; data?: { display_name?: string; joining?: string } }): Promise<Reply> {
   const account = accounts.get(body.email ?? "");
   if (path === "signup" && !body.email) {
     const guest = { id: await addUser(db, null, body.data), email: "", password: "", confirmed: true, name: body.data?.display_name ?? "" };
@@ -68,7 +68,7 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
     if (body.email.startsWith("no-mail-")) return { status: 500, body: { code: "unexpected_failure", msg: "Error sending confirmation email" } };
     if (!account) {
       const name = body.data?.display_name ?? "";
-      const created = { id: await addUser(db, body.email, body.data), email: body.email, password: body.password, confirmed: false, name };
+      const created = { id: await addUser(db, body.email, body.data), email: body.email, password: body.password, confirmed: false, name, joining: body.data?.joining };
       accounts.set(created.email, created);
       mail("confirm-signup", created, body, url);
       return { body: userOf(created) };
@@ -101,6 +101,10 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
     Object.assign(found.account, { confirmed: true, email: found.email });
     accounts.set(found.email, found.account);
     return session(found.account);
+  }
+  if (path === "resend") {
+    if (account && !account.confirmed) mail("confirm-signup", account, body, url);
+    return { body: {} };
   }
   if (path === "recover") {
     if (account) mail("reset-password", account, body, url);
@@ -158,6 +162,7 @@ async function rest(path: string, request: IncomingMessage, url: URL, body: Reco
   try {
     if (path.startsWith("rpc/")) {
       if (path.slice(4) === missing) return { status: 404, body: { code: "PGRST202", message: "Could not find the function" } };
+      if (path === "rpc/delete_account") accounts.delete(claims!.email);
       const { rows, fields } = await queryAs<{ result: unknown }>(db, claims, `select ${name(path.slice(4))}(${keys.map((key, i) => `${name(key)} => $${i + 1}`)}) as result`, params);
       return fields[0].dataTypeID === 2278 ? { status: 204 } : { body: rows[0].result }; // 2278: void
     }
@@ -184,6 +189,7 @@ async function rest(path: string, request: IncomingMessage, url: URL, body: Reco
 }
 
 const files = new Map<string, { data: Buffer; type: string; owner: string }>();
+let stuck = false;
 let failingUploads = { email: "", left: 0 };
 
 /** Access goes through the real policies on storage.objects; the bytes stay in memory. */
@@ -198,6 +204,7 @@ async function storage(path: string, request: IncomingMessage, data: Buffer, bod
     return rows.length ? { raw: files.get(key)! } : refused;
   }
   if (request.method === "DELETE") {
+    if (stuck) return { status: 500, body: { statusCode: "500", error: "down", message: "down" } };
     const { rows } = await queryAs<{ name: string }>(db, claims, "delete from storage.objects where bucket_id = $1 and name = any ($2) returning name", [bucket, body.prefixes]);
     for (const row of rows) files.delete(`${bucket}/${row.name}`);
     return { body: rows };
@@ -369,6 +376,14 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
     const owner = accounts.get(url.searchParams.get("email")!)!.id;
     const { rows } = await db.query<{ id: string }>("select id from assets where uploader_id = $1", [owner]);
     reply = { body: { files: [...files].filter(([, file]) => file.owner === owner).length, assets: rows.length } };
+  }
+  if (url.pathname === "/test/stuck") reply = { body: { stuck: (stuck = !!url.searchParams.get("on")) } };
+  if (url.pathname === "/test/left") {
+    const { rows } = await db.query<{ id: string }>("select id from profiles where display_name = $1", [url.searchParams.get("name")]);
+    const { rows: kept } = await db.query<{ id: string }>("select id from assets");
+    const known = new Set(kept.map((asset) => asset.id));
+    // Files whose photo is gone from the database.
+    reply = { body: { people: rows.length, files: [...files.keys()].filter((key) => key.startsWith("photos/") && !known.has(key.split("/")[1])).length } };
   }
   if (url.pathname === "/test/toss") reply = { body: { does: (tossDoes = url.searchParams.get("does") ?? "") } };
   if (url.pathname === "/test/toss/pay") {

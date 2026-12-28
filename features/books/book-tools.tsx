@@ -31,7 +31,7 @@ function RenameDialog({ book, dialogRef }: DialogProps) {
       <form onSubmit={submit}>
         <h2 className="text-xl font-bold">책 제목 바꾸기</h2>
         <TextField className="mt-4" label="새 제목" value={title} onChange={(event) => setTitle(event.target.value)} disabled={pending} autoComplete="off" error={error} hint={`${[...title].length}/${BOOK_TITLE_MAX}자`} />
-        <p className="mt-3 break-keep text-sm text-muted-foreground">책장에 보이는 이름이에요. 표지에 적힌 글자는 책을 열어 따로 고쳐 주세요.</p>
+        <p className="mt-3 break-keep text-sm text-muted-foreground">표지에 적힌 글자는 바뀌지 않아요.</p>
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" size="lg" disabled={pending} onClick={() => dialogRef.current?.close()}>돌아가기</Button>
           <Button size="lg" disabled={pending}>{pending ? "바꾸는 중…" : "바꾸기"}</Button>
@@ -78,7 +78,7 @@ export function BookMenu({ book, editor }: {
   const ownRef = useRef<HTMLDialogElement>(null);
   const renameRef = editor?.renameRef ?? ownRef;
   const deleteRef = useRef<HTMLDialogElement>(null);
-  const [share, order] = [`/books/${book.id}/share`, `/books/${book.id}/order`];
+  const share = `/books/${book.id}/share`;
   return (
     <>
       <DropdownMenu modal={false}>
@@ -88,8 +88,6 @@ export function BookMenu({ book, editor }: {
         <DropdownMenuContent align="end" className="min-w-44 text-foreground">
           <DropdownMenuItem className={item} onSelect={() => renameRef.current?.showModal()}>제목 바꾸기</DropdownMenuItem>
           <DropdownMenuItem asChild className={item}><Link href={share} onClick={(event) => editor?.onLeave(event, share)}>공유하기</Link></DropdownMenuItem>
-          {/* While decorating, ordering waits in the preview. */}
-          {!editor && <DropdownMenuItem asChild className={item}><Link href={order}>인쇄 주문하기</Link></DropdownMenuItem>}
           <DropdownMenuItem className={`${item} text-destructive focus:text-destructive`} onSelect={() => deleteRef.current?.showModal()}>책 지우기</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

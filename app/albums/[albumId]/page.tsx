@@ -16,6 +16,7 @@ import { AlbumLoading, bookGrid } from "@/components/loading";
 import { albumCovers } from "@/features/albums/covers";
 import { photoAddresses } from "@/features/albums/photo-addresses";
 import { purposeName } from "@/lib/albums";
+import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { requireUser } from "@/lib/auth/user";
 import { MEMORY_COLUMNS, formatDay } from "@/lib/memories";
 import { cn } from "@/lib/utils";
@@ -76,6 +77,7 @@ async function Album({ params, searchParams }: Props) {
   const bookCount = (books.data?.length ?? 0) + (shared.data?.length ?? 0);
   return (
     <>
+      <NewsAboutPeople userId={userId} />
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="flex min-w-0 max-w-full items-center gap-5 md:gap-7">
           <div aria-hidden className="w-[76px] shrink-0 md:w-24"><BookCover title={title} color={cover_color} style={cover.style} layout={cover.layout} photos={photoAddresses(cover.photos)} /></div>

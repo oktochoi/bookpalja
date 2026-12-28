@@ -18,8 +18,10 @@ import { displayFont } from "@/components/display-font";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/features/landing/reveal";
+import { Mailer } from "@/features/landing/mailer";
 import { OpenSample } from "@/features/landing/sample-book";
 import { type Example, Showcase } from "@/features/landing/showcase";
+import { MAX_PAGES } from "@/lib/print/book";
 import { cn } from "@/lib/utils";
 
 const container = "mx-auto w-full max-w-[1240px] px-5 lg:px-10";
@@ -42,6 +44,8 @@ const BOOKS: Example[] = [
   { name: "모임", title: "산악부 스물한 번째 가을", cover: clubCover, open: clubOpen, alt: "펼친 모임 포토북. 산 정상에 둘러앉아 노을을 보는 사람들 사진이 두 쪽에 가득 차 있다" },
   { name: "둘이서", title: "둘의 토요일", cover: twoCover, open: twoOpen, alt: "펼친 둘이서 포토북. 카페의 커피 사진과, 불꽃놀이를 든 손 사진" },
 ];
+/** What is printed; the same as an order allows. */
+const PRINTED = [["크기", "A5"], ["쪽수", `최대 ${MAX_PAGES}쪽`], ["수량", "한 권부터"]];
 /** Where friends are on the page being made, in percent of the opening. */
 const FRIENDS = [
   { name: "민서", color: "#2f7a4f", box: "left-[58.6%] top-[10.4%] h-[36.4%] w-[32.6%] rotate-[2.5deg]" },
@@ -61,7 +65,7 @@ export default function LandingPage() {
         <section className={cn(container, "flex h-svh min-h-[600px] flex-col overflow-hidden pb-6 pt-[72px] lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:grid-rows-1 lg:gap-6 lg:pb-14 lg:pt-20")}>
           <div className="relative z-10 shrink-0">
             <h1 className={cn(displayFont.className, enter, "slide-in-from-bottom-6 break-keep text-[clamp(36px,5.4svh,44px)] leading-[1.18] lg:text-[clamp(52px,8.6svh,84px)]")}>우리의<br />순간들을<br />하나로 모아.</h1>
-            <p className={cn(lead, enter, "slide-in-from-bottom-6 mt-3 delay-150 lg:mt-7")}>사진을 모으고,<br className="hidden lg:block" /> 함께 꾸미는 우리만의 포토북.</p>
+            <p className={cn(lead, enter, "slide-in-from-bottom-6 mt-3 delay-150 lg:mt-7")}>함께 꾸민 포토북을<br className="hidden lg:block" /> 종이책으로 집에서 받아 보세요.</p>
             <div className={cn(enter, "slide-in-from-bottom-6 mt-5 delay-300 lg:mt-9")}><Start className="w-full sm:w-auto" /></div>
           </div>
           {/* Loose photos on their way into one book, as large as the rest of the screen allows. */}
@@ -100,6 +104,24 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="flex min-h-svh items-center overflow-hidden py-20 lg:py-16">
+          <div className={cn(container, "grid items-center gap-14 lg:grid-cols-[4fr_6fr] lg:gap-14")}>
+            <Reveal>
+              <h2 className={heading}>진짜 책으로<br />집까지 배송.</h2>
+              <p className={cn(lead, "mt-5 max-w-[420px]")}>만든 그대로 인쇄하고 제본해서 보내요.</p>
+              <dl className="mt-8 grid max-w-[420px] grid-cols-3 border-t pt-5">
+                {PRINTED.map(([name, value]) => (
+                  <div key={name}>
+                    <dt className="text-sm text-muted-foreground">{name}</dt>
+                    <dd className="mt-1 break-keep text-lg font-bold lg:text-xl">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Reveal>
+            <Reveal delay={150}><Mailer left={clubCover} right={travelCover} /></Reveal>
+          </div>
+        </section>
+
         <section className="flex min-h-svh items-center bg-peach py-16">
           <div className={cn(container, "grid items-center gap-14 lg:grid-cols-2 lg:gap-20")}>
             <Reveal delay={150} className="relative order-2 aspect-[4/3] overflow-hidden rounded-2xl lg:order-1">
@@ -107,7 +129,7 @@ export default function LandingPage() {
             </Reveal>
             <Reveal className="order-1 lg:order-2">
               <h2 className={heading}>첫 사진 한 장부터<br />모아 봐요.</h2>
-              <p className={cn(lead, "mt-5 max-w-[440px]")}>사진으로 남긴 순간을, 한 권의 책으로. <br></br>함께 완성한 포토북을 실물로 받아보세요.</p>
+              <p className={cn(lead, "mt-5 max-w-[440px]")}>사진으로 남긴 순간을, 한 권의 책으로.</p>
               <Start className="mt-8 w-full sm:w-auto" />
             </Reveal>
           </div>

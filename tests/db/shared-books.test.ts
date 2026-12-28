@@ -122,7 +122,7 @@ describe("shared books and gifts", () => {
   });
 
   it("tells the album that a book changed, without saying what, and only its members listen", async () => {
-    const signals = async () => (await db.query<{ topic: string; payload: unknown }>("select topic, payload, event, private from realtime.messages order by id")).rows;
+    const signals = async () => (await db.query<{ topic: string; payload: unknown }>("select topic, payload, event, private from realtime.messages where event = 'changed' order by id")).rows;
     const hears = (who: Who | null, topic: string) => db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claims', $1, true), set_config('realtime.topic', $2, true)", [who ? JSON.stringify({ sub: user[who] }) : "", topic]);
       await tx.exec(`set local role ${who ? "authenticated" : "anon"}`);

@@ -15,7 +15,7 @@ import {
 
 /** Two facing A5 pages: one landscape A4 sheet, folded in the middle. */
 export const SPREAD_WIDTH_MM = PAGE_WIDTH_MM * 2;
-const MAX_PAGES = 64;
+export const MAX_PAGES = 64;
 const MIN_PAGES = 4;
 
 /** One side of an open sheet: always a full landscape A4, folded in the middle. */

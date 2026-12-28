@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Eye, Redo2, SlidersHorizontal, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Eye, Package, Redo2, SlidersHorizontal, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
@@ -600,9 +600,11 @@ export function BookEditor({
 
   const closePreview = () => { setPreviewing(false); setChecking(false); };
   const warnings = previewing && album?.maker ? bookWarnings(book, assets, true) : [];
+  /** From the header or the preview. What may print badly is shown first, in the preview. */
   const toOrder = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (checking || !warnings.length) return leave(event, album!.maker!.orderHref);
+    if (checking || !bookWarnings(book, assets, true).length) return leave(event, album!.maker!.orderHref);
     event.preventDefault();
+    setPreviewing(true);
     setChecking(true);
   };
 
@@ -689,6 +691,7 @@ export function BookEditor({
         <IconButton label="다시 실행" keys="⇧⌘Z" disabled={!canRedo} onClick={redo}><Redo2 /></IconButton>
         <IconButton label="도움말" className="max-md:hidden" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
         <Button variant="outline" className="ml-1 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
+        {album?.maker && <Button asChild className="ml-1 px-3 md:px-4"><Link href={album.maker.orderHref} aria-label="종이책 주문" onClick={toOrder}><Package className="max-md:hidden" /><span className="md:hidden">주문</span><span className="max-md:hidden">종이책 주문</span></Link></Button>}
         {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
         {(!bookId || shared.problem) && <Button className="ml-1 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
         {bookId && album?.maker && <BookMenu book={{ id: bookId, albumId: album.maker.albumId, title }} editor={{ onLeave: leave, renameRef }} />}
@@ -727,8 +730,8 @@ export function BookEditor({
         )}
         action={album?.maker && (
           <div className="flex gap-2">
-            <Button asChild variant="outline" className="px-5"><Link href={album.maker.orderHref} onClick={toOrder}>{checking && warnings.length > 0 ? "이대로 주문하기" : "인쇄 주문하기"}</Link></Button>
-            {!(checking && warnings.length > 0) && <Button asChild className="px-5"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
+            {!(checking && warnings.length > 0) && <Button asChild variant="outline" className="px-5"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
+            <Button asChild className="px-5"><Link href={album.maker.orderHref} onClick={toOrder}>{checking && warnings.length > 0 ? "이대로 주문하기" : "종이책 주문"}</Link></Button>
           </div>
         )}
       />}

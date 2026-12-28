@@ -21,7 +21,8 @@
 10. 이어서 `supabase/migrations/20261228060000_materials.sql`을 실행한다. 스티커, 테이프, 도형, 배경에 필요하다. 적용하기 전에는 편집기에 '꾸미기'가 보이지 않고 나머지는 그대로 동작한다. 실행한 뒤 편집 화면을 새로고침한다.
 11. 이어서 `supabase/migrations/20261228090000_album_covers.sql`(앨범 표지)과 `supabase/migrations/20261229000000_daily_limits.sql`(하루 제한)을 실행한다. 하루 제한은 없어도 앱이 그대로 동작한다.
 12. 이어서 `supabase/migrations/20261230000000_paid_orders.sql`을 실행한다. 가격표, 결제, 환불, 처리 기록에 필요하다. 적용하기 전에는 지금처럼 신청만 받는다. 되돌리면 결제와 환불 기록이 지워지므로 판매를 시작한 뒤에는 rollback을 실행하지 않는다.
-13. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
+13. 이어서 `supabase/migrations/20261231000000_people.sql`을 실행한다. 짧은 초대 링크, 참여 요청·승인의 자동 갱신, 회원 탈퇴에 필요하다. 적용하기 전에는 예전처럼 긴 링크가 만들어지고, 새로고침해야 보이고, 탈퇴는 실패 안내가 나온다. 이미 보낸 긴 링크는 기한까지 그대로 열린다.
+14. 가입 없는 참여와 선물 열기를 켜려면 Supabase의 Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 꺼져 있으면 초대와 선물 화면이 가입을 안내한다.
 
 - `supabase/migrations/`가 적용용이고 `supabase/rollback/`은 되돌리기용이다. 파일 이름이 같으니 폴더를 확인한다. 되돌리기 파일은 `stop` 줄을 지워야만 실행된다.
 - 7번을 적용한 뒤 그 rollback을 실수로 실행했다면(책을 열거나 저장할 수 없고 `book_state`나 `change_book`의 `PGRST202` 오류가 보임) `supabase/repair/restore_editing.sql`을 한 번 실행한다. 8번과 9번까지 함께 적용된다.
