@@ -15,3 +15,7 @@
 | chairs.jpg | Kate Tandy katetandy | https://commons.wikimedia.org/wiki/File:Lawn_chairs_(Unsplash).jpg |
 | latte.jpg | Lizzie amianyuhua | https://commons.wikimedia.org/wiki/File:Moon_coffee_(Unsplash).jpg |
 | sparkler.jpg | Kelley Bozarth | https://commons.wikimedia.org/wiki/File:Sparkler@TraphillNC.jpg |
+| tent.jpg | Christopher Jolly | https://commons.wikimedia.org/wiki/File:Camping_in_the_mountains_(Unsplash).jpg |
+| campfire.jpg | Evan Kirby | https://commons.wikimedia.org/wiki/File:Campfire_Cooking_(Unsplash).jpg |
+| picnic.jpg | Daiga Ellaby | https://commons.wikimedia.org/wiki/File:Picnic_(Unsplash).jpg |
+| snapshot.jpg | James Sutton | https://commons.wikimedia.org/wiki/File:Smartphone_photographer_(Unsplash).jpg |

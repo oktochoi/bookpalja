@@ -5,7 +5,7 @@ import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { CoverSample, OpenSample } from "./sample-book";
 
-export type Example = { name: string; title: string; cover: StaticImageData; open: StaticImageData; alt: string };
+export type Example = { name: string; style: string; title: string; cover: StaticImageData; open: StaticImageData; alt: string };
 
 /** Example books, one at a time. All lie in the same place, so choosing another moves nothing else. */
 export function Showcase({ heading, headingClass, books }: { heading: string; headingClass: string; books: Example[] }) {
@@ -42,7 +42,7 @@ export function Showcase({ heading, headingClass, books }: { heading: string; he
         </div>
       </div>
       <div className="mt-8 grid lg:mt-10">
-        {books.map(({ name, title, cover, open, alt }, i) => (
+        {books.map(({ name, style, title, cover, open, alt }, i) => (
           <div
             key={name}
             role="tabpanel"
@@ -58,7 +58,7 @@ export function Showcase({ heading, headingClass, books }: { heading: string; he
             <CoverSample src={cover} sizes="(min-width: 1240px) 371px, (min-width: 768px) 31vw, 38vw" alt={`‘${title}’ 표지`} />
             <div className="md:order-3 md:col-span-2">
               <h3 className="break-keep text-xl font-bold lg:text-2xl">{title}</h3>
-              <p className="mt-1.5 break-keep leading-relaxed text-muted-foreground">예시 책</p>
+              <p className="mt-1.5 break-keep leading-relaxed text-muted-foreground">{style} 스타일로 만든 예시 책</p>
             </div>
           </div>
         ))}

@@ -77,8 +77,9 @@ test("a photo that does not arrive keeps its place and can be asked for again", 
   await signUp(page, "방장");
   const album = await createAlbum(page, "끊긴 앨범");
   await write(page, album, ["#3248be"], "한 장", "2026-08-14");
-  await page.waitForLoadState("networkidle");
-  const before = await page.getByRole("button", { name: /크게 보기/ }).locator("img").boundingBox();
+  const first = page.getByRole("button", { name: /크게 보기/ }).locator("img");
+  await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  const before = await first.boundingBox();
   await page.route("**/api/photos/**", (route) => route.abort());
   await page.reload();
   const trouble = page.getByRole("button", { name: "다시 불러오기" });

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { type Memory, formatDay } from "@/lib/memories";
+import type { CSSProperties } from "react";
+import { type Memory, type Photo, formatDay } from "@/lib/memories";
 import { cn } from "@/lib/utils";
 import { PhotoImage } from "./photo";
 import { Enlarge } from "./photo-viewer";
@@ -36,40 +37,47 @@ function Day({ day }: { day: string | null }) {
   );
 }
 
-/** Columns from tablets on, so that no row ends in a hole; `first`: what the first photos take instead. */
-const ROWS: Record<number, { grid: string; first?: { count: number; className: string }; rest?: string }> = {
-  2: { grid: "" },
-  3: { grid: "md:grid-cols-3" },
-  4: { grid: "md:grid-cols-4" },
-  5: { grid: "md:grid-cols-6", first: { count: 2, className: "md:col-span-3 md:[&>img]:aspect-[3/2]" }, rest: "md:col-span-2" },
-  6: { grid: "md:grid-cols-3" },
-  7: { grid: "md:grid-cols-4", first: { count: 1, className: "md:col-span-2 md:[&>img]:aspect-[2/1]" } },
-  8: { grid: "md:grid-cols-4" },
-  9: { grid: "md:grid-cols-3" },
-  10: { grid: "md:grid-cols-5" },
+/** How wide a photo is for its height; one that is very long or tall may still lose its ends beside another. */
+const shapeOf = ({ width, height }: Photo) => Math.min(2, Math.max(0.6, width / height));
+
+/** Photos per row under the large first one, so that no row ends in a hole. More than four photos always have the whole width. */
+const UNDER: Record<number, [phone: string, wide: string]> = {
+  2: ["grid-cols-2", ""], 3: ["grid-cols-3", ""], 4: ["grid-cols-2", "md:grid-cols-4"], 5: ["grid-cols-6 [&>:nth-child(-n+2)]:col-span-3 [&>:nth-child(n+3)]:col-span-2", ""],
+  6: ["grid-cols-3", "md:grid-cols-6"], 7: ["max-md:grid-cols-6 max-md:[&>:nth-child(-n+4)]:col-span-3 max-md:[&>:nth-child(n+5)]:col-span-2", "md:grid-cols-12 md:[&>:nth-child(-n+4)]:col-span-3 md:[&>:nth-child(n+5)]:col-span-4"],
+  8: ["grid-cols-2", "md:grid-cols-4"], 9: ["grid-cols-3", ""],
 };
+
+/** One photo as it is; two at one height, each in its own shape; of more, the first one large. */
+function Photos({ photos, wide, eager, label }: { photos: Photo[]; wide: boolean; eager: boolean; label: string }) {
+  const one = (photo: Photo, i: number, size: "view" | "thumb", className: string, box?: { className: string; style?: CSSProperties }) => (
+    <Enlarge key={photo.id} id={photo.id} label={`${label} ${i + 1} 크게 보기`} className={cn("block min-w-0", box?.className)} style={box?.style}>
+      <PhotoImage photo={photo} size={size} eager={eager} alt="" className={className} />
+    </Enlarge>
+  );
+  const [first, ...rest] = photos;
+  if (!rest.length) return one(first, 0, "view", cn("h-auto w-auto max-w-full", wide ? "max-h-[520px]" : "max-h-[380px]"), { className: "w-fit max-w-full" });
+  if (rest.length === 1) return (
+    <div className="flex gap-1.5">
+      {photos.map((photo, i) => one(photo, i, "view", "h-full w-full object-cover", { className: "basis-0", style: { flexGrow: shapeOf(photo), aspectRatio: shapeOf(photo) } }))}
+    </div>
+  );
+  const [phone, large] = UNDER[rest.length] ?? UNDER[9];
+  return (
+    <div className="grid gap-1.5">
+      {one(first, 0, "view", cn("w-full object-cover", shapeOf(first) < 1 ? "aspect-square" : "aspect-[3/2]"))}
+      <div className={cn("grid gap-1.5", phone, wide && large)}>{rest.map((photo, i) => one(photo, i + 1, "thumb", "aspect-[4/3] w-full object-cover"))}</div>
+    </div>
+  );
+}
 
 function Entry({ memory, eager, wide }: { memory: Memory; eager: boolean; wide: boolean }) {
   const { photos, caption } = memory;
   const author = memory.author_name ?? "알 수 없음";
   const day = formatDay(memory.occurred_on);
   const n = photos.length;
-  const rows = wide ? ROWS[n] : undefined;
   return (
     <article className={cn("min-w-0", wide && "sm:col-span-full")}>
-      {n > 0 && (
-        <div className={cn("grid gap-1.5", n > 1 && "grid-cols-2", rows?.grid)}>
-          {photos.map((photo, i) => {
-            // An odd one would leave a hole on phones.
-            const broad = n > 1 && n % 2 === 1 && i === 0;
-            return (
-              <Enlarge key={photo.id} id={photo.id} label={`${day} ${author}의 사진 ${i + 1} 크게 보기`} className={cn("min-w-0", n === 1 ? "w-fit max-w-full" : [broad && (wide ? "max-md:col-span-2" : "col-span-2"), rows?.first && i < rows.first.count ? rows.first.className : rows?.rest])}>
-                <PhotoImage photo={photo} size={n === 1 ? "view" : "thumb"} eager={eager} alt="" className={n === 1 ? cn("h-auto w-auto max-w-full", wide ? "max-h-[520px]" : "max-h-[380px]") : cn("w-full object-cover", !broad ? "aspect-square" : wide ? "aspect-[2/1] md:aspect-square" : "aspect-[2/1]")} />
-              </Enlarge>
-            );
-          })}
-        </div>
-      )}
+      {n > 0 && <Photos photos={photos} wide={wide} eager={eager} label={`${day} ${author}의 사진`} />}
       <Link href={`/albums/${memory.album_id}/memories/${memory.id}`} aria-label={`${day} 기록 보기`} className={cn("block rounded-[2px]", n > 0 ? "pt-3" : "bg-card px-6 py-6")}>
         {caption && <span className={cn("block max-w-[640px] whitespace-pre-line break-keep leading-relaxed [overflow-wrap:anywhere]", n ? "line-clamp-4" : "line-clamp-[10] text-lg")}>{caption}</span>}
         <span className={cn("block text-sm text-muted-foreground", caption && "mt-1.5")}>{author}</span>

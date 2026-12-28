@@ -44,7 +44,7 @@ export function AuthPage({ title, children }: { title: string; children: ReactNo
             <OpenSample src={travelOpen} alt="" sizes="(min-width: 1120px) 600px, 50vw" />
             <CoverSample src={travelCover} alt="" sizes="180px" className="absolute bottom-0 right-[6%] w-[28%] rotate-3" />
           </div>
-          <figcaption className="mt-6 text-sm text-muted-foreground">예시 책</figcaption>
+          <figcaption className="mt-4 text-sm text-muted-foreground">예시 책</figcaption>
         </figure>
         <div className="w-full max-w-[400px]">
           <PageTitle className="mb-8">{title}</PageTitle>

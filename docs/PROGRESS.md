@@ -558,3 +558,14 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개 통과. 새 e2e 1개는 Playwright의 WebKit(사파리 엔진)에서 iPhone 13 크기로 통과했다. e2e 전체 실행은 120개 중 119개 통과, 1개는 새 기록도 인쇄 허락을 묻는다고 본 예전 테스트라 고쳐서 따로 통과했다.
 - 실기기/실물 검사: 없음. 아이폰에서 터치가 안 되던 원인은 코드와 사파리의 알려진 동작으로 추정한 것이다. 실제 아이폰에서 확인해야 한다.
 - 관련 결정 문서: DECISIONS.md ADR-044.
+
+### 2026-12-28 | 디자인 개선 7단계: 첫 화면
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 7단계(B-03, B-04, B-06, B-08, C-12)와 D-12.
+- 실제 변경 파일: app/page.tsx, features/landing/showcase.tsx, features/auth/auth-page.tsx, features/memories/day-list.tsx, scripts/landing-books.ts, lib/licenses.ts, assets/landing/(예시 책 그림, 새 사진 4장, CREDITS.md), e2e/safe-books.spec.ts.
+- 확인된 결과: 예시 책 세 권은 앱이 책을 만들 때 쓰는 코드로 만들고 스타일 이름을 적었다(여행 매거진, 모임 클래식, 둘이서 다이어리). 첫 그림과 "같이 모아" 구역의 펼침은 손으로 꾸민 예시다. 되풀이되던 사진 대신 CC0 사진 4장을 넣었다. 마지막 구역은 1440px에서 597px 높이다. 로그인 그림의 작은 책이 사람을 가리지 않는다. 앨범의 사진 묶음은 한 장은 원래 비율, 두 장은 같은 높이, 세 장부터는 첫 장을 크게 보여 주고 빈칸이 없다.
+- D-12: 1024×900에서 첫 제목이 네 줄이 되는 것을 확인하고 글자 크기를 화면 폭에도 맞췄다. 1024~1920px의 8개 크기에서 모두 세 줄이다.
+- 눈으로 본 화면: 첫 화면 390, 768, 1024, 1440px, 로그인 1440px, 앨범(사진 2, 6, 8장) 390, 1440px.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 120개 모두 통과.
+- 실기기/실물 검사: 없음.
+- 미해결 및 다음 작업: 배포 전에 사용자가 ADMIN.md 16, 17, 18번 SQL을 실행하고 main 병합을 승인해야 한다. 실제 아이폰 확인.
+- 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md.

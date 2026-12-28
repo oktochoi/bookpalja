@@ -14,6 +14,10 @@ export const PHOTOS = [
   { file: "chairs.jpg", title: "Lawn chairs", by: "Kate Tandy", href: commons("Lawn_chairs_(Unsplash).jpg") },
   { file: "latte.jpg", title: "Moon coffee", by: "Lizzie", href: commons("Moon_coffee_(Unsplash).jpg") },
   { file: "sparkler.jpg", title: "Sparkler@TraphillNC", by: "Kelley Bozarth", href: commons("Sparkler@TraphillNC.jpg") },
+  { file: "tent.jpg", title: "Camping in the mountains", by: "Christopher Jolly", href: commons("Camping_in_the_mountains_(Unsplash).jpg") },
+  { file: "campfire.jpg", title: "Campfire Cooking", by: "Evan Kirby", href: commons("Campfire_Cooking_(Unsplash).jpg") },
+  { file: "picnic.jpg", title: "Picnic", by: "Daiga Ellaby", href: commons("Picnic_(Unsplash).jpg") },
+  { file: "snapshot.jpg", title: "Smartphone photographer", by: "James Sutton", href: commons("Smartphone_photographer_(Unsplash).jpg") },
 ];
 
 /** All under the SIL Open Font License 1.1. `notice` is the first line of the license that came with it, in assets/fonts/`from`. */
