@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useRef, useState, useTransition } from "react";
+import { Fragment, type FormEvent, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { type Memory, type Sharing, formatDay } from "@/lib/memories";
@@ -10,8 +10,9 @@ import { MemoryFields } from "./memory-fields";
 import { SharingFields } from "./sharing-fields";
 
 /** The author's own words, with ways to change or delete them. */
-export function OwnMemoryText({ memory }: { memory: Memory }) {
+export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be seen in gifts? Undefined while the database cannot keep it. */ gift?: boolean }) {
   const { id, album_id: albumId, revision } = memory;
+  const sharing: Sharing = { visibility: memory.visibility, digital_consent: memory.digital_consent, print_consent: memory.print_consent, ...(gift !== undefined && { gift_consent: gift }) };
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<{ caption: string; day: string; sharing: Sharing } | null>(null);
@@ -44,7 +45,7 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
     return (
       <form onSubmit={save} className="space-y-6">
         <MemoryFields caption={draft.caption} onCaption={(caption) => setDraft({ ...draft, caption })} day={draft.day} onDay={(day) => setDraft({ ...draft, day })} disabled={pending} />
-        <SharingFields kept={memory} value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} disabled={pending} />
+        <SharingFields kept={sharing} value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} disabled={pending} />
         {problem}
         <div className="flex gap-3">
           <Button size="lg" className="px-8" disabled={pending}>{pending ? "저장하는 중…" : "저장"}</Button>
@@ -56,9 +57,13 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
   return (
     <>
       <MemoryText memory={memory} />
-      <p className="mt-6 break-keep text-sm text-muted-foreground">{memory.digital_consent ? `친구가 종이책으로 인쇄하기: ${memory.print_consent ? "허락함" : "허락 안 함"}` : "아직 친구가 책에 담을 수 없는 기록이에요."}</p>
+      {memory.digital_consent ? (
+        <dl className="mt-6 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
+          {([["종이책에 담기", memory.print_consent], ["링크로 선물하기", gift]] as const).map(([what, on]) => on !== undefined && <Fragment key={what}><dt className="text-muted-foreground">{what}</dt><dd>{on ? "허락함" : "허락 안 함"}</dd></Fragment>)}
+        </dl>
+      ) : <p className="mt-6 break-keep text-sm text-muted-foreground">다른 멤버는 책에 담을 수 없는 기록이에요.</p>}
       <div className="mt-6 flex gap-5 text-sm">
-        <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing: { visibility: memory.visibility, digital_consent: memory.digital_consent, print_consent: memory.print_consent } })}>수정하기</button>
+        <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing })}>수정하기</button>
         <button type="button" className="min-h-11 cursor-pointer underline underline-offset-4" onClick={() => dialogRef.current?.showModal()}>삭제</button>
       </div>
       {problem}

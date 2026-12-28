@@ -89,3 +89,10 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 ## 하루 제한 (20261229000000)
 - assets 500, memories 500, albums 30, books 50, print_orders 20. 24시간 안에 만든 줄을 `private.limit_per_day` trigger가 세고, 넘으면 `PT429`로 거절한다(PostgREST가 HTTP 429로 답함). 지운 줄은 세지 않는다. 동시에 보낸 요청은 몇 개 더 들어갈 수 있다.
 - 주문하지 않은 인쇄 파일도 쌓일 수 있어 `orders` 저장소에 하루 30개 제한을 restrictive 정책으로 더했다.
+
+## 허락과 선물 링크 (20270101000000_consent.sql)
+- `memories.gift_consent`: null이면 앨범과 선물을 한 안내로 묻던 때의 기록이다(그때의 답대로 다룬다). `private.giftable_*`가 선물용 판단이고, 앨범 안의 책은 전처럼 `private.usable_*`를 쓴다. 사진 파일도 `private.in_shared_book`에서 같은 판단을 거친다.
+- `album_members.print_default`, `gift_default`: 참여할 때의 답. 새 기록 양식의 처음 값일 뿐 기록의 허락이 아니다. `set_my_defaults`로만 바꾼다.
+- `gift_links.maker_id`, `ended_at`, `end_reason(maker/owner/left)`: 끝난 링크는 줄을 지우지 않고 연 사람만 지운다. 새 링크를 만들면 새 사람으로 덮어쓴다.
+- `print_asks(book_id, memory_id)`: 인쇄 허락 요청. `ask_to_print`, `asked_of_me`, `answer_print_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다.
+- `print_orders_consent` trigger: 책에 인쇄 허락이 없는 기록이 있으면 `PT409 no print consent`.

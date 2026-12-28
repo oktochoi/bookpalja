@@ -48,7 +48,7 @@ describe("invitations, sharing and books", () => {
     await join("friend", token);
     await join("friend", token);
     expect((await info("friend", token))!.my_status).toBe("pending");
-    expect(await value("friend", "my_requests()")).toEqual([{ album_id: album, title: "여름" }]);
+    expect(await value("friend", "my_requests()")).toEqual([{ album_id: album, title: "여름", cover_color: "cobalt", owner_name: "owner" }]);
     expect((await as("friend", "select * from albums")).rows).toEqual([]);
     expect(await feed("friend", memory)).toBeUndefined();
     // The owner has to see who is asking.

@@ -16,8 +16,10 @@ import { AlbumLoading, bookGrid } from "@/components/loading";
 import { albumCovers } from "@/features/albums/covers";
 import { photoAddresses } from "@/features/albums/photo-addresses";
 import { purposeName } from "@/lib/albums";
+import { PrintAsks } from "@/features/friends/consent-tools";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { requireUser } from "@/lib/auth/user";
+import { myDefaults } from "@/lib/consent";
 import { MEMORY_COLUMNS, formatDay } from "@/lib/memories";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +35,7 @@ async function Album({ params, searchParams }: Props) {
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books, shared, hidden, coverOf] = await Promise.all([
+  const [album, members, feed, books, shared, hidden, coverOf, answers, asks] = await Promise.all([
     supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
     supabase.from("album_members").select("user_id,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase
@@ -47,6 +49,8 @@ async function Album({ params, searchParams }: Props) {
     supabase.rpc("shared_shelf", { only_album: albumId }),
     supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false).limit(1000),
     albumCovers(supabase, albumId),
+    myDefaults(supabase, albumId, userId),
+    supabase.rpc("asked_of_me", { target_album: albumId }),
   ]);
   const error = album.error ?? members.error ?? feed.error;
   if (error || !feed.data) {
@@ -99,6 +103,8 @@ async function Album({ params, searchParams }: Props) {
           {bookCount > 0 && <Button asChild size="lg" className="px-6 max-md:hidden"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>}
         </div>
       </div>
+
+      {!!asks.data?.length && <PrintAsks albumId={albumId} asks={asks.data} />}
 
       <section aria-labelledby="books" className="mt-10 lg:mt-14">
         <h2 id="books" className="text-xl font-bold lg:text-2xl">책{bookCount > 0 && ` ${bookCount}`}</h2>
@@ -159,7 +165,7 @@ async function Album({ params, searchParams }: Props) {
           <Button asChild size="lg" className="flex-[1.4] px-3"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
         </div>
       )}
-      <ShotLayer key="shot" albumId={albumId} />
+      <ShotLayer key="shot" albumId={albumId} answers={answers} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
+import type { Defaults } from "@/lib/consent";
 import { isInviteToken } from "@/lib/friends";
 
 export type Result = { error?: string };
@@ -75,15 +76,15 @@ export async function allowPrinting(albumId: string): Promise<Result> {
   return {};
 }
 
-/** `name`: for guests, who may have come in through a gift without giving one. */
-export async function askToJoin(token: string, name?: string): Promise<Result> {
+/** `answers`: null when the page could not ask. `name`: for guests, who may have come in through a gift without giving one. */
+export async function askToJoin(token: string, answers: Defaults | null, name?: string): Promise<Result> {
   if (!isInviteToken(token)) return { error: "초대 링크를 다시 확인해 주세요." };
   const { supabase, userId, isGuest } = await requireUser(`/invite/${token}`);
   if (name && isGuest) {
     const { error } = await supabase.from("profiles").update({ display_name: name.trim().slice(0, 20) }).eq("id", userId);
     if (error) return { error: FAILED };
   }
-  const { error } = await supabase.rpc("join_album", { token });
+  const { error } = await supabase.rpc("join_album", { token, ...(answers && { print_ok: answers.print === true, gift_ok: answers.gift === true }) });
   if (error?.code === "22023") return { error: "그사이 링크가 꺼졌거나 기간이 지났어요. 새 링크를 부탁해 주세요." };
   if (error?.code === "54000") return { error: "이 앨범에는 더 들어갈 자리가 없어요." };
   if (error) {
@@ -91,5 +92,31 @@ export async function askToJoin(token: string, name?: string): Promise<Result> {
     return { error: FAILED };
   }
   revalidatePath(`/invite/${token}`);
+  return {};
+}
+
+/** What new memories start with. Those already there keep their own answers. */
+export async function setDefaults(albumId: string, answers: Defaults): Promise<Result> {
+  if (!isId(albumId)) return { error: FAILED };
+  const { supabase } = await requireUser(friendsPath(albumId));
+  const { error } = await supabase.rpc("set_my_defaults", { target_album: albumId, print_ok: answers.print === true, gift_ok: answers.gift === true });
+  if (error) {
+    console.error("setDefaults", error.code, error.message);
+    return { error: FAILED };
+  }
+  revalidatePath(`/albums/${albumId}`, "layout");
+  return {};
+}
+
+/** Someone wants to print a book with photos of yours in it. */
+export async function answerPrintAsk(albumId: string, bookId: string, allow: boolean): Promise<Result> {
+  if (!isId(albumId) || !isId(bookId)) return { error: FAILED };
+  const { supabase } = await requireUser(`/albums/${albumId}`);
+  const { error } = await supabase.rpc("answer_print_ask", { target_book: bookId, allow: allow === true });
+  if (error) {
+    console.error("answerPrintAsk", error.code, error.message);
+    return { error: FAILED };
+  }
+  revalidatePath(`/albums/${albumId}`, "layout");
   return {};
 }

@@ -53,7 +53,7 @@ export function SharedCard({ book }: { book: SharedCover }) {
     <Link href={book.in_album ? `/books/${book.id}` : `/read/${book.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
       <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
       <span className="mt-4 block truncate font-bold">{book.title}</span>
-      <span className="block break-keep text-sm text-muted-foreground">{book.creator_name}님이 {book.in_album ? "만드는" : "선물한"} 책</span>
+      <span className="block break-keep text-sm text-muted-foreground">{book.creator_name ? `${book.creator_name}님이 ${book.in_album ? "만드는" : "선물한"} 책` : "선물받은 책"}</span>
     </Link>
   );
 }

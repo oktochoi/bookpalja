@@ -17,16 +17,21 @@ export const MEMORY_COLUMNS =
   "id,album_id,author_id,author_name,caption,occurred_on,visibility,revision,created_at,photos,digital_consent,print_consent,book_ok,print_ok" as const;
 
 /** Who sees a memory, and whether others may put it in a book or print it. */
-export type Sharing = Pick<Memory, "visibility" | "digital_consent" | "print_consent">;
+export type Sharing = Pick<Memory, "visibility" | "digital_consent" | "print_consent"> & {
+  /** May people outside the album see it in a book given by link? Undefined while the database cannot keep it. */
+  gift_consent?: boolean;
+};
 const sharing = {
   visibility: z.enum(["private", "members"], "누가 볼 수 있는지 골라 주세요."),
   digital_consent: z.boolean(),
   print_consent: z.boolean(),
+  gift_consent: z.boolean().optional(),
 };
-/** A private memory is in nobody's book, and print includes digital. */
+/** A private memory is in nobody's book, so nobody prints it or gives it away either. */
 const consistent = <T extends Sharing>(memory: T): T => {
   const digital_consent = memory.visibility === "members" && memory.digital_consent;
-  return { ...memory, digital_consent, print_consent: digital_consent && memory.print_consent };
+  const gift_consent = memory.gift_consent === undefined ? {} : { gift_consent: digital_consent && memory.gift_consent };
+  return { ...memory, digital_consent, print_consent: digital_consent && memory.print_consent, ...gift_consent };
 };
 
 const text = {

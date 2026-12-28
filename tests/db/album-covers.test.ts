@@ -104,7 +104,7 @@ describe("album covers", () => {
     await dress("owner", "photo", [await photo()]);
     const { token } = (await as<{ token: string }>("owner", "select create_invite($1) token", [album])).rows[0];
     const { info } = (await as<{ info: object }>("outsider", "select invite_info($1) info", [token])).rows[0];
-    expect(Object.keys(info).sort()).toEqual(["album_id", "cover_color", "my_status", "owner_name", "title"]);
+    expect(Object.keys(info).sort()).toEqual(["album_id", "asks", "cover_color", "my_status", "owner_name", "title"]);
   });
 
   it("holds a category in your own words only as 'other'", async () => {

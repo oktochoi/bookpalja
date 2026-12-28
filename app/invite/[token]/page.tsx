@@ -6,9 +6,8 @@ import { AppHeader } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
 import { BookLoading } from "@/components/loading";
-import { GuestJoin } from "@/features/friends/guest-join";
+import { JoinForm } from "@/features/friends/join-form";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
-import { AskToJoin } from "@/features/friends/member-actions";
 import { isGuest } from "@/lib/auth/user";
 import { GUEST_NAME } from "@/lib/sharing";
 import { isInviteToken } from "@/lib/friends";
@@ -60,7 +59,7 @@ async function Invite({ params }: { params: Params }) {
       {cover}
       <Card title={`${invite.owner_name}님이 앨범에 초대했어요.`}>
         <p>비공개 앨범이라 {invite.owner_name}님이 승인하면 볼 수 있어요. 앨범에 올린 사진은 모두 함께 봐요.</p>
-        {nameless ? <GuestJoin token={token} /> : session?.claims ? <AskToJoin token={token} /> : (
+        {session?.claims ? <JoinForm token={token} named={!nameless} asks={!!invite.asks} /> : (
           <div className="space-y-3">
             {inApp && (
               <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">
@@ -68,7 +67,7 @@ async function Invite({ params }: { params: Params }) {
                 {kakao && <Button asChild variant="outline" className="mt-3"><a href={`kakaotalk://web/openExternal?url=${encodeURIComponent(`${await origin()}/invite/${token}`)}`}>다른 브라우저로 열기</a></Button>}
               </div>
             )}
-            <GuestJoin token={token} />
+            <JoinForm token={token} named={false} asks={!!invite.asks} />
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>이미 계정이 있어요</Link>
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 참여하기</Link>

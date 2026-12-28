@@ -181,6 +181,7 @@ describe("paying for printed books", () => {
     const before = await migrate("20261229000000");
     const shape = "select table_name || '.' || column_name as v from information_schema.columns where table_schema in ('public', 'private') union all select oid::regprocedure || md5(prosrc) from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) order by 1";
     await paid();
+    await db.exec(rollbackSql("20270101000000_consent"));
     await db.exec(rollbackSql("20261231000000_people"));
     await db.exec(rollbackSql("20261230000000_paid_orders"));
     expect((await db.query(shape)).rows).toEqual((await before.query(shape)).rows);

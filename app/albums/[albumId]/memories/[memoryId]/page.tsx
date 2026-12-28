@@ -33,7 +33,9 @@ async function Detail({ params }: { params: Params }) {
       ? <Notice title="기록을 불러오지 못했어요." action={toAlbum}>기록은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>
       : <Notice title="이 기록을 볼 수 없어요." action={toAlbum}>지워졌거나 나에게 공개되지 않은 기록이에요.</Notice>;
   }
-  const words = memory.author_id === userId ? <OwnMemoryText key={memory.revision} memory={memory} /> : <MemoryText memory={memory} />;
+  // Fails before the SQL that keeps it; then it is not asked about.
+  const gift = memory.author_id === userId ? (await supabase.from("memories").select("gift_consent").eq("id", memoryId).maybeSingle()).data : null;
+  const words = memory.author_id === userId ? <OwnMemoryText key={memory.revision} memory={memory} gift={gift ? (gift.gift_consent ?? memory.digital_consent) : undefined} /> : <MemoryText memory={memory} />;
   return (
     <>
       <Link href={`/albums/${albumId}`} className="mb-4 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>

@@ -4,6 +4,7 @@ import { ImagePlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { Defaults } from "@/lib/consent";
 import { PHOTOS_MAX, type Sharing } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
@@ -11,26 +12,26 @@ import { saveMemory } from "./actions";
 import { Shutter } from "./camera";
 import { MemoryFields } from "./memory-fields";
 import { preparePhoto } from "./prepare-photo";
-import { SHARED, SharingFields } from "./sharing-fields";
+import { SharingFields, shared } from "./sharing-fields";
 import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 type Item = { key: string; name: string; blob: Blob; url: string; assetId?: string; error?: string };
 
-type Props = { albumId: string; today: string };
+type Props = { albumId: string; today: string; /** Null while the database cannot keep them. */ answers: Defaults | null };
 
 /** Next keeps a visited form alive when you leave; a new visit has to start empty. */
 export function NewMemoryForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
-function Form({ albumId, today }: Props) {
+function Form({ albumId, today, answers }: Props) {
   const router = useRouter();
   // Kept across retries, so a lost answer cannot create the memory twice.
   const idRef = useRef<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [caption, setCaption] = useState("");
   const [day, setDay] = useState(today);
-  const [sharing, setSharing] = useState<Sharing>(SHARED);
+  const [sharing, setSharing] = useState<Sharing>(() => shared(answers));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);

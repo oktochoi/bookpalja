@@ -95,7 +95,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   // Someone who first opened a gift gives a name when joining.
   await makeBook(page, album, "첫 책");
   await share(page);
-  await expect(page.getByRole("link", { name: "친구 초대하기" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "멤버 초대하기" })).toBeVisible();
   const gift = await makeGift(page);
   const friend = await someoneElse(browser);
   await friend.goto(gift);

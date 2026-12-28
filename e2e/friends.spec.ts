@@ -77,7 +77,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(page.getByText("친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요.", { exact: false })).toBeVisible();
   await friend.goto(`${album}/friends`);
   await friend.getByRole("button", { name: "모두 인쇄해도 좋아요" }).click();
-  await expect(friend.getByRole("heading", { name: "친구의 종이책에 내 기록 담기" })).toHaveCount(0);
+  await expect(friend.getByRole("heading", { name: "종이책에 내 기록 담기" })).toHaveCount(0);
 
   await friend.goto(album);
   await friend.getByRole("link", { name: "2026년 8월 2일 (일) 기록 보기" }).click();
@@ -117,7 +117,7 @@ test("a friend joins with just a name and can turn that into an account", async 
   const friend = await someoneElse(browser);
   await friend.goto(link);
   await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
-  await expect(friend.getByText("친구가 알아볼 이름을 적어 주세요.")).toBeVisible();
+  await expect(friend.getByText("멤버들이 알아볼 이름을 적어 주세요.")).toBeVisible();
   await friend.getByLabel("이름").fill("하린");
   await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
   await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();

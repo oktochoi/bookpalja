@@ -51,6 +51,7 @@ export async function takeBackGift(bookId: string): Promise<Result> {
   const { error } = await supabase.rpc("take_back_gift", { target_book: bookId });
   if (error) return problem(error);
   refresh(bookId);
+  revalidatePath("/albums/[albumId]/friends", "page");
   return {};
 }
 

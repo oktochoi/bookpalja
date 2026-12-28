@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FormLoading } from "@/components/loading";
 import { FrontCover, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { GiftLink, SendAgain } from "@/features/sharing/maker-tools";
+import { albumThumb } from "@/features/editor/element-view";
 import { requireUser } from "@/lib/auth/user";
 import { formatShortDay } from "@/lib/friends";
 
@@ -30,6 +31,11 @@ async function Share({ params }: { params: Params }) {
     console.error("share", (error ?? unread)?.code, (error ?? unread)?.message);
     return <Notice title="지금은 공유할 수 없어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;
   }
+  const withheld = sharing.withheld ?? [];
+  const photos = [...new Set(withheld.flatMap((part) => part.asset_id ?? []))];
+  const words = withheld.filter((part) => !part.asset_id).length;
+  const what = [photos.length && `사진 ${photos.length}장이`, words && `글 ${words}개가`].filter(Boolean).join(", ");
+  const writers = [...new Set(withheld.map((part) => part.author_name))];
   return (
     <>
       <Link href={`/books/${bookId}/edit`} className="mb-4 inline-flex min-h-11 items-center text-sm">← 책으로 돌아가기</Link>
@@ -50,13 +56,24 @@ async function Share({ params }: { params: Params }) {
                 <SendAgain bookId={bookId} />
               </section>
             )}
+            {!!withheld.length && (
+              <section aria-label="선물에서 빠지는 기록" className="py-5">
+                <p className="break-keep font-bold">선물하는 책에서는 {what} 빠져요.</p>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">{writers.join(", ")}님이 앨범 밖에서 보는 것을 허락하지 않은 기록이에요. 그 기록의 ‘수정하기’에서 허락하면 선물에도 나와요.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- private photos */}
+                  {photos.slice(0, 8).map((id) => <img key={id} src={albumThumb(id)} alt="" className="size-14 rounded-[2px] object-cover" />)}
+                </div>
+              </section>
+            )}
+            {sharing.ended && sharing.ended !== "maker" && <p className="break-keep py-5">{sharing.ended === "owner" ? "방장이 이 책의 선물 링크를 껐어요." : "이 책을 만든 사람이 앨범을 나가면서 선물 링크가 꺼졌어요."}</p>}
             <GiftLink bookId={bookId} title={book.title} until={sharing.gift_until && formatShortDay(sharing.gift_until)} readers={sharing.readers} given={sharing.has_gift} />
             <section aria-labelledby="friends" className={part}>
               <div className="min-w-0 flex-1 basis-60">
-                <h2 id="friends" className="text-lg font-bold">앨범 친구들</h2>
-                {!!sharing.friends && <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">친구 {sharing.friends}명이 책장에서 볼 수 있어요. 아직 공유하지 않은 내 기록은 빠져요.</p>}
+                <h2 id="friends" className="text-lg font-bold">앨범 멤버</h2>
+                {!!sharing.friends && <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">{sharing.friends}명이 책장에서 볼 수 있어요.</p>}
               </div>
-              <Button asChild variant="outline" size="lg"><Link href={`/albums/${book.album_id}/friends`}>{sharing.friends ? "친구 보기" : "친구 초대하기"}</Link></Button>
+              <Button asChild variant="outline" size="lg"><Link href={`/albums/${book.album_id}/friends`}>{sharing.friends ? "멤버 보기" : "멤버 초대하기"}</Link></Button>
             </section>
           </div>
         </div>
