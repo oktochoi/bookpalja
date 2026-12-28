@@ -116,7 +116,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await put(page, { words: "옥토의 글" });
   await put(page, { words: "하린의 글" });
   await saved(page);
-  await friend.goto(`${album}?tab=books`);
+  await friend.goto(album);
   await friend.getByRole("link", { name: /우리 여름.*옥토님이 만드는 책/ }).click();
   await expect(friend).toHaveURL(book.replace("/edit", ""));
   const address = friend.url();

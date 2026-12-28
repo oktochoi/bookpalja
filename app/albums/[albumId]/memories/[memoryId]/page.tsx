@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { FormLoading } from "@/components/loading";
 import { MemoryText, OwnMemoryText } from "@/features/memories/memory-owner-tools";
 import { PhotoImage } from "@/features/memories/photo";
 import { requireUser } from "@/lib/auth/user";
@@ -55,7 +56,7 @@ async function Detail({ params }: { params: Params }) {
 export default function MemoryPage({ params }: { params: Params }) {
   return (
     <AppShell path="/library">
-      <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">기록을 불러오는 중이에요…</p>}><Detail params={params} /></Suspense>
+      <Suspense fallback={<FormLoading heading />}><Detail params={params} /></Suspense>
     </AppShell>
   );
 }

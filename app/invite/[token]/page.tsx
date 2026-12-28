@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 import { AppHeader } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
+import { BookLoading } from "@/components/loading";
 import { GuestJoin } from "@/features/friends/guest-join";
 import { AskToJoin } from "@/features/friends/member-actions";
 import { isGuest } from "@/lib/auth/user";
@@ -68,7 +69,7 @@ export default function InvitePage({ params }: { params: Params }) {
     <div className="min-h-dvh">
       <AppHeader home="/" />
       <main className="mx-auto max-w-sm px-5 pb-20 pt-8 text-center">
-        <Suspense fallback={<p role="status" className="py-24 text-muted-foreground">초대를 여는 중이에요…</p>}><Invite params={params} /></Suspense>
+        <Suspense fallback={<BookLoading label="초대를 여는 중" />}><Invite params={params} /></Suspense>
       </main>
     </div>
   );

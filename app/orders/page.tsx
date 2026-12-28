@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
+import { ListLoading } from "@/components/loading";
 import { CancelOrder } from "@/features/orders/cancel-order";
 import { requireUser } from "@/lib/auth/user";
 import { formatShortDay } from "@/lib/friends";
@@ -56,7 +57,7 @@ export default function OrdersPage({ searchParams }: { searchParams: Search }) {
     <AppShell path="/orders">
       <Link href="/library" className="mb-4 inline-flex min-h-11 items-center text-sm">← 내 책장</Link>
       <h1 className={`${displayFont.className} text-[28px] lg:text-4xl`}>내 주문</h1>
-      <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">주문을 불러오는 중이에요…</p>}><Orders search={searchParams} /></Suspense>
+      <Suspense fallback={<ListLoading />}><Orders search={searchParams} /></Suspense>
     </AppShell>
   );
 }

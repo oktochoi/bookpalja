@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AlbumHidden, ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { displayFont } from "@/components/display-font";
+import { FormLoading } from "@/components/loading";
 import { AlbumForm } from "@/features/albums/album-form";
 import { todayInKorea } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/user";
@@ -49,5 +50,5 @@ async function Edit({ params }: { params: Params }) {
 }
 
 export default function EditAlbumPage({ params }: { params: Params }) {
-  return <AppShell path="/library"><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">앨범을 펼치는 중이에요…</p>}><Edit params={params} /></Suspense></AppShell>;
+  return <AppShell path="/library"><Suspense fallback={<FormLoading heading />}><Edit params={params} /></Suspense></AppShell>;
 }

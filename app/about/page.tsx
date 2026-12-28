@@ -21,7 +21,7 @@ export default function AboutPage() {
         <InfoSection title="우리끼리"><p>앨범은 비공개예요. 앨범을 만든 사람이 승인한 사람만 볼 수 있고, 내 사진을 책에 담아도 되는지는 사진을 올린 사람이 정해요.</p></InfoSection>
       </div>
       <div className="mt-14 flex flex-wrap gap-3">
-        <Button asChild size="xl"><Link href="/albums/new">시작하기</Link></Button>
+        <Button asChild size="xl"><Link href="/library">시작하기</Link></Button>
         <Button asChild size="xl" variant="outline"><Link href="/help">이용 안내</Link></Button>
       </div>
     </InfoPage>

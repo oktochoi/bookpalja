@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { Notice } from "@/components/app-shell";
+import { BookLoading } from "@/components/loading";
 import { BookEditor } from "@/features/editor/book-editor";
 import { withState } from "@/features/editor/book-state";
 import { editorFonts } from "@/features/editor/fonts";
@@ -43,7 +44,7 @@ async function Editor({ params }: { params: Params }) {
       initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, ...size }) => [id, size])) }}
       initialNotice={state.lost ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${state.lost}개가 빠졌어요.` : undefined}
       album={{
-        href: mine ? `/albums/${albumId}?tab=books` : `/books/${bookId}`,
+        href: mine ? `/albums/${albumId}` : `/books/${bookId}`,
         title, photos: photosOf(choices), words,
         maker: mine ? { albumId, orderHref: `/books/${bookId}/order`, shareHref: `/books/${bookId}/share` } : null,
       }}
@@ -54,7 +55,7 @@ async function Editor({ params }: { params: Params }) {
 export default function EditBookPage({ params }: { params: Params }) {
   return (
     <div className={`${editorFonts} bg-background text-foreground`}>
-      <Suspense fallback={<p role="status" className="p-6">책을 펼치는 중…</p>}><Editor params={params} /></Suspense>
+      <Suspense fallback={<BookLoading className="min-h-dvh" />}><Editor params={params} /></Suspense>
     </div>
   );
 }

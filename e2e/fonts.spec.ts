@@ -109,7 +109,7 @@ test("a cover keeps its font on the shelf", async ({ page }) => {
   await panel(page).getByRole("button", { name: "글꼴 Pretendard" }).click();
   await choose(page, "개구");
   await stored(page);
-  await page.goto(`${album}?tab=books`);
+  await page.goto(album);
   const title = page.locator("svg text").filter({ hasText: "우리의 겨울" });
   await expect(title).toBeVisible();
   // Bold as the title was before, and really loaded.

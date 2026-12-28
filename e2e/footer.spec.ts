@@ -1,5 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { createAlbum, signUp } from "./accounts";
+import { makeBook } from "./book-steps";
 
 const footer = (page: Page) => page.getByRole("contentinfo").filter({ visible: true });
 /** Below everything else, at the bottom of a short page, over nothing, and inside the width. */
@@ -60,11 +61,14 @@ test("the footer ends the pages to read, and stays away from those to work in", 
   await expect(page.getByRole("button", { name: "기록 남기기" })).toBeVisible();
   await expect(footer(page)).toHaveCount(0);
 
-  // On a phone the button for more photos follows along, and does not cover the footer.
+  // With a book, on a phone the buttons for books and photos follow along, and do not cover the footer.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel("그때 어떤 일이 있었나요?").fill("첫눈 온 날\n".repeat(60));
   await page.getByRole("button", { name: "기록 남기기" }).click();
   await expect(page).toHaveURL(album);
+  await makeBook(page, album, "첫 책");
+  await page.goto(album);
+  await expect(page.getByRole("link", { name: "책 만들기" })).toBeInViewport();
   const add = page.getByRole("link", { name: "사진 추가" }).filter({ visible: true });
   await expect(add).toBeInViewport();
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));

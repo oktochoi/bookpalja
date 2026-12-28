@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { ShelfLoading, albumGrid, bookGrid } from "@/components/loading";
 import { AlbumCard } from "@/features/albums/album-card";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { albumCovers } from "@/features/albums/covers";
@@ -13,8 +14,6 @@ import { requireUser } from "@/lib/auth/user";
 
 export const metadata: Metadata = { title: "내 책장" };
 
-const albumGrid = "mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
-const shelf = "mt-6 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-8";
 const newAlbum = <Button asChild size="lg"><Link href="/albums/new">새 앨범 만들기</Link></Button>;
 
 async function Shelf() {
@@ -50,7 +49,7 @@ async function Shelf() {
       {notes}
       {data.length > 0 && (
         <section aria-label="앨범">
-          <ul className={albumGrid}>
+          <ul className={`${albumGrid} mt-8`}>
             {data.map((album) => <li key={album.id}><AlbumCard album={album} cover={coverOf(album.id)} note={note(album)} photos={feed.data?.filter((memory) => memory.album_id === album.id).flatMap((memory) => memory.photos) ?? []} /></li>)}
           </ul>
         </section>
@@ -58,22 +57,13 @@ async function Shelf() {
       {hasBooks && (
         <section aria-labelledby="books" className="mt-16">
           <h2 id="books" className="text-xl font-bold lg:text-2xl">책</h2>
-          <ul className={shelf}>
+          <ul className={`${bookGrid} mt-6`}>
             {shared.data?.map((book) => <li key={book.id}><SharedCard book={book} /></li>)}
             {books.data?.map((book) => <li key={book.id}><BookCard book={book} /></li>)}
           </ul>
         </section>
       )}
     </>
-  );
-}
-
-function ShelfSkeleton() {
-  return (
-    <div role="status" className={albumGrid}>
-      <span className="sr-only">책장을 불러오는 중이에요</span>
-      {[1, 2, 3].map((n) => <div key={n} className="aspect-[4/3] rounded-xl bg-muted motion-safe:animate-pulse" />)}
-    </div>
   );
 }
 
@@ -84,7 +74,7 @@ export default function LibraryPage() {
         <h1 className={`${displayFont.className} text-[28px] lg:text-4xl`}>내 책장</h1>
         <Button asChild size="lg" className="px-5"><Link href="/albums/new"><Plus />새 앨범</Link></Button>
       </div>
-      <Suspense fallback={<ShelfSkeleton />}><Shelf /></Suspense>
+      <Suspense fallback={<ShelfLoading />}><Shelf /></Suspense>
     </AppShell>
   );
 }

@@ -4,10 +4,11 @@ import { FAKE, PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, some
 test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "시작하기" }).first().click();
-  await expect(page).toHaveURL(/\/login\?next=%2Falbums%2Fnew$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Flibrary$/);
   await signUp(page, "옥토", page.url());
-  await expect(page).toHaveURL(/\/albums\/new$/); // back to where they were going
+  await expect(page).toHaveURL(/\/library$/);
   await expect(page.getByText("옥토")).toBeVisible();
+  await page.getByRole("link", { name: "새 앨범 만들기" }).click();
 
   await page.getByRole("button", { name: "앨범 만들기" }).click();
   await expect(page.getByText("앨범 이름을 적어 주세요.")).toBeVisible();
@@ -30,6 +31,16 @@ test("from the front page to a first album on the shelf", async ({ page }) => {
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("main").getByRole("listitem")).toContainText("아직 나만 있어요 · 동아리·모임");
   await expect(page.getByRole("main").getByRole("listitem").locator("a > span > div").first()).toHaveCSS("background-color", "rgb(244, 200, 107)"); // butter, as chosen
+});
+
+test("a confirmation mail that cannot be sent is told as such", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("이름").fill("옥토");
+  await page.getByLabel("이메일").fill("no-mail-1@example.com");
+  await page.getByLabel("비밀번호").fill(PASSWORD);
+  await page.getByRole("button", { name: "가입하고 시작하기" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "확인 메일을 보내지 못했어요." })).toBeVisible();
+  await expect(page.getByLabel("이메일")).toHaveValue("no-mail-1@example.com");
 });
 
 test("other people cannot see an album or tell that it exists", async ({ page, browser }) => {

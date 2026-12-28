@@ -368,3 +368,17 @@
 - 확인된 결과(프로덕션 빌드, Chrome, Vercel의 실제 스크립트, 전송은 가로챔): 첫 화면·이용 안내·로그인·초대·선물에서 전송되고, 주소의 토큰과 `?` 뒤는 한 번도 포함되지 않음.
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 304개 통과. 문구를 지운 뒤 e2e 전체 87개 통과, 메일 문구와 통계를 넣은 뒤 emails, deploy, footer 8개 다시 통과.
 - 하지 않은 것: 실제 Vercel에서 수집 확인(대시보드에서 켜고 배포한 뒤 가능).
+
+### 2026-12-28 | 가입 오류 안내, 책장부터, 책이 먼저인 앨범, 로딩 화면
+- 목표: 사용자 요청 네 가지. 공개 주소에서 가입할 때 "처리하지 못했어요"만 나오던 문제, 시작하기의 도착지, 앨범 화면의 주된 일, 로딩 화면.
+- 실제 변경 파일: lib/auth/errors.ts, features/auth/actions.ts, components/(loading, app-shell), app/(첫 화면, about, library, albums, books, orders, admin, read, gift, invite, account), globals.css, e2e/, tests/auth/errors.test.ts, 문서.
+- 가입 오류: 메일을 못 보낸 것, 서버 연결 실패, 그 밖의 오류를 나눠 알리고 서버 기록에 `auth-error` 한 줄(코드, 상태, 이유. 이메일 주소는 지움)을 남긴다. **공개 주소에서 가입이 안 된 원인은 아직 확정하지 못했다.** 메일 설정이 가장 의심된다. 확인 방법은 DEPLOY.md.
+- 화면: 시작하기는 책장으로 간다. 앨범은 탭 없이 책이 위, 사진과 글이 아래(ADR-031). 로딩은 화면 모양을 닮은 자리 표시와 넘어가는 책.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 306개 통과. e2e 전체 88개 통과, 그 뒤 앨범 화면과 로딩 색을 다듬고 관련된 32개 다시 통과. 390/768/1440px 화면을 눈으로 확인.
+- 하지 않은 것: 실제 Supabase에서 가입, 실기기.
+
+### 2026-12-28 | 메일 발송 확인과 안내 문구
+- 가입이 안 된 원인은 SMTP 인증 실패였다(Supabase Auth 기록: 535 "Authentication credentials invalid"). 사용자가 설정을 고친 뒤 실제 메일이 도착했다.
+- 메일을 보낸 뒤의 안내를 짧게 고치고 스팸함 안내를 넣었다(features/auth/auth-form.tsx).
+- 받은 메일의 그림이 깨진다. 그림 파일은 공개 주소에서 200으로 열리지만 `//email/logo.png`는 308로 답한다. Site URL 끝의 `/` 때문으로 추정하며, 사용자가 `/`를 지우고 다시 받아 확인해야 한다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. e2e는 관련된 accounts, emails, friends 13개 통과.

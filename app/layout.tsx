@@ -8,7 +8,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "모아 | 우리의 순간들을 하나로 모아", template: "%s | 모아" },
-  description: "사진을 모으고, 함께 꾸미는 우리만의 포토북.",
+  description: "사진을 모으고, 함께 꾸미는 우리만의 포토북",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -20,6 +20,7 @@ export async function signUp(page: Page, name: string, start = "/signup") {
   await page.getByLabel("비밀번호").filter({ visible: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "가입하고 시작하기" }).click();
   await expect(page.getByText("메일함을 확인해 주세요.")).toBeVisible();
+  await expect(page.getByText("스팸함도 확인해 주세요.", { exact: false })).toBeVisible();
   await page.goto((await mailLink(page, email))!);
   return email;
 }

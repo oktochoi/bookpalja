@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { ListLoading } from "@/components/loading";
 import { NotForYou, requireAdmin } from "@/features/orders/admin-only";
 import { HandleOrder } from "@/features/orders/handle-order";
 import { formatMoment, formatShortDay } from "@/lib/friends";
@@ -69,7 +70,7 @@ export default function AdminOrderPage({ params }: { params: Params }) {
   return (
     <AppShell path="/admin" footer={false}>
       <Link href="/admin" className="mb-4 inline-flex min-h-11 items-center text-sm">← 주문 관리</Link>
-      <Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">주문을 불러오는 중이에요…</p>}><Order params={params} /></Suspense>
+      <Suspense fallback={<ListLoading />}><Order params={params} /></Suspense>
     </AppShell>
   );
 }

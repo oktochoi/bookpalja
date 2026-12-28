@@ -65,6 +65,7 @@ async function auth(path: string, request: IncomingMessage, url: URL, body: Reco
     return session(guest);
   }
   if (path === "signup") {
+    if (body.email.startsWith("no-mail-")) return { status: 500, body: { code: "unexpected_failure", msg: "Error sending confirmation email" } };
     if (!account) {
       const name = body.data?.display_name ?? "";
       const created = { id: await addUser(db, body.email, body.data), email: body.email, password: body.password, confirmed: false, name };

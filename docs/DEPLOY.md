@@ -17,7 +17,7 @@
 
 ## 2. Supabase에 새 주소 알리기
 Authentication → URL Configuration
-- Site URL: `https://<공개 주소>` (끝에 `/`를 붙이지 않는다. 메일의 링크와 그림이 이 주소로 만들어진다)
+- Site URL: `https://<공개 주소>` (끝에 `/`를 붙이지 않는다. 메일의 링크와 그림이 이 주소로 만들어진다. `/`가 있으면 그림 주소가 `//email/logo.png`가 되어 308로 답하고, 메일 앱에 따라 그림이 깨질 수 있다)
 - Redirect URLs: `https://<공개 주소>/**`, `http://localhost:3000/**`
 - 미리보기에서도 메일 링크를 쓰려면 `https://*-<Vercel 팀 이름>.vercel.app/**`도 넣는다.
 
@@ -37,6 +37,7 @@ Authentication → URL Configuration
 Supabase가 기본으로 보내는 메일은 **프로젝트 팀원의 주소로만, 한 시간에 2통**까지다. 그대로 두면 다른 사람은 가입 확인 메일과 비밀번호 찾기 메일을 받지 못한다.
 - 메일 발송 서비스와 보낼 도메인을 정하고 Authentication → Emails → SMTP Settings에 넣는다. 넣은 뒤 처음 한도는 한 시간 30통이다.
 - 메일 서비스의 클릭 추적(link tracking)은 끈다. 켜면 링크가 바뀌어 열리지 않는다.
+- 가입이 안 되면 Vercel → Logs에서 `auth-error`를 찾는다. 오류 코드와 이유가 있고 이메일 주소는 없다. `Error sending confirmation email`이면 SMTP의 서버 주소, 포트, 사용자 이름, 비밀번호와 보내는 주소(메일 서비스에서 확인을 마친 도메인)를 고친다. 메일 서버가 알려 준 자세한 이유는 Supabase → Logs → Auth에 있다.
 - 이어서 Authentication → Email Templates에서 아래 세 가지의 제목과 본문(Source)을 바꾼다. 2026-06-03 이후에 만든 무료 프로젝트는 SMTP를 넣은 뒤에만 바꿀 수 있다.
 
   | Supabase의 이름 | 제목 | 본문으로 붙여 넣을 파일 |

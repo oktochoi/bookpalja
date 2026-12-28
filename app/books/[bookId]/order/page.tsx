@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
+import { FormLoading } from "@/components/loading";
 import { FrontCover, SHELF_COLUMNS } from "@/features/books/book-shelf";
 import { OrderForm } from "@/features/orders/order-form";
 import { requireUser } from "@/lib/auth/user";
@@ -42,5 +43,5 @@ async function Order({ params }: { params: Params }) {
 }
 
 export default function OrderPage({ params }: { params: Params }) {
-  return <AppShell path="/library"><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">책을 가져오는 중이에요…</p>}><Order params={params} /></Suspense></AppShell>;
+  return <AppShell path="/library"><Suspense fallback={<FormLoading heading />}><Order params={params} /></Suspense></AppShell>;
 }

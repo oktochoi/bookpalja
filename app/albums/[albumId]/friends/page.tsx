@@ -7,6 +7,7 @@ import { AlbumHidden } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
+import { ListLoading } from "@/components/loading";
 import { InviteLink } from "@/features/friends/invite-link";
 import { AllowInBooks, AnswerRequest, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
 import { requireUser } from "@/lib/auth/user";
@@ -95,5 +96,5 @@ async function Friends({ params }: { params: Params }) {
 }
 
 export default function FriendsPage({ params }: { params: Params }) {
-  return <AppShell path="/library"><Suspense fallback={<p role="status" className="py-24 text-center text-muted-foreground">친구 목록을 불러오는 중이에요…</p>}><Friends params={params} /></Suspense></AppShell>;
+  return <AppShell path="/library"><Suspense fallback={<ListLoading className="mt-28 max-w-2xl" />}><Friends params={params} /></Suspense></AppShell>;
 }
