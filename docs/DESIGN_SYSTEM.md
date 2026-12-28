@@ -50,7 +50,7 @@ UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/dis
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
 - Footer는 `components/site-footer.tsx` 하나다. `AppShell`에 기본으로 붙고, 책을 보거나 작업하는 화면은 `footer={false}`로 뺀다. 고정하지 않으며 내용이 짧으면 화면 맨 아래에 놓인다. 읽는 페이지는 `components/info-page.tsx`를 쓴다.
 - 창은 `components/ui/dialog.tsx`의 `Dialog`(ask·pick·side·full)와 `ConfirmDialog`만 쓴다. 아이콘만 있는 단추는 `IconButton`, 설명은 `data-tip`과 `TooltipLayer`. 높이와 굵기를 화면에서 다시 적지 않는다.
-- 편집기에는 사용법을 늘 띄우지 않는다. 사용법은 도움말, 결과는 알림, 첫 안내는 한 번만.
+- 편집기에는 사용법을 늘 띄우지 않는다. 사용법은 도움말, 결과는 알림에만 둔다. 처음 여는 사람에게도 안내 띠를 띄우지 않는다.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
 
 ## 테마 및 템플릿

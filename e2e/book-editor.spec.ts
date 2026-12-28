@@ -294,17 +294,11 @@ test("explains itself only when asked, and draws only the lines that are wanted"
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     if (width === 1440) {
-      const first = page.getByRole("region", { name: "처음 안내" });
-      await first.getByRole("button", { name: "알겠어요" }).click();
-      await expect(first).toHaveCount(0);
-      await page.reload();
-      await expect(canvas(page)).toBeVisible();
       await expect(page.locator('[data-guide="fold"]')).toHaveCount(1);
       await page.getByRole("button", { name: "도움말" }).filter({ visible: true }).hover();
       await expect(page.getByTestId("tooltip")).toHaveText("도움말");
       await expect(page.getByTestId("tooltip")).toBeVisible();
     }
-    await expect(page.getByRole("region", { name: "처음 안내" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "도움말" }).filter({ visible: true }).click();
     const help = page.getByRole("dialog", { name: "편집 도움말" });

@@ -243,9 +243,9 @@ test("a phone shows the page that is written on, and the whole book afterwards",
   await expect(canvas(page)).toHaveAttribute("viewBox", "148 0 148 210");
   // What a keyboard leaves of the screen still shows the whole page.
   await page.setViewportSize({ width: 390, height: 480 });
-  const paper = (await canvas(page).boundingBox())!;
-  expect(paper.y + paper.height).toBeLessThanOrEqual(480);
-  expect(paper.height).toBeGreaterThan(150);
+  const paper = async () => (await canvas(page).boundingBox())!;
+  await expect.poll(async () => (await paper()).y + (await paper()).height).toBeLessThanOrEqual(480);
+  expect((await paper()).height).toBeGreaterThan(150);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel("글 내용").fill("바다");
   await page.getByRole("button", { name: "완료" }).click();

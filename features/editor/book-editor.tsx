@@ -25,7 +25,7 @@ import { type AssetInfo, type Assets, type Pen, type Tool, withFrame, withText }
 import { EditorTools } from "./editor-tools";
 import { ElementPanel } from "./element-panel";
 import { albumPhoto, albumThumb, labPhoto } from "./element-view";
-import { FirstTime, HelpPanel } from "./help";
+import { HelpPanel } from "./help";
 import { LayoutPicker } from "./layout-picker";
 import { type Paper, type Side, isBackground, paperOf, withPaper } from "./background";
 import { type Material, MaterialPicker, type Stamp } from "./material-picker";
@@ -729,7 +729,6 @@ export function BookEditor({
         {(!bookId || shared.problem) && <Button className="ml-1 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
         {bookId && album?.maker && <BookMenu book={{ id: bookId, albumId: album.maker.albumId, title }} editor={{ onLeave: leave, renameRef }} />}
       </header>
-      <FirstTime />
       {helping && <HelpPanel oneSheet={isOneSheet(spread, book.pageCount)} onClose={() => setHelping(false)} />}
       <TooltipLayer />
       {picking === "layout" && album && (
