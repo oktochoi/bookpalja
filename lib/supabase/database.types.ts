@@ -66,7 +66,7 @@ export type BookSharing = {
 };
 export type GiftInfo = { title: string; from_name: string; message: string; opened: string | null };
 
-export type OrderStatus = "requested" | "confirmed" | "printing" | "shipped" | "delivered" | "canceled";
+export type OrderStatus = "unpaid" | "requested" | "confirmed" | "printing" | "shipped" | "delivered" | "canceled";
 type PrintOrderRow = {
   id: string;
   orderer_id: string | null;
@@ -86,7 +86,17 @@ type PrintOrderRow = {
   price_won: number | null;
   tracking: string;
   message: string;
+  order_no: string;
+  payment_way: "quote" | "transfer" | "card";
+  unit_won: number | null;
+  shipping_won: number | null;
+  paid_at: string | null;
+  refunded_won: number;
+  cancel_asked_at: string | null;
+  cancel_reason: string;
 } & Timestamps;
+type ShopRow = { id: boolean; selling: boolean; book_won: number | null; base_pages: number; sheet_won: number; shipping_won: number; free_from_won: number | null; bank_account: string; updated_at: string };
+type OrderArgs = { order_id: string; target_book: string; print_file: string } & Pick<PrintOrderRow, "quantity" | "recipient" | "phone" | "postcode" | "address" | "address_detail" | "request_note">;
 
 export type Database = {
   public: {
@@ -157,6 +167,20 @@ export type Database = {
         Update: Partial<Pick<PrintOrderRow, "status" | "price_won" | "tracking" | "message">>;
         Relationships: [];
       };
+      shop_settings: { Row: ShopRow; Insert: never; Update: Partial<Omit<ShopRow, "id" | "updated_at">>; Relationships: [] };
+      /** Written only by begin_payment, record_payment and begin_refund. */
+      print_payments: {
+        Row: { id: string; order_id: string; payment_key: string; amount_won: number; status: "confirming" | "done" | "failed" | "refunding" | "canceled"; method: string; receipt_url: string | null; canceled_won: number; approved_at: string | null } & Timestamps;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      print_order_events: {
+        Row: { id: number; order_id: string; what: "status" | "price" | "paid" | "refunded" | "cancel_asked"; detail: string; actor_name: string | null; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       /** Every time an admin got the PDF of an order; written by open_print_file. */
       print_file_opens: {
         Row: { id: number; order_id: string; opened_by: string | null; opener_name: string; opened_at: string };
@@ -196,8 +220,19 @@ export type Database = {
       leave_album: { Args: { target_album: string }; Returns: boolean };
       am_i_admin: { Args: Record<never, never>; Returns: boolean };
       place_order: {
-        Args: { order_id: string; target_book: string; print_file: string } & Pick<PrintOrderRow, "quantity" | "recipient" | "phone" | "postcode" | "address" | "address_detail" | "request_note">;
+        Args: OrderArgs;
         Returns: undefined;
+      };
+      /** `expected_won` is what was on screen; the database counts again. */
+      buy_book: { Args: OrderArgs & { payment_way: "card" | "transfer"; expected_won: number }; Returns: undefined };
+      ask_to_cancel: { Args: { target_order: string; reason: string }; Returns: boolean };
+      mark_paid: { Args: { target_order: string }; Returns: boolean };
+      mark_refunded: { Args: { target_order: string }; Returns: boolean };
+      begin_refund: { Args: { target_order: string }; Returns: { payment_id: string; payment_key: string; amount: number } | null };
+      begin_payment: { Args: { server_key: string; target_order: string; payment_key: string; amount: number }; Returns: "go" | "done" | "busy" | "no" };
+      record_payment: {
+        Args: { server_key: string; payment_key: string; target_order: string; amount: number; state: "done" | "failed"; method: string; receipt_url: string | null; approved_at: string | null; canceled: number };
+        Returns: boolean;
       };
       open_print_file: { Args: { target_order: string }; Returns: string };
       cancel_order: { Args: { target_order: string }; Returns: boolean };

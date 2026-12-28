@@ -12,7 +12,7 @@ test("a friend sees a photo move while it is dragged, and how it was changed", a
   await page.setViewportSize({ width: 1440, height: 900 });
   await signUp(page, "옥토");
   const album = await createAlbum(page, "겨울 앨범");
-  await write(page, album, ["#5a7ca8"], "첫눈 온 날", "2026-12-18", () => page.getByLabel("디지털 책에 담아도 좋아요.").check());
+  await write(page, album, ["#5a7ca8"], "첫눈 온 날", "2026-12-18");
   const friend = await befriend(page, browser, album, "하린");
   await friend.setViewportSize({ width: 1440, height: 900 });
   const book = await makeBook(page, album, "우리의 겨울");

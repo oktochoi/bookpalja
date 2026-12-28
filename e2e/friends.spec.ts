@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, someoneElse } from "./accounts";
-import { fillOrder, makeBook, put, saved, submit, visible, write } from "./book-steps";
+import { fillOrder, makeBook, old, put, saved, submit, visible, write } from "./book-steps";
 
 test("friends join by link, share memories, and leave the book when they say so", async ({ page, browser }) => {
   test.slow();
   await signUp(page, "옥토");
   const album = await createAlbum(page, "여름 동아리");
-  await write(page, album, ["#3248be"], "나만 보던 기록", "2026-08-01", () => page.getByText("나만 보기", { exact: true }).click());
+  await write(page, album, ["#3248be"], "나만 보던 기록", "2026-08-01");
+  await old(page, "나만 보던 기록", "private");
   await write(page, album, [], "처음부터 함께", "2026-07-31");
 
   await page.getByRole("link", { name: "친구 초대" }).filter({ visible: true }).click();
@@ -39,9 +40,9 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend.getByRole("article")).toHaveCount(1);
   await expect(friend.getByRole("article")).toContainText("처음부터 함께");
   await page.goto(album);
-  await expect(visible(page, "1개는 나만 볼 수 있어요.")).toBeVisible();
-  await page.getByRole("button", { name: "모두 함께 보기로 바꾸기" }).click();
-  await expect(visible(page, "친구에게 보이지 않고")).toHaveCount(0);
+  await expect(visible(page, "내 기록 1개는 아직 함께 쓰지 않아요.")).toBeVisible();
+  await page.getByRole("button", { name: "모두 공유하기" }).click();
+  await expect(visible(page, "아직 함께 쓰지 않아요.")).toHaveCount(0);
   await friend.reload();
   await expect(friend.getByRole("article")).toHaveCount(2);
   await expect(friend.getByRole("article").first()).toContainText("나만 보던 기록");
@@ -53,10 +54,9 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(visible(friend, "앨범을 보는 사람 2")).toBeVisible();
   await expect(friend.getByRole("button", { name: /내보내기|초대 링크/ })).toHaveCount(0);
 
-  await write(friend, album, ["#c0392b"], "하린의 사진", "2026-08-02", async () => {
-    await friend.getByLabel("디지털 책에 담아도 좋아요.").check();
-  });
-  await write(friend, album, [], "하린의 비밀", "2026-08-03", () => friend.getByText("나만 보기", { exact: true }).click());
+  await write(friend, album, ["#c0392b"], "하린의 사진", "2026-08-02");
+  await write(friend, album, [], "하린의 비밀", "2026-08-03");
+  await old(friend, "하린의 비밀", "private");
 
   await page.goto(album);
   await expect(page.getByRole("article")).toHaveCount(3);
@@ -75,13 +75,15 @@ test("friends join by link, share memories, and leave the book when they say so"
   await fillOrder(page);
   await submit(page);
   await expect(page.getByText("친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요.", { exact: false })).toBeVisible();
+  await friend.goto(`${album}/friends`);
+  await friend.getByRole("button", { name: "모두 인쇄해도 좋아요" }).click();
+  await expect(friend.getByRole("heading", { name: "친구의 종이책에 내 기록 담기" })).toHaveCount(0);
 
   await friend.goto(album);
   await friend.getByRole("link", { name: "2026년 8월 2일 (일) 기록 보기" }).click();
-  await friend.getByRole("button", { name: "수정하기" }).click();
-  await friend.getByLabel("디지털 책에 담아도 좋아요.").uncheck();
-  await friend.getByRole("button", { name: "저장" }).click();
-  await expect(visible(friend, "책에 담기: 동의 안 함")).toBeVisible();
+  await friend.getByRole("button", { name: "삭제" }).click();
+  await friend.getByRole("button", { name: "지우기" }).click();
+  await expect(friend).toHaveURL(album);
   // Also for an order that was being filled in.
   await submit(page);
   await expect(page.getByText("더 이상 쓸 수 없는 사진이나 글이 책에 있어요.", { exact: false })).toBeVisible();

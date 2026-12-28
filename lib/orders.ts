@@ -9,7 +9,8 @@ export const MAX_QUANTITY = 100;
 
 /** In the order things happen. `label` is for admins, `told` for the person who ordered. */
 export const ORDER_STATUS: Record<OrderStatus, { label: string; told: string }> = {
-  requested: { label: "새 신청", told: "신청을 받았어요. 확인하고 안내할게요." },
+  unpaid: { label: "결제 전", told: "아직 결제하지 않은 주문이에요." },
+  requested: { label: "새 주문", told: "신청을 받았어요. 확인하고 안내할게요." },
   confirmed: { label: "확인함", told: "주문을 확인했어요." },
   printing: { label: "제작 중", told: "책을 만들고 있어요." },
   shipped: { label: "발송함", told: "책을 보냈어요." },
@@ -33,16 +34,57 @@ export const orderSchema = z.object({
   address: line(120, "주소를 적어 주세요."),
   address_detail: optional(80),
   request_note: optional(300),
-  agree: z.literal("on", "동의해야 주문을 신청할 수 있어요."),
+  agree: z.literal("on", "동의해야 주문할 수 있어요."),
 });
-export type OrderField = keyof z.input<typeof orderSchema>;
+export type OrderField = keyof z.input<typeof orderSchema> | "no_return";
 
 export const handleSchema = z.object({
-  status: z.enum(["requested", "confirmed", "printing", "shipped", "delivered", "canceled"]),
-  price_won: z.string().transform((value) => value.replace(/[\s,원]/g, "")).refine((value) => /^\d{0,8}$/.test(value) && Number(value) <= 10_000_000, "금액을 숫자로 적어 주세요.").transform((value) => (value ? Number(value) : null)),
+  status: z.enum(["unpaid", "requested", "confirmed", "printing", "shipped", "delivered", "canceled"]),
+  price_won: z.string().transform((value) => value.replace(/[\s,원]/g, "")).refine((value) => /^\d{0,8}$/.test(value) && Number(value) <= 10_000_000, "금액을 숫자로 적어 주세요.").transform((value) => (value ? Number(value) : null)).optional(),
   tracking: optional(60),
   message: optional(500),
 });
+
+type OrderRow = Database["public"]["Tables"]["print_orders"]["Row"];
+/** Before the SQL for payments is applied, orders come without these. */
+export const readOrder = (row: OrderRow): OrderRow => ({
+  ...row,
+  order_no: row.order_no ?? row.id.slice(0, 8).toUpperCase(),
+  payment_way: row.payment_way ?? "quote",
+  unit_won: row.unit_won ?? null,
+  shipping_won: row.shipping_won ?? null,
+  paid_at: row.paid_at ?? null,
+  refunded_won: row.refunded_won ?? 0,
+  cancel_asked_at: row.cancel_asked_at ?? null,
+  cancel_reason: row.cancel_reason ?? "",
+});
+
+type Told = Pick<OrderRow, "status" | "payment_way" | "paid_at" | "refunded_won" | "cancel_asked_at">;
+export function toldOf({ status, payment_way, paid_at, refunded_won, cancel_asked_at }: Told): string {
+  if (status === "canceled" && refunded_won) return "취소하고 환불한 주문이에요.";
+  if (status !== "canceled" && paid_at && cancel_asked_at) return "취소를 요청한 주문이에요.";
+  if (status === "unpaid" && payment_way === "transfer") return "입금을 기다리고 있어요.";
+  if (status === "requested" && paid_at) return payment_way === "card" ? "결제했어요. 확인한 다음 제작을 시작할게요." : "입금을 확인했어요. 곧 제작을 시작할게요.";
+  return ORDER_STATUS[status].told;
+}
+export const owes = (order: Pick<OrderRow, "status" | "price_won" | "paid_at">) => !order.paid_at && !!order.price_won && order.status !== "canceled";
+/** Ends a transfer's sender name, so the money can be matched to the order. */
+export const depositName = (orderNo: string) => orderNo.slice(-6);
+
+/** The rules the database keeps, in words. Null: something else went wrong. */
+export function refusal(error: { code?: string; message: string }): string | null {
+  if (error.code !== "PT409") return null;
+  return {
+    "price is fixed": "이미 결제했거나 가격표로 받은 주문이라 금액을 바꿀 수 없어요.",
+    "already canceled": "취소된 주문은 되돌릴 수 없어요.",
+    "payment in progress": "결제나 환불 결과를 기다리고 있어요. 결제 상태를 먼저 확인해 주세요.",
+    "refund first": "결제한 주문이에요. 환불부터 해 주세요.",
+    "not paid": "아직 결제하지 않은 주문이에요.",
+    "not selling": CHANGED,
+    "price changed": CHANGED,
+  }[error.message] ?? null;
+}
+export const CHANGED = "그사이 금액이나 결제 방법이 바뀌었어요. 확인한 다음 다시 눌러 주세요.";
 
 export const won = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
 export const phoneText = (phone: string) => phone.replace(/^(02|0\d{2})(\d{3,4})(\d{4})$/, "$1-$2-$3");

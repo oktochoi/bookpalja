@@ -8,9 +8,10 @@ import { PHOTOS_MAX, type Sharing } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
+import { Shutter } from "./camera";
 import { MemoryFields } from "./memory-fields";
 import { preparePhoto } from "./prepare-photo";
-import { SharingFields } from "./sharing-fields";
+import { SHARED, SharingFields } from "./sharing-fields";
 import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 type Item = { key: string; name: string; blob: Blob; url: string; assetId?: string; error?: string };
@@ -29,8 +30,7 @@ function Form({ albumId, today }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [caption, setCaption] = useState("");
   const [day, setDay] = useState(today);
-  // An album is for looking at together; keeping something to yourself is the exception.
-  const [sharing, setSharing] = useState<Sharing>({ visibility: "members", digital_consent: false, print_consent: false });
+  const [sharing, setSharing] = useState<Sharing>(SHARED);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -147,6 +147,7 @@ function Form({ albumId, today }: Props) {
             <input type="file" multiple accept={PHOTO_TYPES} ref={inputRef} onChange={(event) => pick(event.target)} className="sr-only" />
           </label>
         )}
+        {items.length < PHOTOS_MAX && <Shutter className={cn("mt-2 w-full bg-card", locked && "pointer-events-none opacity-50")} onChange={(event) => pick(event.target)} />}
       </fieldset>
 
       <div className="space-y-6">

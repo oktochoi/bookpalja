@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { FAKE, befriend, createAlbum, signUp } from "./accounts";
-import { makeBook, put, saved, visible, write } from "./book-steps";
+import { makeBook, put, saved, visible, write, old } from "./book-steps";
 
 const reader = (page: Page) => page.getByRole("region", { name: "책 보기" });
 const live = (page: Page) => expect(page.locator('[data-live="true"]')).not.toHaveCount(0);
@@ -59,7 +59,9 @@ test("a friend makes a book too, with what others allow", async ({ page, browser
   await signUp(page, "옥토");
   const album = await createAlbum(page, "여름 앨범");
   await write(page, album, [], "허락한 글", "2026-08-01");
-  await write(page, album, [], "나만의 글", "2026-08-02", () => page.getByText("나만 보기", { exact: true }).click());
+  await write(page, album, [], "나만의 글", "2026-08-02");
+  await old(page, "나만의 글", "private");
+  await old(page, "허락한 글", "members");
   const friend = await befriend(page, browser, album, "하린");
 
   const theirs = await makeBook(friend, album, "하린의 책");
@@ -70,8 +72,9 @@ test("a friend makes a book too, with what others allow", async ({ page, browser
   await words();
   await expect(friend.getByText("책에 넣을 수 있는 글이 아직 앨범에 없어요.")).toBeVisible();
   await page.goto(`${album}/friends`);
-  await page.getByRole("button", { name: "디지털 책에 모두 담아도 좋아요" }).click();
-  await expect(visible(page, "친구가 만드는 책에 내 기록 담기")).toHaveCount(0);
+  await page.getByRole("button", { name: "모두 공유하기" }).click();
+  await expect(visible(page, "아직 함께 쓰지 않는 내 기록")).toHaveCount(0);
+  await old(page, "나만의 글", "private");
   await friend.goto(theirs);
   await words();
   await expect(friend.getByRole("dialog").getByRole("listitem")).toHaveCount(1);

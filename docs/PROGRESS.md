@@ -382,3 +382,19 @@
 - 메일을 보낸 뒤의 안내를 짧게 고치고 스팸함 안내를 넣었다(features/auth/auth-form.tsx).
 - 받은 메일의 그림이 깨진다. 그림 파일은 공개 주소에서 200으로 열리지만 `//email/logo.png`는 308로 답한다. Site URL 끝의 `/` 때문으로 추정하며, 사용자가 `/`를 지우고 다시 받아 확인해야 한다.
 - 실행한 명령과 결과: lint, typecheck, build 통과. e2e는 관련된 accounts, emails, friends 13개 통과.
+
+### 2026-12-28 | 배포, 모두 함께 쓰는 앨범, 사진 찍기
+- 앞의 가입 안내, 책이 먼저인 앨범, 로딩 화면을 공개 주소에 배포했다(main 567d5bb). 첫 화면, 가입, 로그인, 이용 안내, 초대 화면이 390px에서 오류 없이 열리는 것을 확인했다.
+- 목표: 앨범에 올린 것은 가리지 않고 모두 함께 쓴다(ADR-032). 앨범에서 바로 찍어 넣는다(ADR-033). 사용자 요청.
+- 실제 변경 파일: features/memories/(camera, sharing-fields, new-memory-form, memory-owner-tools), features/friends/, app/albums/, 안내·약관·처리방침 문구, e2e/, 문서. 새 SQL 없음.
+- 동작: 새 기록은 앨범 친구 모두가 보고 책에 담는다. 인쇄는 따로 허락하고 한 번에 허락할 수 있다. 예전에 가려 둔 기록은 쓴 사람이 눌러야 열린다. 휴대폰에서 찍은 사진은 바로 앨범에 들어가고, 못 올리면 다시 올릴 수 있다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 306개 통과(브라우저 테스트와 동시에 돌렸을 때 DB 준비 시간 초과로 4개 실패, 따로 돌려 통과). e2e 전체 90개 통과. 휴대폰 화면(390px, 터치)을 눈으로 확인.
+- 하지 않은 것: 실제 휴대폰의 카메라(iPhone, Android, 카카오톡 안), 실제 Supabase에서 확인, 배포.
+
+### 2026-12-28 | 종이책 판매: 가격표, 카드 결제, 입금, 환불
+- 목표: 결제사 키만 넣으면 실제로 살 수 있는 주문 흐름(ADR-034). 사용자 요청.
+- 실제 변경 파일: supabase/migrations·rollback/20261230000000_paid_orders.sql, lib/payments/, lib/(prices, shop, orders), features/orders/, app/orders/, app/admin/, app/books/[bookId]/order, app/api/payments/toss, 안내·약관 문구, .env.example, e2e/, tests/(payments, db/paid-orders), 문서(PAYMENTS.md 신설).
+- 동작: 금액 확인 → 주문 → 토스 결제창 또는 계좌 입금 → 관리자 확인 → 제작·배송, 취소와 전액 환불. 키나 SQL이 없으면 지금처럼 신청만 받는다. `/admin/settings`가 무엇이 빠졌는지 알려 준다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 324개 통과(브라우저 테스트와 동시에 돌렸을 때는 DB 준비 시간 초과로 실패, 따로 돌려 통과). e2e 전체 92개 통과. 카드와 입금 화면을 390/768/1440px에서 가로 넘침 검사, 390/1440px을 눈으로 확인. 브라우저로 가는 파일에 비밀 키 이름이 없는 것을 확인.
+- 하지 않은 것: **실제 토스페이먼츠 결제창·승인·환불·웹훅**(문서대로 흉내 낸 서버로만 확인), 실제 Supabase에 SQL 적용, 배포, 법률 확인.
+- 다음: 사용자가 PAYMENTS.md 2번 순서대로 SQL, 가격, 테스트 키를 넣고 테스트 결제를 해 본다.

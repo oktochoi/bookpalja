@@ -9,6 +9,7 @@ import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
 import { ShareAllMine } from "@/features/friends/member-actions";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
+import { ShotLayer, Shutter } from "@/features/memories/camera";
 import { MemoryCard } from "@/features/memories/memory-card";
 import { BookCover } from "@/components/book-cover";
 import { AlbumLoading, bookGrid } from "@/components/loading";
@@ -43,7 +44,7 @@ async function Album({ params, searchParams }: Props) {
       .limit(count + 1), // one extra tells whether there is more
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
     supabase.rpc("shared_shelf", { only_album: albumId }),
-    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("visibility", "private").limit(1000),
+    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false).limit(1000),
     albumCovers(supabase, albumId),
   ]);
   const error = album.error ?? members.error ?? feed.error;
@@ -119,11 +120,12 @@ async function Album({ params, searchParams }: Props) {
         <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2">
           <h2 id="memories" className="mr-auto text-xl font-bold lg:text-2xl">사진과 글</h2>
           {memories.length > 1 && <Link href={address(!oldestFirst, count)} replace scroll={false} className="inline-flex min-h-11 items-center text-sm">{oldestFirst ? "오래된순" : "최신순"} ↕</Link>}
+          {memories.length > 0 && <Shutter className={cn("bg-card px-5", bookCount > 0 && "max-md:[@media(pointer:coarse)]:hidden")} />}
           {memories.length > 0 && <Button asChild variant="outline" size="lg" className={cn("bg-card px-5", bookCount > 0 && "max-md:hidden")}><Link href={addHref}><ImagePlus />사진 추가</Link></Button>}
         </div>
         {!!hidden.data?.length && (
           <div className="flex flex-wrap items-center gap-x-4 text-sm">
-            <p className="break-keep text-muted-foreground">{hidden.data.length}개는 나만 볼 수 있어요.</p>
+            <p className="break-keep text-muted-foreground">내 기록 {hidden.data.length}개는 아직 함께 쓰지 않아요.</p>
             <ShareAllMine albumId={albumId} />
           </div>
         )}
@@ -139,7 +141,10 @@ async function Album({ params, searchParams }: Props) {
         ) : (
           <div className="py-10 text-center">
             <p className="text-muted-foreground">아직 기록이 없어요.</p>
-            <Button asChild variant="outline" size="lg" className="mt-5 bg-card px-6"><Link href={addHref}><ImagePlus />첫 사진 추가하기</Link></Button>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Shutter className="bg-card px-6" />
+              <Button asChild variant="outline" size="lg" className="bg-card px-6"><Link href={addHref}><ImagePlus />첫 사진 추가하기</Link></Button>
+            </div>
           </div>
         )}
       </section>
@@ -147,10 +152,12 @@ async function Album({ params, searchParams }: Props) {
       {/* Until there is a book, its own place above asks for it. */}
       {bookCount > 0 && (
         <div className="sticky bottom-0 z-10 -mx-5 mt-10 flex gap-2 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
+          <Shutter picture className="w-12 shrink-0 bg-card px-0" />
           <Button asChild variant="outline" size="lg" className="flex-1 bg-card px-3"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
           <Button asChild size="lg" className="flex-[1.4] px-3"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
         </div>
       )}
+      <ShotLayer key="shot" albumId={albumId} />
     </>
   );
 }

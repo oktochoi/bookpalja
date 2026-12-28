@@ -1,46 +1,26 @@
-import { useId } from "react";
 import type { Sharing } from "@/lib/memories";
-import { cn } from "@/lib/utils";
 
-const CHOICES = [
-  ["members", "함께 보기", "앨범 친구 모두, 나중에 들어온 친구도 봐요."],
-  ["private", "나만 보기", "나 말고는 볼 수 없어요."],
-] as const;
+/** An album is shared by everyone in it: whatever is new can be seen and put in books by all. */
+export const SHARED: Sharing = { visibility: "members", digital_consent: true, print_consent: false };
 
-export function SharingFields({ value, onChange, disabled }: { value: Sharing; onChange: (value: Sharing) => void; disabled: boolean }) {
-  const name = useId();
-  const { visibility, digital_consent, print_consent } = value;
+const Check = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) => (
+  <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
+    <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <span className="break-keep">{label}</span>
+  </label>
+);
+
+/** `kept`: what was written when it could still be kept from the others is only opened by its writer. */
+export function SharingFields({ value, kept, onChange, disabled }: { value: Sharing; kept?: Sharing; onChange: (value: Sharing) => void; disabled: boolean }) {
   return (
-    <fieldset disabled={disabled} className="disabled:opacity-50">
-      <legend className="text-sm font-bold">누가 볼 수 있나요?</legend>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {CHOICES.map(([choice, label, hint]) => (
-          <label key={choice} className={cn("cursor-pointer rounded-[10px] border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", visibility === choice ? "border-primary bg-secondary" : "bg-card")}>
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              checked={visibility === choice}
-              onChange={() => onChange({ ...value, visibility: choice, ...(choice === "private" && { digital_consent: false, print_consent: false }) })}
-            />
-            <span className={cn("block font-bold", visibility === choice && "text-primary")}>{label}</span>
-            <span className="mt-1 block break-keep text-xs leading-relaxed text-muted-foreground">{hint}</span>
-          </label>
-        ))}
-      </div>
-      {visibility === "members" && (
-        <div className="mt-4 text-sm">
-          <p className="font-bold">친구가 만드는 책에 담아도 될까요? <span className="font-normal text-muted-foreground">(선택)</span></p>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
-            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={digital_consent} onChange={(event) => onChange({ ...value, digital_consent: event.target.checked, print_consent: event.target.checked && print_consent })} />
-            <span className="break-keep">디지털 책에 담아도 좋아요.</span>
-          </label>
-          <label className={cn("flex min-h-11 items-start gap-3 py-2", digital_consent ? "cursor-pointer" : "text-muted-foreground")}>
-            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" disabled={!digital_consent} checked={print_consent} onChange={(event) => onChange({ ...value, print_consent: event.target.checked })} />
-            <span className="break-keep">종이책으로 인쇄해도 좋아요.</span>
-          </label>
-          <p className="break-keep text-xs leading-relaxed text-muted-foreground">책은 선물 받은 사람도 볼 수 있어요. 동의를 거두면 화면 속 책에서 바로 빠지지만, 이미 받은 PDF나 인쇄한 책에서는 뺄 수 없어요.</p>
-        </div>
+    <fieldset disabled={disabled} className="text-sm disabled:opacity-50">
+      <legend className="sr-only">함께 쓰기</legend>
+      {kept && !kept.digital_consent && <Check label="앨범 친구와 함께 보고 책에 담기" checked={value.digital_consent} onChange={(on) => onChange(on ? SHARED : kept)} />}
+      {value.digital_consent && (
+        <>
+          <p className="break-keep leading-relaxed text-muted-foreground">앨범 친구 모두가 보고 책에 담을 수 있어요. 책을 선물하면 받은 사람도 볼 수 있어요.</p>
+          <div className="mt-1"><Check label="친구가 종이책으로 인쇄해도 좋아요." checked={value.print_consent} onChange={(print_consent) => onChange({ ...value, print_consent })} /></div>
+        </>
       )}
     </fieldset>
   );

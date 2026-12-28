@@ -1,5 +1,5 @@
 import { type Page, expect } from "@playwright/test";
-import { file, jpeg } from "./accounts";
+import { FAKE, file, jpeg } from "./accounts";
 
 export const items = (page: Page) => page.getByTestId("book-canvas").locator("[data-element-id]");
 export const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
@@ -7,7 +7,7 @@ export const saved = (page: Page) => expect(page.getByRole("status").filter({ ha
 
 export async function write(page: Page, album: string, colors: string[], caption: string, day: string, choose?: () => Promise<void>) {
   await page.goto(`${album}/memories/new`);
-  if (colors.length) await page.locator('input[type="file"]').setInputFiles(await Promise.all(colors.map(async (color, i) => file(`${i}.jpg`, await jpeg(900, 1200, color)))));
+  if (colors.length) await page.locator('input[type="file"][multiple]').setInputFiles(await Promise.all(colors.map(async (color, i) => file(`${i}.jpg`, await jpeg(900, 1200, color)))));
   await expect(page.getByAltText(/고른 사진/)).toHaveCount(colors.length);
   await page.getByLabel("그때 어떤 일이 있었나요?").fill(caption);
   await page.getByLabel("날짜 (선택)").fill(day);
@@ -15,6 +15,8 @@ export async function write(page: Page, album: string, colors: string[], caption
   await page.getByText("기록 남기기").click();
   await expect(page).toHaveURL(album);
 }
+/** Makes a memory one from before albums were shared as a whole. */
+export const old = (page: Page, caption: string, visibility: "private" | "members") => page.request.get(`${FAKE}/test/old?${new URLSearchParams({ caption, visibility })}`);
 export async function fillOrder(page: Page, quantity = "2") {
   await page.getByLabel("몇 권").fill(quantity);
   await page.getByLabel("받는 사람").fill("김하린");
@@ -22,8 +24,10 @@ export async function fillOrder(page: Page, quantity = "2") {
   await page.getByLabel("우편번호").fill("37554");
   await page.getByLabel("주소", { exact: true }).fill("포항시 북구 어딘가로 1");
   await page.getByLabel("위 내용에 동의해요.").check();
+  const priced = page.getByLabel(/제작을 시작한 뒤에는 취소할 수 없는/);
+  if (await priced.count()) await priced.check();
 }
-export const submit = (page: Page) => page.getByRole("button", { name: "주문 신청하기" }).click();
+export const submit = (page: Page) => page.getByRole("button", { name: /^주문 신청하기$|원 주문하기$/ }).click();
 /** Closes the editor's own menu as well, once something in it is pressed. */
 export async function menu(page: Page, name: string) {
   await page.getByRole("button", { name: "더보기" }).click();

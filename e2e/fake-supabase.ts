@@ -141,10 +141,13 @@ function filters(url: URL, params: unknown[]) {
       }
     } else if (value.startsWith("eq.")) where.push(`${name(key)}::text = $${params.push(value.slice(3))}`);
     else if (value.startsWith("in.(")) where.push(`${name(key)}::text = any ($${params.push(value.slice(4, -1).split(","))}::text[])`);
+    else if (value === "not.is.null") where.push(`${name(key)} is not null`);
     else throw new Error(`unsupported filter: ${key}=${value}`);
   }
   return { where: where.length ? ` where ${where.join(" and ")}` : "", tail: `${order.length ? ` order by ${order}` : ""}${limit}` };
 }
+
+const columns = (selected: string) => (selected === "*" ? "*" : String(selected.split(",").map(name)));
 
 let missing: string | null = null;
 async function rest(path: string, request: IncomingMessage, url: URL, body: Record<string, unknown>): Promise<Reply> {
@@ -168,10 +171,10 @@ async function rest(path: string, request: IncomingMessage, url: URL, body: Reco
     if (request.method === "PATCH" || request.method === "DELETE") {
       if (!where) throw new Error("refusing to change every row");
       const change = request.method === "PATCH" ? `update ${table} set ${keys.map((key, i) => `${name(key)} = $${i + 1}`)}` : `delete from ${table}`;
-      const { rows } = await queryAs(db, claims, `${change}${where}${selected ? ` returning ${selected.split(",").map(name)}` : ""}`, params);
+      const { rows } = await queryAs(db, claims, `${change}${where}${selected ? ` returning ${columns(selected)}` : ""}`, params);
       return selected ? { body: rows } : { status: 204 };
     }
-    const { rows } = await queryAs(db, claims, `select ${selected!.split(",").map(name)} from ${table}${where}${tail}`, params);
+    const { rows } = await queryAs(db, claims, `select ${columns(selected!)} from ${table}${where}${tail}`, params);
     return { body: rows, headers: { "content-range": `0-${rows.length}/${rows.length}` } };
   } catch (error) {
     const { code = "TEST", message } = error as { code?: string; message: string };
@@ -298,6 +301,38 @@ async function passOnSignals() {
   }
 }
 
+/** Toss as its documents describe it: the browser makes a payment, the server confirms it. */
+type TossPayment = { paymentKey: string; orderId: string; status: string; totalAmount: number; method: string; approvedAt: string | null; receipt: { url: string } | null; cancels: { cancelAmount: number }[] | null };
+const payments = new Map<string, TossPayment>();
+/** reject: the card is refused. lost: done, but the answer never arrives. down: cannot be reached. */
+let tossDoes = "";
+function toss(path: string, request: IncomingMessage, body: Record<string, unknown>): Reply {
+  const no = (status: number, code: string): Reply => ({ status, body: { code, message: code } });
+  if (request.headers.authorization !== `Basic ${Buffer.from("test_sk_e2e:").toString("base64")}`) return no(401, "UNAUTHORIZED_KEY");
+  if (tossDoes === "down") return no(500, "FAILED_INTERNAL_SYSTEM_PROCESSING");
+  const [key, what] = path.split("/");
+  if (key === "orders") return no(404, "NOT_FOUND_PAYMENT");
+  const payment = payments.get(key === "confirm" ? String(body.paymentKey) : decodeURIComponent(key));
+  if (!payment) return no(404, "NOT_FOUND_PAYMENT");
+  if (key === "confirm") {
+    if (payment.status !== "IN_PROGRESS") return no(400, "ALREADY_PROCESSED_PAYMENT");
+    if (body.orderId !== payment.orderId || body.amount !== payment.totalAmount) return no(400, "INVALID_REQUEST");
+    if (tossDoes === "reject") {
+      payment.status = "ABORTED";
+      return no(403, "REJECT_CARD_COMPANY");
+    }
+    Object.assign(payment, { status: "DONE", approvedAt: new Date().toISOString(), receipt: { url: "https://receipt.example/1" } });
+  } else if (what === "cancel") {
+    if (payment.status !== "DONE") return no(400, "ALREADY_CANCELED_PAYMENT");
+    Object.assign(payment, { status: "CANCELED", cancels: [{ cancelAmount: payment.totalAmount }] });
+  }
+  if (tossDoes === "lost" && request.method === "POST") {
+    tossDoes = "down";
+    return no(500, "UNKNOWN");
+  }
+  return { body: payment };
+}
+
 const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
   const url = new URL(request.url!, "http://fake");
   const chunks: Buffer[] = [];
@@ -322,6 +357,12 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
   }
   if (url.pathname === "/test/admin") {
     await db.query("insert into private.admins (user_id) values ($1)", [accounts.get(url.searchParams.get("email")!)!.id]);
+    await db.query("insert into private.server_keys (hash) values (encode(sha256(convert_to($1, 'UTF8')), 'hex')) on conflict do nothing", ["e2e-server-key-e2e-server-key-e2e"]);
+    reply = { body: {} };
+  }
+  // As written before albums were shared as a whole.
+  if (url.pathname === "/test/old") {
+    await db.query("update memories set visibility = $2, digital_consent = false, print_consent = false where caption = $1", [url.searchParams.get("caption"), url.searchParams.get("visibility")]);
     reply = { body: {} };
   }
   if (url.pathname === "/test/files") {
@@ -329,6 +370,13 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
     const { rows } = await db.query<{ id: string }>("select id from assets where uploader_id = $1", [owner]);
     reply = { body: { files: [...files].filter(([, file]) => file.owner === owner).length, assets: rows.length } };
   }
+  if (url.pathname === "/test/toss") reply = { body: { does: (tossDoes = url.searchParams.get("does") ?? "") } };
+  if (url.pathname === "/test/toss/pay") {
+    const paymentKey = `tviva-${randomUUID()}`;
+    payments.set(paymentKey, { paymentKey, orderId: url.searchParams.get("order")!, status: "IN_PROGRESS", totalAmount: Number(url.searchParams.get("amount")), method: "카드", approvedAt: null, receipt: null, cancels: null });
+    reply = { body: { paymentKey } };
+  }
+  if (url.pathname.startsWith("/toss/v1/payments/")) reply = toss(url.pathname.slice(18), request, body);
   if (url.pathname.startsWith("/storage/v1/")) reply = await storage(url.pathname.slice(12), request, data, body);
   if (url.pathname.startsWith("/auth/v1/")) reply = await auth(url.pathname.slice(9), request, url, body);
   if (url.pathname.startsWith("/rest/v1/")) {

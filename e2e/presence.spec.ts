@@ -18,7 +18,7 @@ async function onPaper(page: Page, target: ReturnType<Page["locator"]>) {
 async function together(page: Page, browser: Parameters<typeof befriend>[1], texts: string[]) {
   await signUp(page, "옥토");
   const album = await createAlbum(page, "겨울 앨범");
-  for (const text of texts) await write(page, album, [], text, "2026-12-18", () => page.getByLabel("디지털 책에 담아도 좋아요.").check());
+  for (const text of texts) await write(page, album, [], text, "2026-12-18");
   const friend = await befriend(page, browser, album, "하린");
   const book = await makeBook(page, album, "우리의 겨울");
   for (const text of texts) await put(page, { words: text });

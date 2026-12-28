@@ -108,9 +108,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "하린 승인" }).click();
   await expect(visible(page, "앨범을 보는 사람 2")).toBeVisible();
-  await write(friend, album, [], "하린의 글", "2026-08-02", async () => {
-    await friend.getByLabel("디지털 책에 담아도 좋아요.").check();
-  });
+  await write(friend, album, [], "하린의 글", "2026-08-02");
 
   const book = await makeBook(page, album, "우리 여름");
   await put(page, { words: "옥토의 글" });
@@ -126,10 +124,9 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
 
   await friend.goto(album);
   await friend.getByRole("link", { name: "2026년 8월 2일 (일) 기록 보기" }).click();
-  await friend.getByRole("button", { name: "수정하기" }).click();
-  await friend.getByLabel("디지털 책에 담아도 좋아요.").uncheck();
-  await friend.getByRole("button", { name: "저장" }).click();
-  await expect(visible(friend, "책에 담기: 동의 안 함")).toBeVisible();
+  await friend.getByRole("button", { name: "삭제" }).click();
+  await friend.getByRole("button", { name: "지우기" }).click();
+  await expect(friend).toHaveURL(album);
 
   await friend.goto(address);
   await friend.getByRole("button", { name: "다음 장" }).click();
