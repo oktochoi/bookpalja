@@ -450,3 +450,13 @@
 - 실기기/실물 검사: 없음. 스타일이 종이에서 어떻게 보이는지 확인하지 않았다.
 - 다음: 5단계 앨범.
 - 관련 결정 문서: DECISIONS.md ADR-039.
+
+### 2026-12-28 | 사용자 테스트 개선 5단계: 앨범
+- 목표: IMPLEMENTATION_PLAN.md 5단계(B8, C6, C7, C8, C10, D2).
+- 실제 변경 파일: supabase/migrations·rollback/20270101010000_album_news.sql(신규), app/albums/[albumId]/(page, memories/[memoryId]), app/library, features/memories/(day-list·photo-viewer 신규, new-memory-form, memory-fields, memory-card 삭제), features/albums/(see-album 신규, actions, album-card), lib/(photo-date 신규, memories), 호칭을 바꾼 화면들, tests/, e2e/(album 신규 외), docs/.
+- 동작: 앨범 위에 기록 기간과 사진·기록 수. "추억 모음"과 "우리의 책" 탭. 날짜별 사진, 크게 보기(누르기, 화살표, 손가락, 뒤로 가기). 촬영일로 날짜 채우기, 날짜가 섞이면 고르기. 10장이 넘으면 빠진 사진 이름을 사진 위에 알림. 올리는 동안 진행 막대. 휴대폰에서 고른 사진은 한 줄. 다른 멤버의 새 기록이 저절로 보이고 책장에 "새 기록 N개". 호칭은 멤버.
+- 고친 결함: 새 소식을 읽는 순간에 사진을 열면 바로 닫혔다(Next가 주소를 되돌림). 멤버가 인쇄 허락을 거두면 주문 화면에도 바로 보인다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 368개, e2e 111개 통과. 2027년 SQL이 없는 DB에서 album·memories 13개 중 11개 통과. 남은 2개는 새 SQL이 있어야 하는 "저절로 보이기"와, "아직 없는 함수"라는 개발 모드 서버 기록이다. 390·768·1024·1440px 화면 확인.
+- 실기기 검사: 없음. 손가락으로 넘기기는 터치 이벤트로 흉내 냈다. 실제 Supabase에는 새 SQL 적용 전. HEIC 사진의 촬영일은 실제 파일로 확인하지 못했다.
+- 다음: 6단계 초대·정책.
+- 관련 결정 문서: DECISIONS.md ADR-040.

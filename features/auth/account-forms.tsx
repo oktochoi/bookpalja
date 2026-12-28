@@ -23,7 +23,7 @@ export function RenameForm({ name }: { name: string }) {
   }
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} defaultValue={name} hint="친구들에게 보여요." error={error} />
+      <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} defaultValue={name} hint="앨범을 함께 쓰는 사람에게 보여요." error={error} />
       <Button variant="outline" size="lg" disabled={pending}>{pending ? "바꾸는 중…" : "이름 바꾸기"}</Button>
     </form>
   );
@@ -43,9 +43,9 @@ export function DeleteAccount({ guest }: { guest: boolean }) {
     <details>
       <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">{guest ? "내 기록 모두 지우기" : "회원 탈퇴"}</summary>
       <ul className="mt-3 list-disc space-y-1.5 break-keep pl-5 text-sm leading-relaxed text-muted-foreground">
-        <li>내가 올린 사진과 글을 모두 지워요. 친구가 만든 책에서도 빠져요.</li>
+        <li>내가 올린 사진과 글을 모두 지워요. 다른 멤버가 만든 책에서도 빠져요.</li>
         <li>나만 쓰던 앨범과 그 안의 책은 지워져요. 선물한 책도 받은 사람이 볼 수 없어요.</li>
-        <li>친구와 함께 쓰는 앨범과 그 안의 책은 남아요. 내가 방장이면 먼저 들어온 친구가 방장이 돼요.</li>
+        <li>함께 쓰는 앨범과 그 안의 책은 남아요. 내가 방장이면 먼저 들어온 멤버가 방장이 돼요.</li>
         <li>주문 기록과 주문할 때 만든 인쇄용 파일은 남아요. 이미 인쇄한 책에서는 사진을 뺄 수 없어요.</li>
         <li>되돌릴 수 없어요.</li>
       </ul>

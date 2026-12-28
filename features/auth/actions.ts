@@ -24,7 +24,7 @@ const email = z.string().trim().pipe(z.email("이메일 주소를 확인해 주�
 const newPassword = z.string().min(8, "비밀번호는 8자 이상으로 정해 주세요.").max(72, "비밀번호가 너무 길어요.");
 const loginSchema = z.object({ email, password: z.string().min(1, "비밀번호를 입력해 주세요.") });
 const signupSchema = z.object({
-  name: z.string().trim().min(1, "친구들이 알아볼 이름을 적어 주세요.").max(20, "이름은 20자까지 쓸 수 있어요."),
+  name: z.string().trim().min(1, "다른 사람이 알아볼 이름을 적어 주세요.").max(20, "이름은 20자까지 쓸 수 있어요."),
   email,
   password: newPassword,
 });

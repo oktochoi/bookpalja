@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, someoneElse } from "./accounts";
-import { fillOrder, makeBook, old, put, saved, submit, visible, write } from "./book-steps";
+import { fillOrder, makeBook, old, put, saved, visible, write } from "./book-steps";
 
 test("friends join by link, share memories, and leave the book when they say so", async ({ page, browser }) => {
   test.slow();
@@ -10,7 +10,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await old(page, "나만 보던 기록", "private");
   await write(page, album, [], "처음부터 함께", "2026-07-31");
 
-  await page.getByRole("link", { name: "친구 초대" }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: "멤버 초대" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
   const link = await page.getByLabel("초대 링크").inputValue();
   expect(link).toMatch(/^http:\/\/localhost:3100\/invite\/[a-km-np-z2-9]{8}$/);
@@ -50,7 +50,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend.getByRole("link", { name: "책 만들기" })).toBeVisible();
 
   // Only the album's maker invites and removes people.
-  await friend.getByRole("link", { name: "함께하는 친구" }).filter({ visible: true }).click();
+  await friend.getByRole("link", { name: "함께하는 사람" }).filter({ visible: true }).click();
   await expect(visible(friend, "앨범을 보는 사람 2")).toBeVisible();
   await expect(friend.getByRole("button", { name: /내보내기|초대 링크/ })).toHaveCount(0);
 
@@ -86,8 +86,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await friend.getByRole("button", { name: "삭제" }).click();
   await friend.getByRole("button", { name: "지우기" }).click();
   await expect(friend).toHaveURL(album);
-  // Also for an order that was being filled in.
-  await submit(page);
+  // Also for an order that was being filled in, without asking for it.
   await expect(check.getByText("더 이상 쓸 수 없는 사진이나 글 3개")).toBeVisible();
   await page.goto(address);
   await expect(page.getByText("동의가 거두어진 부분 3개가 빠졌어요.", { exact: false })).toBeVisible();

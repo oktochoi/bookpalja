@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormLoading } from "@/components/loading";
 import { MemoryText, OwnMemoryText } from "@/features/memories/memory-owner-tools";
 import { PhotoImage } from "@/features/memories/photo";
+import { Enlarge, PhotoViewer } from "@/features/memories/photo-viewer";
 import { requireUser } from "@/lib/auth/user";
 import { MEMORY_COLUMNS } from "@/lib/memories";
 
@@ -43,10 +44,13 @@ async function Detail({ params }: { params: Params }) {
         <div className="grid gap-8 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:gap-14">
           <div className="space-y-4">
             {memory.photos.map((photo, i) => (
-              <PhotoImage key={photo.id} photo={photo} size="view" eager={i === 0} alt={`${memory.author_name ?? ""}의 사진 ${i + 1}`.trim()} className="mx-auto h-auto max-h-[85dvh] w-auto max-w-full" />
+              <Enlarge key={photo.id} id={photo.id} label={`사진 ${i + 1} 크게 보기`} className="mx-auto w-fit max-w-full">
+                <PhotoImage photo={photo} size="view" eager={i === 0} alt={`${memory.author_name ?? ""}의 사진 ${i + 1}`.trim()} className="h-auto max-h-[85dvh] w-auto max-w-full" />
+              </Enlarge>
             ))}
           </div>
           <div className="md:sticky md:top-8 md:self-start">{words}</div>
+          <PhotoViewer memories={[memory]} userId={userId} linked={false} />
         </div>
       ) : (
         <div className="mx-auto max-w-xl bg-card px-6 py-10 md:px-12 md:py-14">{words}</div>

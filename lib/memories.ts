@@ -57,3 +57,12 @@ export function formatDay(day: string | null) {
   const date = new Date(`${day}T00:00:00Z`);
   return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${"일월화수목금토"[date.getUTCDay()]})`;
 }
+
+/** From the first day to the last, without saying the same twice. */
+export function formatPeriod(first: string, last: string) {
+  if (first === last) return formatDay(first);
+  const part = (day: string) => day.split("-").map(Number);
+  const [y, m, d] = part(first);
+  const [y2, m2, d2] = part(last);
+  return `${y}년 ${m}월 ${d}일 – ${y2 !== y ? `${y2}년 ` : ""}${y2 !== y || m2 !== m ? `${m2}월 ` : ""}${d2}일`;
+}

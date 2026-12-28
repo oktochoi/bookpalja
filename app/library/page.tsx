@@ -19,7 +19,7 @@ const newAlbum = <Button asChild size="lg"><Link href="/albums/new">새 앨범 �
 
 async function Shelf() {
   const { supabase, userId, isGuest } = await requireUser("/library");
-  const [{ data, error }, members, feed, books, requests, shared, coverOf] = await Promise.all([
+  const [{ data, error }, members, feed, books, requests, shared, coverOf, news] = await Promise.all([
     supabase.from("albums").select("id,title,purpose,cover_color,owner_id").order("created_at", { ascending: false }).limit(100),
     supabase.from("album_members").select("album_id,status").in("status", ["approved", "pending"]).limit(1000),
     supabase.from("memory_feed").select("album_id,photos").order("created_at", { ascending: false }).limit(200),
@@ -27,7 +27,10 @@ async function Shelf() {
     supabase.rpc("my_requests"),
     supabase.rpc("shared_shelf", {}),
     albumCovers(supabase),
+    supabase.rpc("album_news"),
   ]);
+  if (news.error && news.error.code !== "PGRST202") console.error("album news", news.error.code, news.error.message);
+  const fresh = new Map(news.data?.map((album) => [album.album_id, album.fresh]));
   for (const extra of [members.error, feed.error, books.error, requests.error, shared.error]) if (extra) console.error("library extras", extra.code, extra.message);
   if (error) {
     console.error("library", error.code, error.message);
@@ -40,21 +43,21 @@ async function Shelf() {
     </div>
   );
   const asking = (albumId: string) => members.data?.filter((member) => member.album_id === albumId && member.status === "pending").length ?? 0;
-  const news = <NewsAboutPeople userId={userId} waiting={!!requests.data?.length} />;
+  const listener = <NewsAboutPeople userId={userId} waiting={!!requests.data?.length} />;
   const hasBooks = !!books.data?.length || !!shared.data?.length;
-  if (!data.length && !hasBooks) return <>{news}{notes}{isGuest ? !requests.data?.length && <Notice title="아직 볼 수 있는 앨범이 없어요.">친구에게 받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum} />}</>;
+  if (!data.length && !hasBooks) return <>{listener}{notes}{isGuest ? !requests.data?.length && <Notice title="아직 볼 수 있는 앨범이 없어요.">받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum} />}</>;
   const note = (album: (typeof data)[number]) => {
     const people = members.data?.filter((member) => member.album_id === album.id && member.status === "approved").length ?? 1;
     return [people > 1 ? `${people}명이 함께해요` : "아직 나만 있어요", purposeName(album.purpose, coverOf(album.id).custom), album.owner_id !== userId && "초대받은 앨범"].filter(Boolean).join(" · ");
   };
   return (
     <>
-      {news}
+      {listener}
       {notes}
       {data.length > 0 && (
         <section aria-label="앨범">
           <ul className={`${albumGrid} mt-8`}>
-            {data.map((album) => <li key={album.id}><AlbumCard album={album} cover={coverOf(album.id)} note={note(album)} photos={feed.data?.filter((memory) => memory.album_id === album.id).flatMap((memory) => memory.photos) ?? []} />{asking(album.id) > 0 && <Link href={`/albums/${album.id}/friends`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"><span aria-hidden className="size-2 rounded-full bg-primary" />참여 요청 {asking(album.id)}개</Link>}</li>)}
+            {data.map((album) => <li key={album.id}><AlbumCard album={album} cover={coverOf(album.id)} note={note(album)} fresh={fresh.get(album.id)} photos={feed.data?.filter((memory) => memory.album_id === album.id).flatMap((memory) => memory.photos) ?? []} />{asking(album.id) > 0 && <Link href={`/albums/${album.id}/friends`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"><span aria-hidden className="size-2 rounded-full bg-primary" />참여 요청 {asking(album.id)}개</Link>}</li>)}
           </ul>
         </section>
       )}

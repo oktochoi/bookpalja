@@ -32,7 +32,7 @@ test("a style and chosen memories become a book, which is made only when it is c
   await expect(spreads(page).locator("image")).toHaveCount(3);
   await expect(page.getByRole("list", { name: "책 안쪽" }).getByText("하린이 찍은 점심")).toBeVisible();
   // Still no book for anyone.
-  await friend.goto(album);
+  await friend.goto(`${album}?tab=books`);
   await expect(friend.getByRole("link", { name: /님이 만드는 책/ })).toHaveCount(0);
   // One step back keeps what was chosen; another style shows the same memories.
   await page.goBack();

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { photoAddresses } from "./photo-addresses";
 
 /** An album by its cover, the way it was made, next to its latest photos. */
-export function AlbumCard({ album, cover, photos, note }: { album: { id: string; title: string; cover_color: CoverColor }; cover: Cover; photos: Photo[]; note: string }) {
+export function AlbumCard({ album, cover, photos, note, fresh = 0 }: { album: { id: string; title: string; cover_color: CoverColor }; cover: Cover; photos: Photo[]; note: string; /** Memories of others not seen yet. */ fresh?: number }) {
   const shown = photos.slice(0, 2);
   return (
     <Link href={`/albums/${album.id}`} className="group block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
@@ -20,7 +20,7 @@ export function AlbumCard({ album, cover, photos, note }: { album: { id: string;
         )}
       </span>
       <span className="mt-3 block truncate text-lg font-bold">{album.title}</span>
-      <span className="block truncate text-sm text-muted-foreground">{note}</span>
+      <span className="block truncate text-sm text-muted-foreground">{fresh > 0 && <span className="font-bold text-primary">새 기록 {fresh > 99 ? "99+" : fresh}개 · </span>}{note}</span>
     </Link>
   );
 }

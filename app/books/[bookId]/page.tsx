@@ -33,7 +33,7 @@ async function Read({ params }: { params: Params }) {
   }
   return (
     <>
-      <Link href={`/albums/${book.album_id}`} className="mb-2 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>
+      <Link href={`/albums/${book.album_id}?tab=books`} className="mb-2 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>
       <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{book.title}</h1>
       <p className="mb-2 mt-2 break-keep text-muted-foreground">{book.creator_name}님이 만드는 책</p>
       <Button asChild size="lg" className="mb-3"><Link href={`/books/${bookId}/edit`}><PenLine aria-hidden />함께 꾸미기</Link></Button>

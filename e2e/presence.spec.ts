@@ -154,7 +154,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
     await expect(visible(late, /이 글을 쓰고 있어요/)).toBeVisible();
     await expect(late.getByLabel("글 내용")).toHaveCount(0);
     await part(late, "첫눈 온 날").press("ArrowDown");
-    await expect(visible(late, "친구가 쓰고 있는 글은 바꾸지 않았어요.")).toBeVisible();
+    await expect(visible(late, "다른 멤버가 쓰고 있는 글은 바꾸지 않았어요.")).toBeVisible();
     await saved(late);
     await late.close();
   } finally {

@@ -71,7 +71,7 @@ export function AuthForm({ kind, next }: { kind: AuthKind; next?: string }) {
     <form action={run} className="space-y-5" noValidate>
       {next && <input type="hidden" name="next" value={next} />}
       {kind === "signup" && (
-        <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="친구들에게 보여요." defaultValue={state.values?.name} error={state.fields?.name} />
+        <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범을 함께 쓰는 사람에게 보여요." defaultValue={state.values?.name} error={state.fields?.name} />
       )}
       {kind !== "update" && (
         <TextField label="이메일" name="email" type="email" autoComplete="email" defaultValue={state.values?.email} error={state.fields?.email} />

@@ -90,7 +90,7 @@ export default function LandingPage() {
           <div className={cn(container, "lg:grid lg:grid-cols-[4fr_9fr] lg:items-center lg:gap-14")}>
             <Reveal>
               <h2 className={heading}>따로 찍고,<br />같이 모아.</h2>
-              <p className={cn(lead, "mt-5 max-w-[420px]")}>한 페이지를 여럿이 동시에 꾸며요. 초대받은 친구는 가입하지 않아도 돼요.</p>
+              <p className={cn(lead, "mt-5 max-w-[420px]")}>한 페이지를 여럿이 동시에 꾸며요. 초대받은 사람은 가입하지 않아도 돼요.</p>
             </Reveal>
             <Reveal delay={150} className="mt-12 lg:mt-0">
               <OpenSample src={makingOpen} sizes="(min-width: 1240px) 800px, 100vw" alt="두 친구가 같은 페이지에서 각자 사진과 글을 고치는 모습">

@@ -123,5 +123,5 @@ export function useRoom(bookId: string | null, session: string, here: Omit<Here,
     };
   }, [bookId, room, me, session]);
 
-  return { peers, point, refresh, nameOf: (user: string) => (user === me ? null : info?.people.find((person) => person.id === user)?.name ?? "친구") };
+  return { peers, point, refresh, nameOf: (user: string) => (user === me ? null : info?.people.find((person) => person.id === user)?.name ?? "다른 멤버") };
 }

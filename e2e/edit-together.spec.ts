@@ -78,7 +78,7 @@ test("two people edit the same book at once", async ({ page, browser }) => {
   await friend.keyboard.press("Delete");
   await expect(items(page)).toHaveCount(2);
   await undo(page);
-  await expect(visible(page, "그사이 친구가 바꾸거나 지운 부분은 그대로 두었어요.")).toBeVisible();
+  await expect(visible(page, "그사이 다른 멤버가 바꾸거나 지운 부분은 그대로 두었어요.")).toBeVisible();
   await expect(items(page)).toHaveCount(2);
 
   // The page on screen stays the same spread when a friend moves it.

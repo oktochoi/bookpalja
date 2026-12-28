@@ -164,7 +164,7 @@ export function BookEditor({
       setTitle(state.title);
       setAssets((all) => ({ ...state.assets, ...all }));
       if (state.refused) setMessage({ tone: "error", text: `책에 담기 동의가 없는 사진이나 글 ${state.refused}개는 넣거나 뺄 수 없었어요.` });
-      if (state.shut) setMessage({ tone: "info", text: "친구가 쓰고 있는 글은 바꾸지 않았어요." });
+      if (state.shut) setMessage({ tone: "info", text: "다른 멤버가 쓰고 있는 글은 바꾸지 않았어요." });
     },
     onAgain: () => void room.refresh(),
   });
@@ -208,13 +208,13 @@ export function BookEditor({
     else if (now === 0 && page !== 1) setPage(moved!.to.length * 2); // the back cover
     else if (now < 0) {
       setPage(Math.min(page, moved!.to.length * 2 - 1));
-      setMessage({ tone: "info", text: "보고 있던 면을 친구가 뺐어요." });
+      setMessage({ tone: "info", text: "보고 있던 면을 다른 멤버가 뺐어요." });
     }
   }
   const [seenLost, setSeenLost] = useState(lost);
   if (lost !== seenLost) {
     setSeenLost(lost);
-    setMessage({ tone: "info", text: "그사이 친구가 바꾸거나 지운 부분은 그대로 두었어요." });
+    setMessage({ tone: "info", text: "그사이 다른 멤버가 바꾸거나 지운 부분은 그대로 두었어요." });
   }
 
   const spreads = bookSpreads(book.pageCount);

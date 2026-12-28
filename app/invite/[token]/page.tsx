@@ -34,7 +34,7 @@ async function Invite({ params }: { params: Params }) {
     console.error("invite", error.code, error.message);
     return <Card title="초대를 불러오지 못했어요."><p>잠시 후 링크를 다시 열어 주세요.</p></Card>;
   }
-  if (!invite) return <Card title="쓸 수 없는 초대 링크예요."><p>기간이 지났거나 꺼진 링크예요. 보내 준 친구에게 새 링크를 부탁해 주세요.</p></Card>;
+  if (!invite) return <Card title="쓸 수 없는 초대 링크예요."><p>기간이 지났거나 꺼진 링크예요. 보내 준 사람에게 새 링크를 부탁해 주세요.</p></Card>;
 
   const { data: session } = await supabase.auth.getClaims();
   // Opening a gift asks for no name, but joining an album does.

@@ -19,7 +19,7 @@ import { origin } from "@/lib/origin";
 import type { Database } from "@/lib/supabase/database.types";
 import { formatShortDay } from "@/lib/friends";
 
-export const metadata: Metadata = { title: "함께하는 친구" };
+export const metadata: Metadata = { title: "함께하는 사람" };
 type Params = Promise<{ albumId: string }>;
 
 /** Without the link itself until the SQL that keeps it is applied. */
@@ -50,7 +50,7 @@ async function Friends({ params }: { params: Params }) {
   const error = members.error ?? invites.error ?? names?.error;
   if (error || !members.data || !names?.data) {
     console.error("friends", error?.code, error?.message);
-    return <Notice title="친구 목록을 불러오지 못했어요." action={<Button asChild variant="outline" size="lg"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>}>잠시 후 다시 시도해 주세요.</Notice>;
+    return <Notice title="멤버 목록을 불러오지 못했어요." action={<Button asChild variant="outline" size="lg"><Link href={`/albums/${albumId}`}>앨범으로</Link></Button>}>잠시 후 다시 시도해 주세요.</Notice>;
   }
   const nameOf = new Map(names.data.map((profile) => [profile.id, profile.display_name]));
   const people = members.data.map((member) => ({ albumId, userId: member.user_id, role: member.role, status: member.status, name: nameOf.get(member.user_id) ?? "이름 없음" }));
@@ -67,12 +67,12 @@ async function Friends({ params }: { params: Params }) {
     <>
       <NewsAboutPeople userId={userId} />
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
-      <h1 className={`${displayFont.className} mb-8 mt-2 text-[28px] leading-snug lg:text-4xl`}>함께하는 친구</h1>
+      <h1 className={`${displayFont.className} mb-8 mt-2 text-[28px] leading-snug lg:text-4xl`}>함께하는 사람</h1>
       <div className="max-w-2xl space-y-9">
         {requests.length > 0 && (
           <section aria-labelledby="requests">
             <h2 id="requests" className="text-lg font-bold">참여 요청 {requests.length}</h2>
-            <p className="mt-1 break-keep text-sm text-muted-foreground">이름은 본인이 적은 거예요. 아는 친구만 승인해 주세요.</p>
+            <p className="mt-1 break-keep text-sm text-muted-foreground">이름은 본인이 적은 거예요. 아는 사람만 승인해 주세요.</p>
             <ul className="mt-2 divide-y">
               {requests.map((person) => (
                 <li key={person.userId} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="font-bold [overflow-wrap:anywhere]">{person.name}</span><AnswerRequest {...person} /></li>

@@ -84,3 +84,11 @@ export async function setAlbumCover({ unused = [], ...input }: z.input<typeof co
   revalidatePath(`/albums/${albumId}`, "layout");
   return {};
 }
+
+/** Kept for the mark on the shelf only; nobody is told who looked when. */
+export async function seeAlbum(albumId: string): Promise<void> {
+  if (!z.uuid().safeParse(albumId).success) return;
+  const { supabase } = await requireUser("/library");
+  const { error } = await supabase.rpc("see_album", { target_album: albumId });
+  if (error && error.code !== "PGRST202") console.error("seeAlbum", error.code, error.message);
+}

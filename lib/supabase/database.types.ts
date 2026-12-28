@@ -217,6 +217,12 @@ export type Database = {
         Update: Partial<Pick<MemoryFeedRow, "caption" | "occurred_on" | "visibility" | "digital_consent" | "print_consent">> & { gift_consent?: boolean };
         Relationships: [];
       };
+      memory_assets: {
+        Row: { memory_id: string; asset_id: string; album_id: string; position: number };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       print_asks: {
         Row: { book_id: string; memory_id: string; album_id: string; author_id: string; asked_by: string; declined: boolean; created_at: string };
         Insert: never;
@@ -244,6 +250,9 @@ export type Database = {
       join_album: { Args: { token: string; print_ok?: boolean; gift_ok?: boolean }; Returns: undefined };
       set_my_defaults: { Args: { target_album: string; print_ok: boolean; gift_ok: boolean }; Returns: undefined };
       album_gifts: { Args: { target_album: string }; Returns: AlbumGift[] };
+      see_album: { Args: { target_album: string }; Returns: undefined };
+      /** Albums with memories of others since the last look. */
+      album_news: { Args: Record<never, never>; Returns: { album_id: string; fresh: number }[] };
       ask_to_print: { Args: { target_book: string }; Returns: number };
       asked_of_me: { Args: { target_album: string }; Returns: PrintAsk[] };
       answer_print_ask: { Args: { target_book: string; allow: boolean }; Returns: undefined };

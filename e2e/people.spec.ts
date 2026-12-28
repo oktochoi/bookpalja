@@ -137,8 +137,9 @@ test("a name is changed, and an account closed without taking the friends' album
   await friend.goto(album);
   await expect(friend.getByRole("article")).toHaveCount(1);
   await expect(friend.getByRole("article")).toContainText("하린의 사진");
-  await expect(friend.getByRole("link", { name: /같이 만든 책/ }).first()).toBeVisible();
   await expect(friend.getByRole("link", { name: "앨범 꾸미기" })).toBeVisible();
+  await friend.getByRole("link", { name: /^우리의 책/ }).click();
+  await expect(friend.getByRole("link", { name: /같이 만든 책/ }).first()).toBeVisible();
   await friend.goto("/account");
   await friend.getByText("내 기록 모두 지우기").click();
   await friend.getByLabel("위 내용을 확인했어요.").check();

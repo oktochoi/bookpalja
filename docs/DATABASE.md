@@ -96,3 +96,9 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - `gift_links.maker_id`, `ended_at`, `end_reason(maker/owner/left)`: 끝난 링크는 줄을 지우지 않고 연 사람만 지운다. 새 링크를 만들면 새 사람으로 덮어쓴다.
 - `print_asks(book_id, memory_id)`: 인쇄 허락 요청. `ask_to_print`, `asked_of_me`, `answer_print_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다.
 - `print_orders_consent` trigger: 책에 인쇄 허락이 없는 기록이 있으면 `PT409 no print consent`.
+
+## 새 기록 알림 (20270101010000_album_news.sql)
+- 기록이 생기거나 바뀌거나 지워지면 같은 앨범의 승인된 다른 멤버에게 `person:<uid>` 채널로 빈 신호를 보낸다. 한 명령에 한 번이다. 화면이 권한대로 다시 읽는다. 나만 보는 기록은 신호를 보내지 않는다.
+- `private.album_visits`: 앨범을 마지막으로 본 때. 앱에서 직접 읽을 수 없고, 다른 멤버도 볼 수 없다.
+- `see_album(앨범)`은 본 때를 적고, `album_news()`는 그 뒤에 다른 멤버가 올린 기록 수를 앨범마다 돌려준다.
+- 되돌리기: `supabase/rollback/20270101010000_album_news.sql`. 기록은 바뀌지 않는다.

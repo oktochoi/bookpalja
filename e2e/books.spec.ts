@@ -49,7 +49,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await expect(items(page)).toHaveCount(3);
   // Leaving at once still keeps the photo.
   await page.getByRole("link", { name: "앨범으로" }).click();
-  await expect(page).toHaveURL(album);
+  await expect(page).toHaveURL(`${album}?tab=books`);
   await page.getByRole("link", { name: /우리의 겨울.*쪽/ }).filter({ visible: true }).click();
   await expect(items(page).filter({ visible: true })).toHaveCount(3);
   await page.reload();
@@ -83,7 +83,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await saved(page);
   await menu(page, "책 지우기");
   await page.getByRole("dialog", { name: /책을 지울까요/ }).getByRole("button", { name: "지우기", exact: true }).click();
-  await expect(page).toHaveURL(album);
+  await expect(page).toHaveURL(`${album}?tab=books`);
   await expect(visible(page, "아직 만든 책이 없어요.")).toBeVisible();
 });
 
@@ -92,7 +92,7 @@ test("books can be renamed and deleted from the shelf", async ({ page }) => {
   const album = await createAlbum(page, "정리할 앨범");
   await makeBook(page, album, "첫째 책");
   await makeBook(page, album, "둘째 책");
-  for (const [place, title] of [["/library", "첫째 책"], [album, "둘째 책"]]) {
+  for (const [place, title] of [["/library", "첫째 책"], [`${album}?tab=books`, "둘째 책"]]) {
     await page.goto(place);
     await page.getByRole("button", { name: `${title} 관리` }).click();
     await page.getByRole("menuitem", { name: "제목 바꾸기" }).click();

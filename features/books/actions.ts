@@ -66,6 +66,6 @@ export async function deleteBook(albumId: string, id: string, leave: boolean): P
   if (error || !data.length) return { error: "책을 지우지 못했어요. 잠시 후 다시 시도해 주세요." };
   revalidatePath(`/albums/${albumId}`);
   revalidatePath("/library");
-  if (leave) redirect(`/albums/${albumId}`);
+  if (leave) redirect(`/albums/${albumId}?tab=books`);
   return {};
 }

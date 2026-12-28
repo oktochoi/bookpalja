@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { befriend, createAlbum, signUp, someoneElse } from "./accounts";
+import { FAKE, befriend, createAlbum, signUp, someoneElse } from "./accounts";
 import { fillOrder, makeBook, menu, put, saved, tool, visible, write } from "./book-steps";
 
 async function giveAway(page: Page) {
@@ -119,7 +119,7 @@ test("permission to print is asked for and given before any address is typed", a
   for (const photo of [1, 2, 3]) await put(page, { photo });
   await saved(page);
   // From the album, where nothing was checked before.
-  await page.goto(album);
+  await page.goto(`${album}?tab=books`);
   await page.getByRole("link", { name: "우리 책 종이책 주문" }).click();
   const check = page.getByRole("region", { name: "인쇄 확인" });
   await expect(check.getByText("인쇄 허락이 없는 하린님의 기록 3개")).toBeVisible();
@@ -140,7 +140,8 @@ test("permission to print is asked for and given before any address is typed", a
   await fillOrder(page);
   await expect(page.getByRole("button", { name: "주문 신청하기" })).toBeEnabled();
 
-  // Taken back while the address was typed: the server looks again.
+  // Taken back while the address was typed, and the news of it lost: the server looks again.
+  await page.request.get(`${FAKE}/test/signals?lost=1`);
   await friend.getByRole("link", { name: /12월 19일.*기록 보기/ }).click();
   await friend.getByRole("button", { name: "수정하기" }).click();
   await friend.getByLabel("이 앨범의 종이책에 담아도 좋아요.").uncheck();
@@ -148,6 +149,7 @@ test("permission to print is asked for and given before any address is typed", a
   await expect(friend.getByRole("definition").first()).toHaveText("허락 안 함");
   await page.getByRole("button", { name: "주문 신청하기" }).click();
   await expect(check.getByText("인쇄 허락이 없는 하린님의 기록 1개")).toBeVisible();
+  await page.request.get(`${FAKE}/test/signals?lost=0`);
   await expect(page).toHaveURL(/\/order$/);
   await expect(page.getByLabel("받는 사람")).toBeHidden();
   // Allowed again: what was typed is still there.
