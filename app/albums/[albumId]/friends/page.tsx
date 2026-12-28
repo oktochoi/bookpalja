@@ -11,11 +11,11 @@ import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
 import { ListLoading } from "@/components/loading";
 import { InviteLink } from "@/features/friends/invite-link";
-import { AllowPrinting, AnswerRequest, EndGift, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
-import { MyDefaults } from "@/features/friends/consent-tools";
+import { AnswerRequest, EndGift, LeaveAlbum, RemoveMember, ShareAllMine } from "@/features/friends/member-actions";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { requireUser } from "@/lib/auth/user";
-import { myDefaults } from "@/lib/consent";
+import { NOT_SHARED } from "@/lib/memories";
+import { WHERE_IT_GOES } from "@/lib/sharing";
 import { origin } from "@/lib/origin";
 import type { Database } from "@/lib/supabase/database.types";
 import { formatShortDay } from "@/lib/friends";
@@ -39,13 +39,11 @@ async function Friends({ params }: { params: Params }) {
   if (!album) return <AlbumHidden />;
   const isOwner = album.owner_id === userId;
 
-  const [members, invites, kept, unprinted, gifts, answers] = await Promise.all([
+  const [members, invites, kept, gifts] = await Promise.all([
     supabase.from("album_members").select("user_id,role,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     readInvite(supabase, albumId),
-    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false).limit(1000),
-    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", true).eq("print_consent", false).limit(1000),
+    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).or(NOT_SHARED).limit(1000),
     supabase.rpc("album_gifts", { target_album: albumId }),
-    myDefaults(supabase, albumId, userId),
   ]);
   const names = members.data && (await supabase.from("profiles").select("id,display_name").in("id", members.data.map((member) => member.user_id)));
   const error = members.error ?? invites.error ?? names?.error;
@@ -114,25 +112,11 @@ async function Friends({ params }: { params: Params }) {
             </ul>
           </section>
         )}
-        {answers && (
-          <section aria-labelledby="answers" className="border-t pt-6">
-            <h2 id="answers" className="text-lg font-bold">앨범 밖으로 보내는 책에 내 사진 보이기</h2>
-            <MyDefaults key={`${answers.print} ${answers.gift}`} albumId={albumId} answers={{ print: answers.print, gift: answers.gift }} />
-            <p className="break-keep text-sm text-muted-foreground">앞으로 올리는 기록에 적용돼요. 이미 올린 기록은 그 기록의 ‘수정하기’에서 바꿔요.</p>
-          </section>
-        )}
         {!!kept.data?.length && (
           <section aria-labelledby="kept" className="border-t pt-6">
             <h2 id="kept" className="text-lg font-bold">아직 함께 쓰지 않는 내 기록 {kept.data.length}개</h2>
-            <p className="mb-2 mt-1 break-keep text-sm text-muted-foreground">공유하면 앨범 멤버 모두가 보고 책에 담을 수 있어요.</p>
+            <p className="mb-2 mt-1 break-keep text-sm text-muted-foreground">공유하면 {WHERE_IT_GOES}</p>
             <ShareAllMine albumId={albumId} />
-          </section>
-        )}
-        {approved.length > 1 && !!unprinted.data?.length && (
-          <section aria-labelledby="print" className="border-t pt-6">
-            <h2 id="print" className="text-lg font-bold">인쇄 허락이 없는 내 기록 {unprinted.data.length}개</h2>
-            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">허락하면 다른 멤버가 주문한 종이책에도 들어가고, 인쇄한 책에서는 뺄 수 없어요.</p>
-            <AllowPrinting albumId={albumId} />
           </section>
         )}
         {!isOwner && <section className="border-t pt-6"><LeaveAlbum albumId={albumId} books={books} /></section>}

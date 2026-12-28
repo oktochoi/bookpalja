@@ -3,7 +3,6 @@
 import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
-import { GiftCheck } from "@/features/memories/sharing-fields";
 import { createClient } from "@/lib/supabase/client";
 import { askToJoin } from "./actions";
 
@@ -14,10 +13,9 @@ const PROBLEMS: Record<string, string> = {
 
 /**
  * Asking to join. `named`: signed in already, otherwise a name is enough. The browser signs in
- * itself, because Supabase counts such sign-ins per address. `asks`: the database keeps the answers.
+ * itself, because Supabase counts such sign-ins per address.
  */
-export function JoinForm({ token, named, asks }: { token: string; named: boolean; asks: boolean }) {
-  const [gift, setGift] = useState(false);
+export function JoinForm({ token, named }: { token: string; named: boolean }) {
   const [error, setError] = useState<string>();
   const [nameError, setNameError] = useState<string>();
   const [pending, start] = useTransition();
@@ -38,7 +36,7 @@ export function JoinForm({ token, named, asks }: { token: string; named: boolean
             if (refused) return setError(PROBLEMS[refused.code ?? ""] ?? "참여하지 못했어요. 잠시 후 다시 시도해 주세요.");
           }
         }
-        setError((await askToJoin(token, asks ? { print: true, gift } : null, name)).error);
+        setError((await askToJoin(token, name)).error);
       } catch {
         setError("연결이 끊겼어요. 다시 시도해 주세요.");
       }
@@ -47,13 +45,6 @@ export function JoinForm({ token, named, asks }: { token: string; named: boolean
   return (
     <form onSubmit={submit} noValidate className="space-y-4 text-left text-foreground">
       {!named && <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범 멤버에게 보여요. 가입은 하지 않아도 돼요." error={nameError} disabled={pending} />}
-      {asks && (
-        <fieldset disabled={pending} className="border-t pt-3 text-sm">
-          <legend className="sr-only">앨범 밖으로 보내는 책에 내 사진 보이기</legend>
-          <GiftCheck checked={gift} onChange={setGift} />
-          <p className="break-keep text-muted-foreground">책을 링크로 선물받은 앨범 밖의 사람에게도 내 사진이 보여요. 고르지 않아도 참여할 수 있어요.</p>
-        </fieldset>
-      )}
       {error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{error}</p>}
       <Button size="lg" className="w-full" disabled={pending}>{pending ? "요청하는 중…" : "참여 요청하기"}</Button>
     </form>

@@ -92,7 +92,7 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 
 ## 허락과 선물 링크 (20270101000000_consent.sql)
 - `memories.gift_consent`: null이면 앨범과 선물을 한 안내로 묻던 때의 기록이다(그때의 답대로 다룬다). `private.giftable_*`가 선물용 판단이고, 앨범 안의 책은 전처럼 `private.usable_*`를 쓴다. 사진 파일도 `private.in_shared_book`에서 같은 판단을 거친다.
-- `album_members.print_default`, `gift_default`: 참여할 때의 답. 새 기록의 처음 값일 뿐 기록의 허락이 아니다. 인쇄는 이제 묻지 않아 화면이 항상 true를 보낸다(ADR-044). `set_my_defaults`로만 바꾼다.
+- `album_members.print_default`, `gift_default`: 참여할 때의 답. 새 기록의 처음 값일 뿐 기록의 허락이 아니다. 이제 묻지 않아 참여할 때 항상 true를 보내고, 화면은 이 값을 읽지 않는다(ADR-045).
 - `gift_links.maker_id`, `ended_at`, `end_reason(maker/owner/left)`: 끝난 링크는 줄을 지우지 않고 연 사람만 지운다. 새 링크를 만들면 새 사람으로 덮어쓴다.
 - `print_asks(book_id, memory_id)`: 인쇄 허락 요청. `ask_to_print`, `asked_of_me`, `answer_print_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다.
 - `gift_asks(book_id, memory_id)`: 선물 허락 요청. `ask_for_gift`, `gifts_asked_of_me`, `answer_gift_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다. 앨범을 나가면 지워진다.

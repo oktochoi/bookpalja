@@ -8,4 +8,6 @@ export const GUEST_NAME = "손님";
 export const invitedTo = (owner: string, album: string) => `${owner}님이 ‘${album}’ 앨범에 초대했어요.`;
 
 /** Who sees what, said the same way wherever somebody asks themselves that. */
-export const WHO_SEES = "앨범은 승인받은 멤버만 볼 수 있어요. 멤버는 올린 사진과 글을 책과 종이책에 담을 수 있어요. 책을 링크로 선물하면 허락받은 기록만 받은 사람에게도 보여요.";
+export const WHO_SEES = "앨범은 승인받은 멤버만 볼 수 있어요. 올린 사진과 글은 멤버 모두가 책과 종이책에 담을 수 있어요. 책을 링크로 선물하면 받은 사람도 볼 수 있어요.";
+/** The same, where something is added. */
+export const WHERE_IT_GOES = "앨범 멤버 모두가 보고 책과 종이책에 담을 수 있어요. 책을 링크로 선물하면 받은 사람도 볼 수 있어요.";

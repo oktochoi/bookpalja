@@ -39,6 +39,10 @@ export const jpeg = (width: number, height: number, background: string) =>
   sharp({ create: { width, height, channels: 3, background } }).withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "36/1 6/1 0/1" } }).jpeg().toBuffer();
 export const file = (name: string, buffer: Buffer, mimeType = "image/jpeg") => ({ name, mimeType, buffer });
 
+/** Signals to everyone in this album or book are lost, or arrive again. `drop`: their connections break as well. */
+export const signals = (page: Page, state: "lost" | "heard", address: string, drop = false) =>
+  page.request.get(`${FAKE}/test/signals?${new URLSearchParams({ of: /(?:albums|books)\/([0-9a-f-]{36})/.exec(address)![1], lost: state === "lost" ? "1" : "0", ...(drop && { drop: "1" }) })}`);
+
 /** A friend who joins with just a name, already let in. */
 export async function befriend(page: Page, browser: Browser, album: string, name: string) {
   await page.goto(`${album}/friends`);

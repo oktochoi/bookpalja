@@ -77,8 +77,8 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(check.getByText(/님의 허락이 필요한 기록/)).toBeVisible();
   await expect(page.getByLabel("받는 사람")).toHaveCount(0);
   await friend.goto(`${album}/friends`);
-  await friend.getByRole("button", { name: "내 기록 모두 인쇄 허락하기" }).click();
-  await expect(friend.getByRole("heading", { name: /인쇄 허락이 없는 내 기록/ })).toHaveCount(0);
+  await friend.getByRole("button", { name: "모두 공유하기" }).click();
+  await expect(visible(friend, /아직 함께 쓰지 않는 내 기록/)).toHaveCount(0);
   await page.reload();
   await fillOrder(page);
 

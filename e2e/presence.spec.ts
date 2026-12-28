@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { FAKE, befriend, createAlbum, signUp } from "./accounts";
+import { FAKE, befriend, createAlbum, signUp, signals } from "./accounts";
 import { items, makeBook, put, saved, visible, write } from "./book-steps";
 
 const canvas = (page: Page) => page.getByTestId("book-canvas");
@@ -144,7 +144,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
   await page.waitForTimeout(800);
 
   // The database decides, also for someone who has not heard of it.
-  await page.request.get(`${FAKE}/test/signals?lost=1`);
+  await signals(page, "lost", friend.url());
   try {
     const late = await friend.context().newPage();
     await late.route("**/rpc/book_room", (route) => route.abort());
@@ -159,7 +159,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
     await saved(late);
     await late.close();
   } finally {
-    await page.request.get(`${FAKE}/test/signals?lost=0`);
+    await signals(page, "heard", friend.url());
   }
 
   // A closed browser does not keep it shut: the mark goes at once, the hold within 20 seconds.

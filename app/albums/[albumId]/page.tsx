@@ -24,8 +24,7 @@ import { purposeName } from "@/lib/albums";
 import { Asks } from "@/features/friends/consent-tools";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { requireUser } from "@/lib/auth/user";
-import { myDefaults } from "@/lib/consent";
-import { MEMORY_COLUMNS, formatDay, formatPeriod } from "@/lib/memories";
+import { MEMORY_COLUMNS, NOT_SHARED, formatDay, formatPeriod } from "@/lib/memories";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "앨범" };
@@ -41,7 +40,7 @@ async function Album({ params, searchParams }: Props) {
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books, shared, hidden, coverOf, answers, asks, giftAsks, orderOf, all, photoCount, first, last] = await Promise.all([
+  const [album, members, feed, books, shared, hidden, coverOf, asks, giftAsks, orderOf, all, photoCount, first, last] = await Promise.all([
     supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
     supabase.from("album_members").select("user_id,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase
@@ -53,9 +52,8 @@ async function Album({ params, searchParams }: Props) {
       .limit(count + 1), // one extra tells whether there is more
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
     supabase.rpc("shared_shelf", { only_album: albumId }),
-    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false).limit(1000),
+    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).or(NOT_SHARED).limit(1000),
     albumCovers(supabase, albumId),
-    myDefaults(supabase, albumId, userId),
     supabase.rpc("asked_of_me", { target_album: albumId }),
     supabase.rpc("gifts_asked_of_me", { target_album: albumId }),
     lastOrders(supabase, userId),
@@ -185,7 +183,7 @@ async function Album({ params, searchParams }: Props) {
           {secondary}
         </div>
       </div>
-      <ShotLayer key="shot" albumId={albumId} answers={answers} />
+      <ShotLayer key="shot" albumId={albumId} />
     </>
   );
 }

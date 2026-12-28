@@ -47,7 +47,6 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
   const [cover, setCover] = useState<CoverKind | null>(null);
   /** Null: the first one there is. */
   const [picked, setPicked] = useState<string | null>(null);
-  const [ask, setAsk] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
@@ -92,7 +91,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
   function submit() {
     setError(null);
     start(async () => {
-      const result = await createBook({ id: (idRef.current ??= newId()), albumId, ...wanted, title, ask: ask && refusing.length > 0 }).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }));
+      const result = await createBook({ id: (idRef.current ??= newId()), albumId, ...wanted, title }).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }));
       if (result?.error) setError(result.error);
     });
   }
@@ -190,10 +189,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
           {refusing.length > 0 && (
             <div role="note" className="rounded-xl bg-secondary px-5 py-4">
               <p className="break-keep font-bold [overflow-wrap:anywhere]">종이책으로 주문하려면 {refusing.join(", ")}님의 허락이 필요해요.</p>
-              <label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-3">
-                <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={ask} onChange={(event) => setAsk(event.target.checked)} />
-                <span className="break-keep">책을 만들면서 허락 부탁하기</span>
-              </label>
+              <p className="mt-1 break-keep text-sm">종이책을 주문하는 화면에서 부탁할 수 있어요.</p>
             </div>
           )}
           {failed}

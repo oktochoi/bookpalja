@@ -21,6 +21,10 @@ export type Sharing = Pick<Memory, "visibility" | "digital_consent" | "print_con
   /** May people outside the album see it in a book given by link? Undefined while the database cannot keep it. */
   gift_consent?: boolean;
 };
+/** Whoever is in an album shares what they add: in the album, in books, on paper and in gifts. Nothing is asked. See ADR-045. */
+export const SHARED: Sharing = { visibility: "members", digital_consent: true, print_consent: true, gift_consent: true };
+/** From when that was asked, and not (all) allowed. Only the writer opens these. */
+export const NOT_SHARED = "digital_consent.eq.false,print_consent.eq.false,gift_consent.eq.false";
 const sharing = {
   visibility: z.enum(["private", "members"], "누가 볼 수 있는지 골라 주세요."),
   digital_consent: z.boolean(),

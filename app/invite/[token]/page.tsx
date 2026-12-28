@@ -72,10 +72,10 @@ async function Invite({ params }: { params: Params }) {
       {cover}
       <Card title={invitedTo(invite.owner_name, invite.title)}>
         <p>사진과 글을 함께 모아 책으로 만드는 앨범이에요. 참여를 요청하고 {invite.owner_name}님이 승인하면 열려요.</p>
-        {session?.claims ? <JoinForm token={token} named={!nameless} asks={!!invite.asks} /> : (
+        {session?.claims ? <JoinForm token={token} named={!nameless} /> : (
           <div className="space-y-3">
             <p className="text-sm"><Link className={textLink()} href={`/login?${next}`}>이미 계정이 있어요</Link></p>
-            <JoinForm token={token} named={false} asks={!!invite.asks} />
+            <JoinForm token={token} named={false} />
             <p className="text-sm"><Link className={textLink()} href={`/signup?${next}`}>가입하고 요청하기</Link></p>
             {inApp && (
               <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">

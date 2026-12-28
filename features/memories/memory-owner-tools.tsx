@@ -2,7 +2,7 @@
 
 import { textLink } from "@/components/ui/text-link";
 import { useRouter } from "next/navigation";
-import { Fragment, type FormEvent, useRef, useState, useTransition } from "react";
+import { type FormEvent, useRef, useState, useTransition } from "react";
 import { LeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -10,21 +10,21 @@ import { type Memory, type Sharing, formatDay } from "@/lib/memories";
 import { deleteMemory, editMemory } from "./actions";
 import { MemoryFields } from "./memory-fields";
 import { type EditPhoto, MemoryPhotos, kept } from "./memory-photos";
-import { SharingFields } from "./sharing-fields";
 import { SIGNED_OUT, SignedOut, uploadPhoto } from "./upload-photo";
 
 /** The author's own words, with ways to change or delete them. */
 export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be seen in gifts? Undefined while the database cannot keep it. */ gift?: boolean }) {
   const { id, album_id: albumId, revision } = memory;
+  // Kept as it is: changing words or photos opens nothing.
   const sharing: Sharing = { visibility: memory.visibility, digital_consent: memory.digital_consent, print_consent: memory.print_consent, ...(gift !== undefined && { gift_consent: gift }) };
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState<{ caption: string; day: string; sharing: Sharing; photos: EditPhoto[] } | null>(null);
+  const [draft, setDraft] = useState<{ caption: string; day: string; photos: EditPhoto[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [sent, setSent] = useState<string | null>(null);
   const samePhotos = !draft || (draft.photos.length === memory.photos.length && draft.photos.every((one, i) => one.key === memory.photos[i].id));
-  const changed = !!draft && (!samePhotos || draft.caption !== memory.caption || draft.day !== (memory.occurred_on ?? "") || JSON.stringify(draft.sharing) !== JSON.stringify(sharing));
+  const changed = !!draft && (!samePhotos || draft.caption !== memory.caption || draft.day !== (memory.occurred_on ?? ""));
   const OFFLINE = "연결이 끊겼어요. 다시 시도해 주세요.";
 
   function save(event: FormEvent) {
@@ -54,7 +54,7 @@ export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be 
       } finally {
         setSent(null);
       }
-      const result = await editMemory({ id, albumId, revision, caption: draft.caption, occurred_on: draft.day || null, ...draft.sharing, assetIds }).catch(() => ({ error: OFFLINE }));
+      const result = await editMemory({ id, albumId, revision, caption: draft.caption, occurred_on: draft.day || null, ...sharing, assetIds }).catch(() => ({ error: OFFLINE }));
       if (result.error) return setError(result.error);
       setDraft(null);
       router.refresh();
@@ -75,7 +75,6 @@ export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be 
       <form onSubmit={save} className="space-y-6">
         <MemoryPhotos photos={draft.photos} onChange={(change) => setDraft((now) => now && { ...now, photos: change(now.photos) })} disabled={pending} />
         <MemoryFields caption={draft.caption} onCaption={(caption) => setDraft({ ...draft, caption })} day={draft.day} onDay={(day) => setDraft({ ...draft, day })} disabled={pending} />
-        <SharingFields kept={sharing} value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} disabled={pending} />
         {problem}
         <div className="flex gap-3">
           <Button size="lg" className="px-8" busy={pending}>{pending ? sent ?? "저장하는 중…" : "저장"}</Button>
@@ -88,14 +87,8 @@ export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be 
   return (
     <>
       <MemoryText memory={memory} />
-      {memory.digital_consent ? (
-        <dl className="mt-6 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
-          {/* Printing is only told where it was never allowed. */}
-          {([["다른 멤버의 종이책", memory.print_consent ? undefined : false], ["선물 링크", gift]] as const).map(([what, on]) => on !== undefined && <Fragment key={what}><dt className="text-muted-foreground">{what}</dt><dd>{on ? "보임" : what === "선물 링크" ? "보이지 않음" : "담지 않음"}</dd></Fragment>)}
-        </dl>
-      ) : <p className="mt-6 break-keep text-sm text-muted-foreground">다른 멤버는 책에 담을 수 없는 기록이에요.</p>}
       <div className="mt-6 flex gap-5 text-sm">
-        <button type="button" className={textLink("strong")} onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing, photos: kept(memory.photos) })}>수정하기</button>
+        <button type="button" className={textLink("strong")} onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", photos: kept(memory.photos) })}>수정하기</button>
         <button type="button" className={textLink()} onClick={() => dialogRef.current?.showModal()}>삭제</button>
       </div>
       {problem}

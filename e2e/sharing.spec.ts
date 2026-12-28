@@ -140,7 +140,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await expect(friend.getByTestId("book-canvas")).toBeVisible();
   await friend.getByRole("button", { name: "미리보기" }).click();
   for (const name of ["공유하기", "종이책 주문"]) await expect(friend.getByRole("link", { name })).toHaveCount(0);
-  await friend.getByRole("button", { name: "닫기" }).click();
+  await friend.getByRole("button", { name: "닫기", exact: true }).click();
   for (const name of ["더보기", /PDF/, "우리의 겨울"]) await expect(friend.getByRole("button", { name })).toHaveCount(0);
 
   await page.goto(`${album}/friends`);

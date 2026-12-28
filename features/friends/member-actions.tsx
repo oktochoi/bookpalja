@@ -2,7 +2,7 @@
 
 import { ActionButton } from "./action-button";
 import type { AlbumGift } from "@/lib/supabase/database.types";
-import { allowPrinting, decideMember, leaveAlbum, shareAllMine } from "./actions";
+import { decideMember, leaveAlbum, shareAllMine } from "./actions";
 import { takeBackGift } from "@/features/sharing/actions";
 
 type Person = { albumId: string; userId: string; name: string };
@@ -44,8 +44,6 @@ export const LeaveAlbum = ({ albumId, books }: { albumId: string; books: AlbumGi
 );
 
 export const ShareAllMine = ({ albumId }: { albumId: string }) => <ActionButton label="모두 공유하기" variant="ghost" className="-mx-2 px-2 font-bold text-primary" done="이제 모두 보고 책에 담을 수 있어요." run={() => shareAllMine(albumId)} />;
-
-export const AllowPrinting = ({ albumId }: { albumId: string }) => <ActionButton label="내 기록 모두 인쇄 허락하기" done="다른 멤버가 만든 종이책에도 들어가요." run={() => allowPrinting(albumId)} />;
 
 /** For the album's owner, whoever made the gift. */
 export const EndGift = ({ bookId, title }: { bookId: string; title: string }) => (

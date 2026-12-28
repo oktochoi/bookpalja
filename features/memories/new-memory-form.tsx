@@ -7,29 +7,28 @@ import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "rea
 import { LeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
-import type { Defaults } from "@/lib/consent";
-import { PHOTOS_MAX, formatDay } from "@/lib/memories";
+import { PHOTOS_MAX, SHARED, formatDay } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
 import { dayOfPhoto } from "@/lib/photo-date";
+import { WHERE_IT_GOES } from "@/lib/sharing";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
 import { Shutter } from "./camera";
 import { MemoryFields } from "./memory-fields";
 import { PhotoPicks, moved } from "./photo-picks";
 import { preparePhoto } from "./prepare-photo";
-import { shared, whereItGoes } from "./sharing-fields";
 import { FILE_OVER, PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
-type Item = { key: string; name: string; blob: Blob; url: string; /** When its camera says it was taken. */ day: string | null; assetId?: string; error?: string };
+type Item = { key: string; name: string; blob: Blob; url: string; /** When its camera says it was taken, or someone did. */ day: string | null; /** Its day was written by someone. */ told?: boolean; assetId?: string; error?: string };
 
-type Props = { albumId: string; today: string; /** Of the memory that was added last. */ lastDay: string | null; /** Null while the database cannot keep them. */ answers: Defaults | null };
+type Props = { albumId: string; today: string; /** Of the memory that was added last. */ lastDay: string | null; };
 
 /** Next keeps a visited form alive when you leave; a new visit has to start empty. */
 export function NewMemoryForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
-function Form({ albumId, today, lastDay, answers }: Props) {
+function Form({ albumId, today, lastDay }: Props) {
   /** Without the year when it is this one. */
   const shortDay = (day: string) => formatDay(day || null).replace(/^\d+년 /, day.startsWith(today.slice(0, 4)) ? "" : "$&");
   const router = useRouter();
@@ -44,7 +43,6 @@ function Form({ albumId, today, lastDay, answers }: Props) {
   const [apart, setApart] = useState<boolean | null>(null);
   /** For the photos among them that do not say. */
   const [undatedDay, setUndatedDay] = useState("");
-  const sharing = shared(answers);
   const [busy, setBusy] = useState<string | null>(null);
   /** How many of the photos have been sent. */
   const [sent, setSent] = useState<number | null>(null);
@@ -67,6 +65,19 @@ function Form({ albumId, today, lastDay, answers }: Props) {
   const parts = split
     ? [...new Set([...taken, ...(undated.length ? [undatedDay] : [])])].sort((a, b) => (a || "9").localeCompare(b || "9")).map((one) => ({ day: one, items: items.filter((item) => (item.day ?? undatedDay) === one) }))
     : [{ day, items }];
+
+  /** The day a photo is shown with, and saved under. */
+  const dayOf = (item: Item) => (split ? item.day ?? undatedDay : day);
+  /** Only this photo moves to another day; the others stay under the one they are shown with. */
+  function setPhotoDay(key: string, value: string) {
+    setItems((all) => all.map((item) => {
+      const next = (item.key === key ? value : dayOf(item)) || null;
+      return next === item.day ? item : { ...item, day: next, told: true };
+    }));
+    setDay(null);
+    setApart(null);
+    setUndatedDay("");
+  }
 
   const dirty = !done && (items.length > 0 || caption.trim() !== "");
 
@@ -133,7 +144,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
         const key = split ? part.day : "all";
         const id = idsRef.current.get(key) ?? newId();
         idsRef.current.set(key, id);
-        const result = await saveMemory({ id, albumId, caption: i ? "" : caption, occurred_on: part.day || null, ...sharing, assetIds: part.items.map(({ key }) => ids.get(key)!) });
+        const result = await saveMemory({ id, albumId, caption: i ? "" : caption, occurred_on: part.day || null, ...SHARED, assetIds: part.items.map(({ key }) => ids.get(key)!) });
         if (result.error) return setError(saved ? `${saved}개의 기록은 남겼어요. 나머지를 다시 저장해 주세요.` : result.error);
         saved++;
         if (parts.length > 1 && i < parts.length - 1) {
@@ -171,7 +182,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
         <legend className="sr-only">사진</legend>
         {notice && <p role="alert" className="mb-3 whitespace-pre-line break-keep rounded-[10px] bg-secondary px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]">{notice}</p>}
         {items.length > 0 && (
-          <PhotoPicks name="고른 사진" photos={items.map(({ key, url, error }) => ({ key, src: url, error }))} onMove={(from, to) => setItems((all) => moved(all, from, to))} onRemove={remove}>
+          <PhotoPicks name="고른 사진" photos={items.map((item) => ({ key: item.key, src: item.url, error: item.error, day: { value: dayOf(item), label: dayOf(item) ? shortDay(dayOf(item)).replace(/ \(.\)$/, "") : "날짜 정하기" } }))} onDay={setPhotoDay} onMove={(from, to) => setItems((all) => moved(all, from, to))} onRemove={remove}>
             {items.length < PHOTOS_MAX && adder("더 추가", "aspect-square")}
           </PhotoPicks>
         )}
@@ -183,8 +194,8 @@ function Form({ albumId, today, lastDay, answers }: Props) {
         <MemoryFields caption={caption} onCaption={setCaption} day={day} onDay={setDay} disabled={locked} dated={!split}>
           {taken.length > 1 && (
             <fieldset className={cn(!split && "mt-3")} disabled={locked}>
-              <legend className="break-keep text-sm font-bold">{taken.length}일 동안 찍은 사진이에요</legend>
-              {([[true, "찍은 날별로 나눠 남기기"], [false, "하루의 기록으로 묶기"]] as const).map(([value, name]) => (
+              <legend className="break-keep text-sm font-bold">날짜가 {taken.length}개예요</legend>
+              {([[true, "날짜별로 나눠 남기기"], [false, "하루의 기록으로 묶기"]] as const).map(([value, name]) => (
                 <label key={name} className="flex min-h-11 w-fit cursor-pointer items-center gap-3">
                   <input type="radio" name="days" className="size-5 shrink-0 accent-primary" checked={split === value} onChange={() => setApart(value)} />{name}
                 </label>
@@ -196,13 +207,13 @@ function Form({ albumId, today, lastDay, answers }: Props) {
               ) : <Days days={taken.map((one) => ({ day: one, label: `${shortDay(one)} · ${items.filter((item) => item.day === one).length}장` }))} value={day} onChange={setDay} />}
               {split && undated.length > 0 && (
                 <div className="mt-4">
-                  <TextField label={`찍은 날을 알 수 없는 사진 ${undated.length}장의 날짜`} type="date" value={undatedDay} onChange={(event) => setUndatedDay(event.target.value)} className="max-w-72" />
+                  <TextField label={`날짜가 없는 사진 ${undated.length}장의 날짜`} type="date" value={undatedDay} onChange={(event) => setUndatedDay(event.target.value)} className="max-w-72" />
                 </div>
               )}
               {split && caption.trim() && <p className="mt-3 break-keep text-sm text-muted-foreground">글은 {shortDay(parts[0].day)} 기록에 들어가요.</p>}
             </fieldset>
           )}
-          {taken.length === 1 && day === taken[0] && <p className="mt-1.5 text-sm text-muted-foreground">사진을 찍은 날이에요.</p>}
+          {taken.length === 1 && day === taken[0] && !items.some(({ told }) => told) && <p className="mt-1.5 text-sm text-muted-foreground">사진을 찍은 날이에요.</p>}
           {unknown && (
             <fieldset className="mt-3" disabled={locked}>
               <legend className="break-keep text-sm">찍은 날을 알 수 없는 사진이에요. 언제 찍었나요?</legend>
@@ -210,7 +221,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
             </fieldset>
           )}
         </MemoryFields>
-        <p ref={detailsRef} className="scroll-mb-32 break-keep text-sm leading-relaxed text-muted-foreground">{whereItGoes(sharing)}</p>
+        <p ref={detailsRef} className="scroll-mb-32 break-keep text-sm leading-relaxed text-muted-foreground">{WHERE_IT_GOES}</p>
         <div className="sticky bottom-0 -mx-5 border-t bg-background px-5 py-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:p-0">
           {error && <p role="alert" className="mb-3 whitespace-pre-line break-keep font-bold text-destructive [overflow-wrap:anywhere]">{error}</p>}
           {sent !== null && <progress aria-label="사진 올리기" value={sent} max={items.length} className="mb-3 block h-1.5 w-full overflow-hidden rounded-full bg-border accent-primary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary" />}

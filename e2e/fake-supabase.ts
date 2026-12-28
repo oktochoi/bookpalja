@@ -137,7 +137,14 @@ function filters(url: URL, params: unknown[]) {
   for (const [key, value] of url.searchParams) {
     if (key === "select" || key === "columns") continue;
     if (key === "limit") limit += ` limit ${Number(value)}`;
-    else if (key === "offset") limit += ` offset ${Number(value)}`;
+    else if (key === "or") {
+      const either = value.slice(1, -1).split(",").map((part) => {
+        const [column, is, wanted] = part.split(".");
+        if (is !== "eq") throw new Error(`unsupported filter: or=${value}`);
+        return `${name(column)}::text = $${params.push(wanted)}`;
+      });
+      where.push(`(${either.join(" or ")})`);
+    } else if (key === "offset") limit += ` offset ${Number(value)}`;
     else if (key === "order") {
       for (const part of value.split(",")) {
         const [column, direction, nulls] = part.split(".");
@@ -247,7 +254,9 @@ function readFrame(data: Buffer) {
   const [, , topic, event] = sizes.map((size) => data.subarray(at, (at += size)).toString());
   return { topic, event, payload: JSON.parse(data.subarray(at).toString()) };
 }
-let signalsLost = false;
+/** People no news reaches. Tests run side by side, so it is never everybody. */
+const unheard = new Set<string>();
+const people = new Map<Socket, string>();
 let lastSignal = 0;
 const claimsIn = (token = "") => { try { return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as Claims; } catch { return null; } };
 
@@ -258,6 +267,7 @@ function listen(socket: Socket) {
   const keys = new Map<string, string>();
   socket.on("close", () => {
     listeners.delete(socket);
+    people.delete(socket);
     for (const topic of topics) leave(socket, topic);
   });
   socket.on("message", async (data, binary) => {
@@ -281,6 +291,7 @@ function listen(socket: Socket) {
       return toOthers(topic, "presence_diff", { joins: { [key]: { metas: [meta] } }, leaves: {} });
     }
     if (event !== "phx_join") return;
+    people.set(socket, claimsIn(payload.access_token)?.sub ?? "");
     const allowed = payload.config?.private && await db.transaction(async (tx) => {
       const claims = claimsIn(payload.access_token);
       const name = topic.replace(/^realtime:/, "");
@@ -303,8 +314,7 @@ async function passOnSignals() {
   const { rows } = await db.query<{ id: number; topic: string; event: string; payload: object }>("select id, topic, event, payload from realtime.messages where id > $1 order by id", [lastSignal]);
   for (const { id, topic, event, payload } of rows) {
     lastSignal = id;
-    if (signalsLost) continue;
-    for (const [socket, topics] of listeners) if (topics.has(`realtime:${topic}`)) socket.send(JSON.stringify([null, null, `realtime:${topic}`, "broadcast", { type: "broadcast", event, payload }]));
+    for (const [socket, topics] of listeners) if (topics.has(`realtime:${topic}`) && !unheard.has(people.get(socket)!)) socket.send(JSON.stringify([null, null, `realtime:${topic}`, "broadcast", { type: "broadcast", event, payload }]));
   }
 }
 
@@ -358,8 +368,13 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
   if (url.pathname === "/test/missing") reply = { body: { missing: (missing = url.searchParams.get("rpc")) } };
   if (url.pathname === "/test/uploads") reply = { body: (failingUploads = { email: url.searchParams.get("email")!, left: 1 }) };
   if (url.pathname === "/test/signals") {
-    signalsLost = url.searchParams.get("lost") === "1";
-    if (url.searchParams.get("drop")) for (const socket of listeners.keys()) socket.close();
+    // `of`: an album or a book; it is about everyone in there.
+    const { rows } = await db.query<{ user_id: string }>("select user_id from album_members where album_id::text = $1 or album_id in (select album_id from books where id::text = $1)", [url.searchParams.get("of") ?? ""]);
+    for (const { user_id } of rows) {
+      if (url.searchParams.get("lost") === "1") unheard.add(user_id);
+      else unheard.delete(user_id);
+      if (url.searchParams.get("drop")) for (const [socket, person] of people) if (person === user_id) socket.close();
+    }
     reply = { body: { passedOn, listening: [...listeners.values()].reduce((sum, topics) => sum + topics.size, 0) } };
   }
   if (url.pathname === "/test/admin") {
@@ -372,9 +387,14 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
     await db.query("update memories set print_consent = false where caption = $1", [url.searchParams.get("caption")]);
     reply = { body: {} };
   }
+  // As written while showing it in gifts was still asked for.
+  if (url.pathname === "/test/ungiven") {
+    await db.query("update memories set gift_consent = false where caption = $1", [url.searchParams.get("caption")]);
+    reply = { body: {} };
+  }
   // As written before albums were shared as a whole.
   if (url.pathname === "/test/old") {
-    await db.query("update memories set visibility = $2, digital_consent = false, print_consent = false where caption = $1", [url.searchParams.get("caption"), url.searchParams.get("visibility")]);
+    await db.query("update memories set visibility = $2, digital_consent = false, print_consent = false, gift_consent = null where caption = $1", [url.searchParams.get("caption"), url.searchParams.get("visibility")]);
     reply = { body: {} };
   }
   if (url.pathname === "/test/files") {

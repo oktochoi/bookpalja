@@ -11,7 +11,7 @@ async function diary(page: Page, album: string) {
 }
 const frames = (page: Page) => page.getByTestId("book-canvas").getByRole("button", { name: /^꾸밈 .*(네모|테이프)/ });
 
-test("who has to allow printing is known before the book is made, and asked along with it", async ({ page, browser }) => {
+test("who has to allow printing is known before the book is made", async ({ page, browser }) => {
   test.slow();
   await signUp(page, "방장");
   const album = await createAlbum(page, "허락 앨범");
@@ -25,13 +25,13 @@ test("who has to allow printing is known before the book is made, and asked alon
   await expect(page.getByText("종이책으로 주문하려면 하린님의 허락이 필요한 기록이에요.")).toBeVisible();
   await page.getByRole("button", { name: "미리보기" }).click();
   await expect(page.getByText("종이책으로 주문하려면 하린님의 허락이 필요해요.")).toBeVisible();
-  await expect(page.getByLabel("책을 만들면서 허락 부탁하기")).not.toBeChecked();
-  await page.getByLabel("책을 만들면서 허락 부탁하기").check();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
   await page.getByRole("button", { name: "이대로 책 만들기" }).click();
   await expect(page.getByTestId("book-canvas")).toBeVisible();
-  await expect(friend.getByText("방장님이 ‘허락 앨범’ 종이책에 내 기록 1개를 담고 싶어 해요.")).toBeVisible();
   await page.getByRole("link", { name: "종이책 주문" }).click();
   await expect(page.getByText("하린님의 허락이 필요한 기록 1개")).toBeVisible();
+  await page.getByRole("button", { name: "인쇄 허락 부탁하기" }).click();
+  await expect(friend.getByText("방장님이 ‘허락 앨범’ 종이책에 내 기록 1개를 담고 싶어 해요.")).toBeVisible();
   await expect(page.getByText("허락을 기다리고 있어요.", { exact: false })).toBeVisible();
   await friend.context().close();
 });
