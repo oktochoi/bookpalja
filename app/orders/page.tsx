@@ -24,7 +24,7 @@ async function Orders() {
     console.error("orders", error.code, error.message);
     return <Notice title="주문을 불러오지 못했어요." action={<ToLibrary />}>잠시 후 다시 시도해 주세요.</Notice>;
   }
-  if (!data.length) return <Notice title="아직 주문한 책이 없어요." action={<ToLibrary />}>책장의 책 아래 ‘종이책 주문’을 눌러 주세요.</Notice>;
+  if (!data.length) return <Notice title="아직 주문한 책이 없어요." action={<ToLibrary />}>내가 만든 책 아래 ‘종이책 주문’에서 주문할 수 있어요. 다른 멤버가 만든 책은 그 멤버가 주문해요.</Notice>;
   return (
     <ul className="mt-6 divide-y border-y">
       {data.map(readOrder).map((order) => (

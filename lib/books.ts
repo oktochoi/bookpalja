@@ -23,6 +23,8 @@ export const newBookSchema = z.object({
   coverId: z.uuid().nullable(),
   /** Null: blank pages. `memoryIds` are memories of words alone; words of the photos come with them. */
   template: z.object({ theme: z.enum(THEME_IDS), photoIds: chosen, memoryIds: chosen }).nullable(),
+  /** Ask at once whoever has not allowed printing. */
+  ask: z.boolean().optional(),
 });
 export type NewBook = z.input<typeof newBookSchema>;
 

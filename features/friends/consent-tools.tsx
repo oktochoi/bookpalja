@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { PrivatePhoto } from "@/components/private-photo";
 import { albumThumb } from "@/features/editor/element-view";
 import { PermissionChecks } from "@/features/memories/sharing-fields";
 import type { Defaults } from "@/lib/consent";
@@ -41,8 +42,7 @@ export const PrintAsks = ({ albumId, asks }: { albumId: string; asks: PrintAsk[]
           <p className="mt-1 break-keep text-sm text-muted-foreground">인쇄한 책에서는 뺄 수 없어요.</p>
           {ask.photos.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element -- private photos */}
-              {ask.photos.slice(0, 6).map((id) => <img key={id} src={albumThumb(id)} alt="" className="size-14 rounded-[2px] object-cover" />)}
+              {ask.photos.slice(0, 6).map((id) => <PrivatePhoto key={id} src={albumThumb(id)} alt="" className="size-14 rounded-[2px] object-cover" />)}
               {ask.photos.length > 6 && <span className="self-end text-sm text-muted-foreground">외 {ask.photos.length - 6}장</span>}
             </div>
           )}

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { CoverStyle } from "@/lib/albums";
 import type { CoverLayout, Database } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
+import { PrivatePhoto } from "./private-photo";
 import { Logo } from "./brand";
 
 export type CoverColor = Database["public"]["Tables"]["albums"]["Row"]["cover_color"];
@@ -28,8 +29,7 @@ const Picture = ({ src, className }: { src?: string; className?: string }) => (
     <span className="absolute inset-0 bg-current opacity-15" />
     {src ? (
       // Private photos are checked per viewer; while an album is made they are still on the device.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt="" decoding="async" className="absolute inset-0 size-full object-cover" />
+      <PrivatePhoto src={src} alt="" decoding="async" className="absolute inset-0 size-full object-cover" />
     ) : (
       <ImageIcon className="absolute left-1/2 top-1/2 size-[14cqw] -translate-x-1/2 -translate-y-1/2 opacity-50" strokeWidth={1.5} />
     )}

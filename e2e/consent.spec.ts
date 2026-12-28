@@ -113,8 +113,8 @@ test("permission to print is asked for and given before any address is typed", a
   // The picker says so once, and marks only those photos.
   await tool(page, "사진");
   const picker = page.getByRole("dialog", { name: "앨범에서 가져오기" });
-  await expect(picker.getByText("아직 인쇄 허락이 없는 사진이에요.", { exact: false })).toBeVisible();
-  await expect(picker.getByRole("button", { name: /인쇄 허락 전/ })).toHaveCount(3);
+  await expect(picker.getByText("종이책으로 주문하려면 올린 사람의 허락이 필요한 사진이에요.", { exact: false })).toBeVisible();
+  await expect(picker.getByRole("button", { name: /인쇄 허락 필요/ })).toHaveCount(3);
   await picker.getByRole("button", { name: "닫기" }).click();
   for (const photo of [1, 2, 3]) await put(page, { photo });
   await saved(page);
@@ -122,9 +122,9 @@ test("permission to print is asked for and given before any address is typed", a
   await page.goto(`${album}?tab=books`);
   await page.getByRole("link", { name: "우리 책 종이책 주문" }).click();
   const check = page.getByRole("region", { name: "인쇄 확인" });
-  await expect(check.getByText("인쇄 허락이 없는 하린님의 기록 3개")).toBeVisible();
+  await expect(check.getByText("하린님의 허락이 필요한 기록 2개")).toBeVisible();
   await expect(check.getByRole("link", { name: "3쪽 사진 고치기" })).not.toHaveCount(0);
-  await expect(page.getByRole("button", { name: "이대로 주문하기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "주소 적기" })).toHaveCount(0);
   await expect(page.getByLabel("받는 사람")).toHaveCount(0);
   // Others of the album are told whose business it is.
   await friend.goto(page.url());
@@ -136,7 +136,7 @@ test("permission to print is asked for and given before any address is typed", a
   // Nobody reloads anything.
   await expect(friend.getByText("방장님이 ‘우리 책’ 종이책에 내 기록 2개를 담고 싶어 해요.")).toBeVisible();
   await friend.getByRole("button", { name: "우리 책 허락하기" }).click();
-  await expect(page.getByRole("button", { name: "이대로 주문하기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "주소 적기" })).toBeVisible();
   await fillOrder(page);
   await expect(page.getByRole("button", { name: "주문 신청하기" })).toBeEnabled();
 
@@ -148,7 +148,7 @@ test("permission to print is asked for and given before any address is typed", a
   await friend.getByRole("button", { name: "저장" }).click();
   await expect(friend.getByRole("definition").first()).toHaveText("허락 안 함");
   await page.getByRole("button", { name: "주문 신청하기" }).click();
-  await expect(check.getByText("인쇄 허락이 없는 하린님의 기록 1개")).toBeVisible();
+  await expect(check.getByText("하린님의 허락이 필요한 기록 1개")).toBeVisible();
   await page.request.get(`${FAKE}/test/signals?lost=0`);
   await expect(page).toHaveURL(/\/order$/);
   await expect(page.getByLabel("받는 사람")).toBeHidden();

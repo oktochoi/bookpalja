@@ -33,12 +33,15 @@ async function whoRefuses(supabase: SupabaseClient<Database>, bookId: string, al
     supabase.from("album_members").select("user_id").eq("album_id", albumId).eq("status", "approved"),
   ]);
   const refused = new Map<string, Refused>();
+  const counted = new Set<string>();
   for (const part of parts) {
     const memory = memories.find((one) => (part.assetId ? one.photos.some((photo) => photo.id === part.assetId) : one.id === part.memoryId));
     if (!memory) continue;
     const ask = asks.data?.find((one) => one.memory_id === memory.id);
-    const person = refused.get(memory.author_id) ?? { name: memory.author_name ?? "알 수 없음", parts: [], answer: ask ? "waiting" : null, here: !!members.data?.some((member) => member.user_id === memory.author_id) };
+    const person = refused.get(memory.author_id) ?? { name: memory.author_name ?? "알 수 없음", parts: [], memories: 0, answer: ask ? "waiting" : null, here: !!members.data?.some((member) => member.user_id === memory.author_id) };
     person.parts.push(part);
+    if (!counted.has(memory.id)) person.memories++;
+    counted.add(memory.id);
     // One no is told; one part that was not asked about can still be asked.
     if (ask?.declined) person.answer = "declined";
     else if (!ask && person.answer === "waiting") person.answer = null;

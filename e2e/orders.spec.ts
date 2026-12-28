@@ -26,7 +26,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await page.goto(`${album}?tab=books`);
   await page.getByRole("link", { name: "우리 바다 종이책 주문" }).click();
   await expect(page.getByRole("heading", { name: "종이책으로 받아 볼까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "이대로 주문하기" }).click();
+  await page.getByRole("button", { name: "주소 적기" }).click();
 
   await submit(page);
   await expect(page.getByText("받는 사람을 적어 주세요.")).toBeVisible();

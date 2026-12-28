@@ -134,7 +134,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await expect(reader(friend).getByText("하린의 글")).toHaveCount(0);
   // The maker goes straight to the editor; a friend may go there, without what only the maker does.
   await page.goto(address);
-  await expect(page.getByText("부분 1개가 빠졌어요.", { exact: false })).toBeVisible();
+  await expect(page.getByText("사진과 글이 빠졌어요.", { exact: false })).toBeVisible();
   await friend.getByRole("link", { name: "함께 꾸미기" }).click();
   await expect(friend).toHaveURL(book);
   await expect(friend.getByTestId("book-canvas")).toBeVisible();

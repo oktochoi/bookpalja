@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
 import { BookHidden, MakerOnly } from "@/components/book-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
+import { PrivatePhoto } from "@/components/private-photo";
 import { Button } from "@/components/ui/button";
 import { FormLoading } from "@/components/loading";
 import { FrontCover, SHELF_COLUMNS } from "@/features/books/book-shelf";
@@ -13,6 +14,8 @@ import { GiftLink, SendAgain } from "@/features/sharing/maker-tools";
 import { albumThumb } from "@/features/editor/element-view";
 import { requireUser } from "@/lib/auth/user";
 import { formatShortDay } from "@/lib/friends";
+import { readBook } from "@/lib/print/book";
+import { emptyFrames } from "@/lib/print/check";
 
 export const metadata: Metadata = { title: "책 공유", robots: { index: false } };
 type Params = Promise<{ bookId: string }>;
@@ -22,9 +25,10 @@ async function Share({ params }: { params: Params }) {
   const { bookId } = await params;
   if (!z.uuid().safeParse(bookId).success) return <BookHidden />;
   const { supabase } = await requireUser(`/books/${bookId}/share`);
-  const [{ data: book, error }, { data: sharing, error: unread }] = await Promise.all([
+  const [{ data: book, error }, { data: sharing, error: unread }, { data: whole }] = await Promise.all([
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("id", bookId).maybeSingle(),
     supabase.rpc("book_sharing", { target_book: bookId }),
+    supabase.from("books").select("document").eq("id", bookId).maybeSingle(),
   ]);
   if (!book && !error) return <MakerOnly supabase={supabase} bookId={bookId} what="공유는" />;
   if (!book || !sharing) {
@@ -34,7 +38,10 @@ async function Share({ params }: { params: Params }) {
   const withheld = sharing.withheld ?? [];
   const photos = [...new Set(withheld.flatMap((part) => part.asset_id ?? []))];
   const words = withheld.filter((part) => !part.asset_id).length;
-  const what = [photos.length && `사진 ${photos.length}장이`, words && `글 ${words}개가`].filter(Boolean).join(", ");
+  const what = photos.length && words ? `사진 ${photos.length}장과 글 ${words}개가` : photos.length ? `사진 ${photos.length}장이` : `글 ${words}개가`;
+  const withoutCover = book.cover.some((part) => part.type === "image" && photos.includes(part.assetId));
+  const document = readBook(whole?.document);
+  const [frame, ...frames] = document ? emptyFrames(document) : [];
   const writers = [...new Set(withheld.map((part) => part.author_name))];
   return (
     <>
@@ -56,13 +63,18 @@ async function Share({ params }: { params: Params }) {
                 <SendAgain bookId={bookId} />
               </section>
             )}
+            {frame && (
+              <section aria-label="빈 액자" className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <p className="break-keep font-bold">사진이 빠지고 빈 액자만 남은 자리가 {frames.length + 1}곳 있어요.</p>
+                <Button asChild variant="outline"><Link href={`/books/${bookId}/edit?part=${encodeURIComponent(frame.id)}`}>책 고치기</Link></Button>
+              </section>
+            )}
             {!!withheld.length && (
               <section aria-label="선물에서 빠지는 기록" className="py-5">
-                <p className="break-keep font-bold">선물하는 책에서는 {what} 빠져요.</p>
-                <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">{writers.join(", ")}님이 앨범 밖에서 보는 것을 허락하지 않은 기록이에요. 그 기록의 ‘수정하기’에서 허락하면 선물에도 나와요.</p>
+                <p className="break-keep font-bold">선물하는 책에서는 {what} 빠져요.{withoutCover && " 표지 사진도 빠져요."}</p>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">{writers.join(", ")}님이 앨범 밖에서 보는 것을 허락하지 않은 기록이에요. {writers.length > 1 ? "각자" : `${writers[0]}님이`} 자기 기록의 ‘수정하기’에서 허락하면 함께 나와요.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- private photos */}
-                  {photos.slice(0, 8).map((id) => <img key={id} src={albumThumb(id)} alt="" className="size-14 rounded-[2px] object-cover" />)}
+                  {photos.slice(0, 8).map((id) => <PrivatePhoto key={id} src={albumThumb(id)} alt="" className="size-14 rounded-[2px] object-cover" />)}
                 </div>
               </section>
             )}

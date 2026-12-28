@@ -21,7 +21,7 @@ async function Form({ params }: { params: Params }) {
   const { data: album } = await supabase.from("albums").select("*").eq("id", albumId).maybeSingle();
   if (!album) return <AlbumHidden />;
   const [memories, types] = await Promise.all([bookMemories(supabase, albumId), supabase.rpc("book_part_types")]);
-  const choices = offered(memories ?? []).map((memory) => ({ id: memory.id, from: photoFrom(memory), caption: memory.caption, date: memory.occurred_on, photos: memory.photos, printOk: memory.print_ok }));
+  const choices = offered(memories ?? []).map((memory) => ({ id: memory.id, from: photoFrom(memory), author: memory.author_name ?? "알 수 없음", caption: memory.caption, date: memory.occurred_on, photos: memory.photos, printOk: memory.print_ok }));
   return (
     <>
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { PrivatePhoto } from "@/components/private-photo";
 import { Button } from "@/components/ui/button";
 import { albumThumb } from "@/features/editor/element-view";
 import { ActionButton } from "@/features/friends/action-button";
@@ -11,6 +12,8 @@ import { askToPrint } from "./actions";
 export type Refused = {
   name: string;
   parts: Found[];
+  /** How many memories the parts come from: what the person is asked about. */
+  memories: number;
   /** Null: not asked yet, or this database cannot ask. */
   answer: "waiting" | "declined" | null;
   /** Someone who left the album cannot be asked. */
@@ -32,6 +35,7 @@ type Props = {
 
 /** Kinds of trouble, each told once however many parts have it. */
 const LOOKS: Record<Exclude<Found["code"], "gone" | "no-print-consent">, string> = {
+  "empty-frame": "사진이 빠지고 빈 액자만 남았어요",
   "text-outside": "글자가 종이 밖에서 잘려요",
   "text-overflow": "글이 상자를 넘쳐요",
   "missing-glyph": "인쇄할 수 없는 글자가 있어요",
@@ -63,9 +67,8 @@ function Findings({ bookId, pageNames, problems, refused, canAsk, onAccept }: Pr
     <ul className="mt-3 flex flex-wrap gap-2">
       {parts.map((part, i) => (
         <li key={`${part.id}-${i}`}>
-          <Link href={href(part)} aria-label={`${pageNames[part.page]} ${part.assetId ? "사진" : "글"} 고치기`} className="group flex min-h-11 max-w-60 items-center gap-2 rounded-lg border bg-card py-1 pl-1 pr-3 text-sm hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            {/* eslint-disable-next-line @next/next/no-img-element -- private photo */}
-            {part.assetId ? <img src={albumThumb(part.assetId)} alt="" className="size-10 rounded-[2px] bg-muted object-cover" /> : <span className="min-w-0 truncate pl-2">{part.words || "글"}{part.code === "missing-glyph" && ` (${part.detail})`}</span>}
+          <Link href={href(part)} aria-label={`${pageNames[part.page]} ${part.assetId ? "사진" : part.code === "empty-frame" ? "빈 액자" : "글"} 고치기`} className="group flex min-h-11 max-w-60 items-center gap-2 rounded-lg border bg-card py-1 pl-1 pr-3 text-sm hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            {part.assetId ? <PrivatePhoto src={albumThumb(part.assetId)} alt="" className="size-10 rounded-[2px] bg-muted object-cover" /> : <span className="min-w-0 truncate pl-2">{part.words || (part.code === "empty-frame" ? "빈 액자" : "글")}{part.code === "missing-glyph" && ` (${part.detail})`}</span>}
             <span className="shrink-0 text-muted-foreground group-hover:text-primary">{pageNames[part.page]}</span>
           </Link>
         </li>
@@ -91,9 +94,9 @@ function Findings({ bookId, pageNames, problems, refused, canAsk, onAccept }: Pr
               <p className="mt-1 break-keep text-sm">앨범에서 지워졌거나 공유가 거두어졌어요. 책을 열면 저절로 빠져요.</p>
             </div>
           )}
-          {refused.map(({ name, parts, answer, here }) => (
+          {refused.map(({ name, parts, memories, answer, here }) => (
             <div key={name} className="mt-4">
-              <p className="break-keep font-bold [overflow-wrap:anywhere]">인쇄 허락이 없는 {name}님의 기록 {parts.length}개</p>
+              <p className="break-keep font-bold [overflow-wrap:anywhere]">{name}님의 허락이 필요한 기록 {memories}개</p>
               {(answer || !here) && <p className="mt-1 break-keep text-sm">{!here ? "앨범을 나가서 허락을 받을 수 없어요. 책에서 빼 주세요." : answer === "waiting" ? "허락을 기다리고 있어요. 답하면 이 화면이 바뀌어요." : "허락하지 않았어요. 책에서 빼 주세요."}</p>}
               <Parts parts={parts} />
             </div>
@@ -121,7 +124,7 @@ function Findings({ bookId, pageNames, problems, refused, canAsk, onAccept }: Pr
       )}
       {ready && (
         <div className="mt-6 flex flex-wrap gap-2">
-          <Button size="lg" className="px-6" onClick={onAccept}>이대로 주문하기</Button>
+          <Button size="lg" className="px-6" onClick={onAccept}>주소 적기</Button>
           <Button asChild size="lg" variant="outline" className="bg-card px-6"><Link href={editHref}>책 고치기</Link></Button>
         </div>
       )}

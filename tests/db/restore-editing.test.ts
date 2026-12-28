@@ -70,6 +70,7 @@ describe("a database whose shared editing was taken back by mistake", () => {
     await db.exec(read("migrations/20261231000000_people.sql"));
     await db.exec(read("migrations/20270101000000_consent.sql"));
     await db.exec(read("migrations/20270101010000_album_news.sql"));
+    await db.exec(read("migrations/20270101020000_empty_frames.sql"));
     const whole = await openLocalDb();
     expect((await db.query(SHAPE)).rows).toEqual((await whole.query(SHAPE)).rows);
     await whole.close();

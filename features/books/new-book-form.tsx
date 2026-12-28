@@ -4,6 +4,7 @@ import { ArrowLeft, Check, LayoutTemplate, PencilRuler } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { PrivatePhoto } from "@/components/private-photo";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { albumThumb } from "@/features/editor/element-view";
@@ -21,7 +22,7 @@ import { FrontCover, PAPER_FONTS } from "./book-shelf";
 import { SAMPLES } from "./theme-samples";
 
 /** A memory that may go into a book, in the order of the album. */
-export type Choice = { id: string; from: string; caption: string; date: string | null; photos: (AlbumPhoto & { width: number; height: number })[]; printOk: boolean };
+export type Choice = { id: string; from: string; author: string; caption: string; date: string | null; photos: (AlbumPhoto & { width: number; height: number })[]; printOk: boolean };
 type Props = { albumId: string; albumTitle: string; look: AlbumLook; memories: Choice[]; /** Whether the database can hold decorated pages. */ decorated: boolean };
 type Step = "start" | "free" | "style" | "photos" | "preview";
 type CoverKind = NewBook["cover"];
@@ -43,6 +44,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
   const [cover, setCover] = useState<CoverKind>(decorated ? "album" : "plain");
   /** Null: the first one there is. */
   const [picked, setPicked] = useState<string | null>(null);
+  const [ask, setAsk] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
@@ -68,6 +70,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
     topRef.current?.focus({ preventScroll: true });
   }, [step]);
 
+  const refusing = whoMustAllow(memories.filter(({ id }) => chosen.some((one) => one.id === id)));
   const free = step === "free";
   const all = useMemo(() => memories.flatMap((memory) => memory.photos), [memories]);
   const offeredCovers = free ? all : chosen.flatMap((memory) => memory.photos);
@@ -83,7 +86,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
   function submit() {
     setError(null);
     start(async () => {
-      const result = await createBook({ id: (idRef.current ??= newId()), albumId, ...wanted, title }).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }));
+      const result = await createBook({ id: (idRef.current ??= newId()), albumId, ...wanted, title, ask: ask && refusing.length > 0 }).catch(() => ({ error: "연결이 끊겼어요. 다시 시도해 주세요." }));
       if (result?.error) setError(result.error);
     });
   }
@@ -171,6 +174,15 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
               </li>
             ))}
           </ol>
+          {refusing.length > 0 && (
+            <div role="note" className="rounded-xl bg-secondary px-5 py-4">
+              <p className="break-keep font-bold [overflow-wrap:anywhere]">종이책으로 주문하려면 {refusing.join(", ")}님의 허락이 필요해요.</p>
+              <label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-3">
+                <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={ask} onChange={(event) => setAsk(event.target.checked)} />
+                <span className="break-keep">책을 만들면서 허락 부탁하기</span>
+              </label>
+            </div>
+          )}
           {failed}
           <div className="sticky bottom-0 -mx-5 border-t bg-background px-5 py-3 md:static md:mx-0 md:border-0 md:p-0">{make}</div>
         </div>
@@ -178,6 +190,9 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
     </div>
   );
 }
+
+/** Names of those whose memories may not be printed yet. */
+const whoMustAllow = (memories: Choice[]) => [...new Set(memories.filter(({ printOk }) => !printOk).map(({ author }) => author))];
 
 const Way = ({ icon, name, onClick, children }: { icon: React.ReactNode; name: string; onClick: () => void; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} className="flex cursor-pointer flex-col items-start rounded-2xl border bg-card p-6 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&>svg]:size-6 [&>svg]:text-primary">
@@ -213,8 +228,7 @@ function CoverPhoto({ photos, value, onChange }: { photos: AlbumPhoto[]; value: 
         {photos.map((photo, i) => (
           <li key={photo.id}>
             <button type="button" aria-pressed={photo.id === value} aria-label={`표지 사진 ${i + 1}`} onClick={() => onChange(photo.id === value ? NO_PHOTO : photo.id)} className={cn("block w-full cursor-pointer rounded-[2px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2", photo.id === value && "ring-4 ring-primary")}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- private photo */}
-              <img src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
+              <PrivatePhoto src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
             </button>
           </li>
         ))}
@@ -226,6 +240,7 @@ function CoverPhoto({ photos, value, onChange }: { photos: AlbumPhoto[]; value: 
 type Ids = ReadonlySet<string>;
 function Pick({ memories, photoIds, memoryIds, setPhotoIds, setMemoryIds, count, onDone }: { memories: Choice[]; photoIds: Ids; memoryIds: Ids; setPhotoIds: (ids: Ids) => void; setMemoryIds: (ids: Ids) => void; count: number; onDone: () => void }) {
   const photos = memories.flatMap((memory) => memory.photos);
+  const refusing = whoMustAllow(memories);
   const alone = memories.filter((memory) => !memory.photos.length);
   const everything = photoIds.size === photos.length && memoryIds.size === alone.length;
   const set = (ids: Ids, some: string[], on: boolean) => new Set(on ? [...ids, ...some] : [...ids].filter((id) => !some.includes(id)));
@@ -235,7 +250,7 @@ function Pick({ memories, photoIds, memoryIds, setPhotoIds, setMemoryIds, count,
         <h2 className="text-xl font-bold">책에 넣을 기록을 골라 주세요</h2>
         <Button variant="outline" onClick={() => { setPhotoIds(new Set(everything ? [] : photos.map(({ id }) => id))); setMemoryIds(new Set(everything ? [] : alone.map(({ id }) => id))); }}>{everything ? "모두 빼기" : "모두 고르기"}</Button>
       </div>
-      {memories.some((memory) => !memory.printOk) && <p className="mt-3 flex items-center gap-2 break-keep text-sm text-muted-foreground"><Unprinted />아직 인쇄 허락이 없는 기록이에요. 책에는 넣을 수 있어요.</p>}
+      {refusing.length > 0 && <p className="mt-3 flex items-center gap-2 break-keep text-sm text-muted-foreground"><Unprinted />종이책으로 주문하려면 {refusing.join(", ")}님의 허락이 필요한 기록이에요.</p>}
       <ul className="mt-4 divide-y border-y">
         {memories.map(({ id, from, caption, photos: some, printOk }) => {
           const ids = some.map((photo) => photo.id);
@@ -245,7 +260,7 @@ function Pick({ memories, photoIds, memoryIds, setPhotoIds, setMemoryIds, count,
               <label className={cn("flex min-h-11 cursor-pointer gap-3", !caption && "items-center")}>
                 <input type="checkbox" className={cn("size-5 shrink-0 accent-primary", caption && "mt-0.5")} checked={on} onChange={() => (some.length ? setPhotoIds(set(photoIds, ids, !on)) : setMemoryIds(set(memoryIds, [id], !on)))} />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-2 text-sm text-muted-foreground">{from}{!printOk && <><Unprinted /><span className="sr-only">인쇄 허락 전</span></>}</span>
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">{from}{!printOk && <><Unprinted /><span className="sr-only">인쇄 허락 필요</span></>}</span>
                   {caption && <span className="line-clamp-2 break-keep leading-relaxed [overflow-wrap:anywhere]">{caption}</span>}
                 </span>
               </label>
@@ -256,8 +271,7 @@ function Pick({ memories, photoIds, memoryIds, setPhotoIds, setMemoryIds, count,
                     return (
                       <li key={photo.id}>
                         <button type="button" aria-pressed={chosen} aria-label={`${from} 사진 ${i + 1}`} onClick={() => setPhotoIds(set(photoIds, [photo.id], !chosen))} className={cn("relative block w-full cursor-pointer rounded-[2px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2", chosen && "ring-2 ring-primary ring-offset-2")}>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo */}
-                          <img src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
+                          <PrivatePhoto src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
                           {chosen && <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"><Check aria-hidden className="size-4" /></span>}
                         </button>
                       </li>

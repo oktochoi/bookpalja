@@ -70,6 +70,9 @@ const ZOOMS = [1, 1.25, 1.5, 2, 3];
 /** Enough room to type on the paper, and no on-screen keyboard covering it. */
 const TYPE_ON_PAPER = "(min-width: 768px) and (pointer: fine)";
 
+/** Also told when it happens while the book is open. */
+const PARTS_LEFT = "앨범에서 지워졌거나 책에 담을 수 없게 된 사진과 글이 빠졌어요.";
+
 /** `name` is null when it is one's own other window. */
 const busyText = (name: string | null): Message => ({ tone: "info", text: name ? `${name}님이 이 글을 쓰고 있어요. 다른 사진이나 글은 고칠 수 있어요.` : "다른 창에서 이 글을 쓰고 있어요." });
 
@@ -77,7 +80,7 @@ export function BookEditor({
   initialBook,
   initialRevision,
   initialAssets,
-  initialNotice,
+  partsLeft = false,
   bookId,
   materials = false,
   pdfUrl,
@@ -88,7 +91,7 @@ export function BookEditor({
   initialRevision: number;
   initialAssets: Assets;
   /** Parts were left out on opening. */
-  initialNotice?: string;
+  partsLeft?: boolean;
   /** A real book, which saves by itself and is edited by everyone in the album; without it, the lab book. */
   bookId?: string;
   /** Whether the database can hold decorations. */
@@ -139,7 +142,7 @@ export function BookEditor({
   /** Errors stay over the paper until closed; the rest passes by, so the paper keeps its place. */
   const [message, setMessage] = useState<Message | null>(null);
   useEffect(() => { if (message?.tone === "info") toast(message.text); }, [message]);
-  const [notice, setNotice] = useState(initialNotice);
+  const [notice, setNotice] = useState(partsLeft ? PARTS_LEFT : undefined);
   const [editingId, setEditingId] = useState<string | null>(null);
   /** The text whose words are being changed in the settings. */
   const [panelId, setPanelId] = useState<string | null>(null);
@@ -158,11 +161,12 @@ export function BookEditor({
     bookId: bookId ?? null,
     session,
     revision: initialRevision,
-    clean: !!initialNotice,
+    clean: partsLeft,
     book, stored, setStored,
     onState: (state) => {
       setTitle(state.title);
       setAssets((all) => ({ ...state.assets, ...all }));
+      if (state.lost) setNotice(PARTS_LEFT);
       if (state.refused) setMessage({ tone: "error", text: `책에 담기 동의가 없는 사진이나 글 ${state.refused}개는 넣거나 뺄 수 없었어요.` });
       if (state.shut) setMessage({ tone: "info", text: "다른 멤버가 쓰고 있는 글은 바꾸지 않았어요." });
     },

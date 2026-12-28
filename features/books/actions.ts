@@ -15,7 +15,7 @@ const FAILED = "책을 만들지 못했어요. 잠시 후 다시 시도해 주�
 export async function createBook(input: NewBook): Promise<Result> {
   const parsed = newBookSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { id, albumId, title, coverId, template } = parsed.data;
+  const { id, albumId, title, coverId, template, ask } = parsed.data;
   const { supabase } = await requireUser(`/albums/${albumId}/books/new`);
   const [{ data: album }, all, types] = await Promise.all([supabase.from("albums").select("*").eq("id", albumId).maybeSingle(), bookMemories(supabase, albumId), supabase.rpc("book_part_types")]);
   if (!album || !all) return { error: FAILED };
@@ -34,6 +34,11 @@ export async function createBook(input: NewBook): Promise<Result> {
   if (error && error.code !== "23505") {
     console.error("createBook", error.code, error.message);
     return { error: error.code === "42501" ? "이 앨범에 함께하는 사람만 책을 만들 수 있어요." : error.code === DAILY_LIMIT ? TOO_MUCH_TODAY : FAILED };
+  }
+  if (ask) {
+    // The order page offers it again, so the book does not wait for it.
+    const asked = await supabase.rpc("ask_to_print", { target_book: id });
+    if (asked.error) console.error("createBook ask", asked.error.code, asked.error.message);
   }
   revalidatePath(`/albums/${albumId}`);
   revalidatePath("/library");

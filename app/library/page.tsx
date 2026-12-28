@@ -42,7 +42,7 @@ async function Shelf() {
   const asking = (albumId: string) => members.data?.filter((member) => member.album_id === albumId && member.status === "pending").length ?? 0;
   const listener = <NewsAboutPeople userId={userId} waiting={waiting.length > 0} />;
   const hasBooks = !!books.data?.length || !!shared.data?.length;
-  if (!data.length && !hasBooks && !waiting.length) return <>{listener}{notes}{isGuest ? <Notice title="아직 볼 수 있는 앨범이 없어요.">받은 초대 링크를 다시 열어 주세요.</Notice> : <Notice title="아직 책장이 비어 있어요." action={newAlbum} />}</>;
+  if (!data.length && !hasBooks && !waiting.length) return <>{listener}{notes}{isGuest ? <Notice title="볼 수 있는 앨범이 없어요." /> : <Notice title="아직 책장이 비어 있어요." action={newAlbum} />}</>;
   const note = (album: (typeof data)[number]) => {
     const people = members.data?.filter((member) => member.album_id === album.id && member.status === "approved").length ?? 1;
     return [people > 1 ? `${people}명이 함께해요` : "아직 나만 있어요", purposeName(album.purpose, coverOf(album.id).custom), album.owner_id !== userId && "초대받은 앨범"].filter(Boolean).join(" · ");

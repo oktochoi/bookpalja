@@ -44,7 +44,7 @@ UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/dis
 - 모바일 좌우 20px, PC max-width 1280px, 1/2/3열은 화면 크기와 사진 비율 기준. 390px 모바일, 768px 태블릿, 1440px PC로 리뷰.
 - 주 CTA 화면당 하나를 기본으로. 흰 배경에 명확한 secondary, destructive는 오류색과 확인 단계. 로딩 skeleton, 빈 상태, 오류 retry, 비활성 reason, 저장중/저장됨/실패 표시.
 - 아이콘 Lucide 후보 20~24px, 의미 있는 라벨. 호버 외에도 터치/키보드 가능. 일반 모션 150~250ms, 책 넘김·기록 추가만 특별한 모션, prefers-reduced-motion.
-- 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시.
+- 사진 카드는 실제 촬영 비율을 보존하고 크롭은 미리보기만. 업로드 진행, 이미지 실패 및 재시도 표시. 앨범의 사진은 `PrivatePhoto`, 책 속 사진은 `DrawnPhoto`(`components/private-photo.tsx`)로 그린다. 실패하면 한 번 저절로 다시 부르고, 그래도 안 되면 원래 크기의 자리를 지키며 화면 위에 "다시 불러오기"가 나온다.
 - 랜딩: 펼친 포토북 hero, 짧은 한 줄, CTA '시작하기'. 기능을 아이콘 카드로 나열하지 않는다. 예시 책은 `npm run landing:books`로 앱의 렌더러가 만든다. 타임라인은 날짜별 사진과 짧은 글, '+' 기록 CTA. 내 공간과 포토북 구분.
 - 책 스타일을 고르는 화면의 그림도 앱의 렌더러가 만든다. `lib/print/themes.ts`, `covers.ts`, `page-layouts.ts`를 고치면 `npm run templates:samples`로 다시 만든다.
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.

@@ -493,3 +493,11 @@
 - 방법: 가입, 수정, 삭제는 모두 시험용 사본(가짜 Supabase)에서 했다. 공개 사이트는 읽기만 했다. 보고서의 문서와 그림 링크를 검사해 깨진 것이 없었다. 코드 변경이 없어 lint와 테스트는 다시 돌리지 않았다.
 - 한계: 실제 고객의 의견이 아니다. 실제 휴대폰, Safari, 카카오톡, 인쇄물은 보지 않았다.
 - 다음: design-audit-02/DESIGN_IMPROVEMENT_PLAN.md 1단계(잘못된 책이 나가지 않게). 사용자가 고른 뒤 시작한다.
+
+### 2026-12-28 | 디자인 개선 1단계: 잘못된 책이 나가지 않게
+- 목표: design-audit-02/DESIGN_IMPROVEMENT_PLAN.md 1단계.
+- 실제 변경 파일: supabase/migrations·rollback/20270101020000_empty_frames.sql(신규), components/private-photo.tsx(신규), lib/print/(check, covers), features/editor/(use-shared-book, book-editor, element-view, photo-grid), features/orders/book-check.tsx, features/books/(actions, new-book-form), app/books/[bookId]/(edit, order, share), 문구를 바꾼 화면들, tests/, e2e/(safe-books 신규 외), docs/.
+- 동작: 멤버가 나가거나 사진이 지워지면 그 액자와 테이프도 책에서 빠진다. 전에 남은 빈 액자는 주문과 공유 화면이 알린다. 다시 연 편집기가 빠진 사진을 저장에도 반영해 주문이 막히지 않는다. 불러오지 못한 사진은 한 번 저절로 다시 받고, 그래도 안 되면 "다시 불러오기"가 나온다. 책을 만들면서 인쇄 허락을 부탁할 수 있다. 주문 화면은 누구의 허락이 몇 개 필요한지 센다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 370개, e2e 114개 통과.
+- 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전(ADMIN.md 16번).
+- 다음: 2단계 사진 추가 화면.

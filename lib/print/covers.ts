@@ -66,10 +66,12 @@ export function themeCover(id: ThemeId, title: string, color: CoverColor, photo?
   }
   const EDGE_MM = 10;
   const frames = photo ? inRows([photo], { x: FRONT + 34, y: 92, w: PAGE_WIDTH_MM - 68, h: 84 }, 0) : [];
+  // Without its photo the white under it goes too.
+  const groupId = newId();
   return { paper: plain(paper), elements: stacked([
     shapePart("rect", ink, { x: FRONT + EDGE_MM, y: EDGE_MM, w: PAGE_WIDTH_MM - EDGE_MM * 2, h: PAGE_HEIGHT_MM - EDGE_MM * 2 }, { lineMm: 0.4 }),
     titled(title, theme.title, ink, { x: FRONT + 24, y: photo ? 30 : 60, w: PAGE_WIDTH_MM - 48, h: 50 }, "center", "middle"),
-    ...frames.flatMap((frame) => [shapePart("rect", "#ffffff", { x: frame.x - 2.5, y: frame.y - 2.5, w: frame.w + 5, h: frame.h + 5 }), picture(photo!, frame)]),
+    ...frames.flatMap((frame) => [shapePart("rect", "#ffffff", { x: frame.x - 2.5, y: frame.y - 2.5, w: frame.w + 5, h: frame.h + 5 }, { groupId }), picture(photo!, frame, { groupId })]),
   ]) };
 }
 

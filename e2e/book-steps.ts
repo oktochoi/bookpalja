@@ -19,8 +19,8 @@ export async function write(page: Page, album: string, colors: string[], caption
 export const old = (page: Page, caption: string, visibility: "private" | "members") => page.request.get(`${FAKE}/test/old?${new URLSearchParams({ caption, visibility })}`);
 export async function fillOrder(page: Page, quantity = "2") {
   // Books in tests are mostly empty, which is told first.
-  await page.getByRole("button", { name: "이대로 주문하기" }).or(page.getByLabel("몇 권")).first().waitFor();
-  const go = page.getByRole("button", { name: "이대로 주문하기" });
+  await page.getByRole("button", { name: "주소 적기" }).or(page.getByLabel("몇 권")).first().waitFor();
+  const go = page.getByRole("button", { name: "주소 적기" });
   if (await go.count()) await go.click();
   await page.getByLabel("몇 권").fill(quantity);
   await page.getByLabel("받는 사람").fill("김하린");

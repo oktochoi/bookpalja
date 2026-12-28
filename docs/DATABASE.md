@@ -102,3 +102,8 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - `private.album_visits`: 앨범을 마지막으로 본 때. 앱에서 직접 읽을 수 없고, 다른 멤버도 볼 수 없다.
 - `see_album(앨범)`은 본 때를 적고, `album_news()`는 그 뒤에 다른 멤버가 올린 기록 수를 앨범마다 돌려준다.
 - 되돌리기: `supabase/rollback/20270101010000_album_news.sql`. 기록은 바뀌지 않는다.
+
+## 빈 액자 (20270101020000_empty_frames.sql)
+- `private.without_empty_frames(전, 후)`: 사진이 빠진 묶음(`groupId`)에 도형만 남으면 그 도형도 뺀다. 글, 손글씨, 다른 사진이 남은 묶음은 그대로 둔다. `usable_elements`, `album_elements`, `giftable_elements`의 마지막에서 부르므로 편집, 멤버가 보는 책, 선물, 책장 표지에 모두 적용된다. 저장된 책은 다음 저장 때 바뀐다.
+- 전에 이미 남은 빈 액자는 바꾸지 않는다. 앱의 `emptyFrames`(`lib/print/check.ts`)가 찾아 주문과 공유 화면에서 알린다.
+- 되돌리기: `supabase/rollback/20270101020000_empty_frames.sql`. 이미 빠진 액자는 돌아오지 않는다.

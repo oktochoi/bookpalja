@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, type TouchEvent, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { PrivatePhoto } from "@/components/private-photo";
 import { Dialog } from "@/components/ui/dialog";
 import { type Memory, formatDay } from "@/lib/memories";
 import { cn } from "@/lib/utils";
@@ -105,8 +106,7 @@ export function PhotoViewer({ memories, userId, linked = true }: { memories: Mem
           <button type="button" aria-label="닫기" onClick={close} className={round}><X /></button>
         </div>
         <div className="relative min-h-0 flex-1 md:px-20">
-          {/* eslint-disable-next-line @next/next/no-img-element -- private photo */}
-          <img key={photo.id} src={`/api/photos/${photo.id}/view`} width={photo.width} height={photo.height} alt={`${author}의 사진, ${day}`} className="size-full object-contain" />
+          <PrivatePhoto key={photo.id} src={`/api/photos/${photo.id}/view`} width={photo.width} height={photo.height} alt={`${author}의 사진, ${day}`} className="size-full object-contain" offer />
           {at > 0 && <button type="button" aria-label="이전 사진" onClick={() => go(-1)} className={cn(round, "absolute left-2 top-1/2 -translate-y-1/2 md:left-4")}><ChevronLeft /></button>}
           {at < photos.length - 1 && <button type="button" aria-label="다음 사진" onClick={() => go(1)} className={cn(round, "absolute right-2 top-1/2 -translate-y-1/2 md:right-4")}><ChevronRight /></button>}
         </div>
