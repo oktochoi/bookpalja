@@ -44,7 +44,7 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
     return (
       <form onSubmit={save} className="space-y-6">
         <MemoryFields caption={draft.caption} onCaption={(caption) => setDraft({ ...draft, caption })} day={draft.day} onDay={(day) => setDraft({ ...draft, day })} disabled={pending} />
-        <SharingFields value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} disabled={pending} />
+        <SharingFields kept={memory} value={draft.sharing} onChange={(sharing) => setDraft({ ...draft, sharing })} disabled={pending} />
         {problem}
         <div className="flex gap-3">
           <Button size="lg" className="px-8" disabled={pending}>{pending ? "저장하는 중…" : "저장"}</Button>
@@ -56,7 +56,7 @@ export function OwnMemoryText({ memory }: { memory: Memory }) {
   return (
     <>
       <MemoryText memory={memory} />
-      {memory.visibility === "members" && <p className="mt-6 text-sm text-muted-foreground">친구가 만드는 책에 담기: {memory.print_consent ? "디지털과 인쇄 모두 동의" : memory.digital_consent ? "디지털만 동의" : "동의 안 함"}</p>}
+      <p className="mt-6 break-keep text-sm text-muted-foreground">{memory.digital_consent ? `친구가 종이책으로 인쇄하기: ${memory.print_consent ? "허락함" : "허락 안 함"}` : "아직 친구가 책에 담을 수 없는 기록이에요."}</p>
       <div className="mt-6 flex gap-5 text-sm">
         <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing: { visibility: memory.visibility, digital_consent: memory.digital_consent, print_consent: memory.print_consent } })}>수정하기</button>
         <button type="button" className="min-h-11 cursor-pointer underline underline-offset-4" onClick={() => dialogRef.current?.showModal()}>삭제</button>
@@ -79,7 +79,7 @@ export function MemoryText({ memory }: { memory: Memory }) {
   return (
     <>
       <h1 className="text-lg font-bold">{formatDay(memory.occurred_on)}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{memory.author_name ?? "알 수 없음"}{memory.visibility === "private" ? " · 나만 보기" : " · 함께 보기"}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{memory.author_name ?? "알 수 없음"}{memory.visibility === "private" && " · 나만 보기"}</p>
       {memory.caption && <p className="mt-6 whitespace-pre-line break-keep text-lg leading-relaxed [overflow-wrap:anywhere]">{memory.caption}</p>}
     </>
   );

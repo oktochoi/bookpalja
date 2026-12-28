@@ -2,7 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { FAKE, createAlbum, file, jpeg, signUp, someoneElse } from "./accounts";
 
-const picker = (page: Page) => page.locator('input[type="file"]').filter({ visible: true });
+const picker = (page: Page) => page.locator('input[type="file"][multiple]').filter({ visible: true });
 const submit = (page: Page) => page.locator('button:not([type="button"])').filter({ hasText: "기록 남기기" });
 const shown = (page: Page) => page.getByRole("article").filter({ visible: true });
 const stored = async (page: Page, email: string) => (await (await page.request.get(`${FAKE}/test/files?email=${email}`)).json()) as { files: number; assets: number };
@@ -41,7 +41,7 @@ test("photos and words become a memory that can be changed and deleted", async (
   await loaded(page);
 
   await page.getByRole("link", { name: "2026년 12월 18일 (금) 기록 보기" }).click();
-  await expect(page.getByText("옥토 · 함께 보기")).toBeVisible();
+  await expect(page.getByRole("main").filter({ visible: true }).getByText("옥토", { exact: true })).toBeVisible();
   const photos = page.getByAltText(/옥토의 사진/);
   await expect(photos).toHaveCount(2);
   await loaded(page);
@@ -201,4 +201,39 @@ test("sorting, paging and every screen size", async ({ page }) => {
     }
   }
   expect(problems).toEqual([]);
+});
+
+test("a photo taken on the phone goes straight into the album, also after a failure", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const email = await signUp(page, "옥토");
+  await createAlbum(page, "겨울 산책");
+  const camera = page.getByLabel("사진 찍기").filter({ visible: true });
+  await expect(camera).toHaveAttribute("capture", "environment");
+  await camera.setInputFiles(file("1.jpg", await jpeg(900, 1200, "#3248be")));
+  const dialog = page.getByRole("dialog", { name: "찍은 사진" });
+  await expect(dialog.getByText("앨범에 넣었어요.")).toBeVisible();
+  // The empty album around it has become one with a photo; the question stays.
+  await page.request.get(`${FAKE}/test/uploads?email=${email}`);
+  await dialog.getByLabel("한 장 더").setInputFiles(file("2.jpg", await jpeg(900, 1200, "#c0392b")));
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("button", { name: "다시 올리기" }).click();
+  await expect(dialog.getByText("앨범에 넣었어요.")).toBeVisible();
+  await dialog.getByRole("button", { name: "완료" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(shown(page)).toHaveCount(2);
+  await loaded(page);
+
+  await page.getByRole("link", { name: "사진 추가" }).filter({ visible: true }).click();
+  await expect(page.getByLabel("그때 어떤 일이 있었나요?")).toBeVisible();
+  await page.getByLabel("사진 찍기").filter({ visible: true }).setInputFiles(file("3.jpg", await jpeg(900, 1200, "#f4c86b")));
+  await expect(page.getByAltText(/고른 사진/)).toHaveCount(1);
+  await context.close();
+});
+
+test("cameras are not offered where there are only files", async ({ page }) => {
+  await signUp(page, "옥토");
+  await createAlbum(page, "책상에서");
+  await expect(page.getByRole("link", { name: "첫 사진 추가하기" })).toBeVisible();
+  await expect(page.getByLabel("사진 찍기").filter({ visible: true })).toHaveCount(0);
 });

@@ -49,7 +49,7 @@ async function Invite({ params }: { params: Params }) {
     <>
       {cover}
       <Card title={`${invite.owner_name}님이 앨범에 초대했어요.`}>
-        <p>비공개 앨범이라 {invite.owner_name}님이 승인하면 볼 수 있어요.</p>
+        <p>비공개 앨범이라 {invite.owner_name}님이 승인하면 볼 수 있어요. 앨범에 올린 사진은 모두 함께 봐요.</p>
         {nameless ? <GuestJoin token={token} /> : session?.claims ? <AskToJoin token={token} /> : (
           <div className="space-y-3">
             <GuestJoin token={token} />

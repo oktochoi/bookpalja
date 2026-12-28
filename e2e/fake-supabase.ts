@@ -324,6 +324,11 @@ const server = createServer(async (request: IncomingMessage, response: ServerRes
     await db.query("insert into private.admins (user_id) values ($1)", [accounts.get(url.searchParams.get("email")!)!.id]);
     reply = { body: {} };
   }
+  // As written before albums were shared as a whole.
+  if (url.pathname === "/test/old") {
+    await db.query("update memories set visibility = $2, digital_consent = false, print_consent = false where caption = $1", [url.searchParams.get("caption"), url.searchParams.get("visibility")]);
+    reply = { body: {} };
+  }
   if (url.pathname === "/test/files") {
     const owner = accounts.get(url.searchParams.get("email")!)!.id;
     const { rows } = await db.query<{ id: string }>("select id from assets where uploader_id = $1", [owner]);

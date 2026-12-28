@@ -25,7 +25,7 @@ test("two people edit the same book at once", async ({ page, browser }) => {
   test.setTimeout(150_000);
   await signUp(page, "옥토");
   const album = await createAlbum(page, "겨울 앨범");
-  for (const text of ["첫눈 온 날", "떡볶이 먹은 날", "도서관 앞"]) await write(page, album, [], text, "2026-12-18", () => page.getByLabel("디지털 책에 담아도 좋아요.").check());
+  for (const text of ["첫눈 온 날", "떡볶이 먹은 날", "도서관 앞"]) await write(page, album, [], text, "2026-12-18");
   const friend = await befriend(page, browser, album, "하린");
   const book = await makeBook(page, album, "우리의 겨울");
   await put(page, { words: "첫눈 온 날" });
@@ -109,7 +109,7 @@ test("work done without a connection is kept and put together later", async ({ p
   test.setTimeout(120_000);
   await signUp(page, "옥토");
   const album = await createAlbum(page, "겨울 앨범");
-  for (const text of ["첫눈 온 날", "떡볶이 먹은 날"]) await write(page, album, [], text, "2026-12-18", () => page.getByLabel("디지털 책에 담아도 좋아요.").check());
+  for (const text of ["첫눈 온 날", "떡볶이 먹은 날"]) await write(page, album, [], text, "2026-12-18");
   const friend = await befriend(page, browser, album, "하린");
   const book = await makeBook(page, album, "우리의 겨울");
   await saved(page);
@@ -160,7 +160,7 @@ test("work done without a connection is kept and put together later", async ({ p
 test("a change made while the book is still being looked up is saved without another one", async ({ page }) => {
   await signUp(page, "옥토");
   const album = await createAlbum(page, "겨울 앨범");
-  await write(page, album, [], "첫눈 온 날", "2026-12-18", () => page.getByLabel("디지털 책에 담아도 좋아요.").check());
+  await write(page, album, [], "첫눈 온 날", "2026-12-18");
   let looks = 0;
   await page.route(/\/api\/books\/[^/]+$|\/api\/books\/[^/]+\?/, async (route) => {
     if (route.request().method() === "GET") {

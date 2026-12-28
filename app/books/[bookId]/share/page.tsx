@@ -54,7 +54,7 @@ async function Share({ params }: { params: Params }) {
             <section aria-labelledby="friends" className={part}>
               <div className="min-w-0 flex-1 basis-60">
                 <h2 id="friends" className="text-lg font-bold">앨범 친구들</h2>
-                {!!sharing.friends && <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">친구 {sharing.friends}명이 책장에서 볼 수 있어요. ‘나만 보기’ 기록은 빠져요.</p>}
+                {!!sharing.friends && <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">친구 {sharing.friends}명이 책장에서 볼 수 있어요. 아직 공유하지 않은 내 기록은 빠져요.</p>}
               </div>
               <Button asChild variant="outline" size="lg"><Link href={`/albums/${book.album_id}/friends`}>{sharing.friends ? "친구 보기" : "친구 초대하기"}</Link></Button>
             </section>

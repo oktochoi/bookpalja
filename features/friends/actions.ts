@@ -55,21 +55,21 @@ export async function leaveAlbum(albumId: string): Promise<Result> {
   redirect("/library");
 }
 
-/** Opens every memory of yours in this album to its friends; book consent stays as it was. */
+/** Opens what you wrote before albums were shared as a whole: friends see it and may put it in books. Printing is asked separately. */
 export async function shareAllMine(albumId: string): Promise<Result> {
   if (!isId(albumId)) return { error: FAILED };
   const { supabase, userId } = await requireUser(friendsPath(albumId));
-  const { error } = await supabase.from("memories").update({ visibility: "members" }).eq("album_id", albumId).eq("author_id", userId).eq("visibility", "private");
+  const { error } = await supabase.from("memories").update({ visibility: "members", digital_consent: true }).eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false);
   if (error) return { error: FAILED };
   revalidatePath(`/albums/${albumId}`, "layout");
   return {};
 }
 
-/** Lets friends put every shared memory of yours in the digital books they make here. Printing is asked separately. */
-export async function allowInBooks(albumId: string): Promise<Result> {
+/** Lets friends print every shared memory of yours in this album. */
+export async function allowPrinting(albumId: string): Promise<Result> {
   if (!isId(albumId)) return { error: FAILED };
   const { supabase, userId } = await requireUser(friendsPath(albumId));
-  const { error } = await supabase.from("memories").update({ digital_consent: true }).eq("album_id", albumId).eq("author_id", userId).eq("visibility", "members").eq("digital_consent", false);
+  const { error } = await supabase.from("memories").update({ print_consent: true }).eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", true).eq("print_consent", false);
   if (error) return { error: FAILED };
   revalidatePath(`/albums/${albumId}`, "layout");
   return {};

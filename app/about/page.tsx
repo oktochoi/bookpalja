@@ -18,7 +18,7 @@ export default function AboutPage() {
       <div className="grid gap-x-16 md:grid-cols-3">
         <InfoSection title="따로 찍고"><p>초대받은 친구가 각자 찍은 사진과 짧은 글을 앨범에 남겨요. 친구는 가입하지 않고 이름만 적어도 참여할 수 있어요.</p></InfoSection>
         <InfoSection title="같이 모아"><p>모은 사진과 글로 A5 책을 만들어요. 한 책을 여럿이 동시에 고치고, 누가 어디를 만지는지 서로 볼 수 있어요.</p></InfoSection>
-        <InfoSection title="우리끼리"><p>앨범은 비공개예요. 앨범을 만든 사람이 승인한 사람만 볼 수 있고, 내 사진을 책에 담아도 되는지는 사진을 올린 사람이 정해요.</p></InfoSection>
+        <InfoSection title="우리끼리"><p>앨범은 비공개예요. 앨범을 만든 사람이 승인한 사람만 사진과 책을 볼 수 있고, 들어온 사람끼리는 모두 함께 써요.</p></InfoSection>
       </div>
       <div className="mt-14 flex flex-wrap gap-3">
         <Button asChild size="xl"><Link href="/library">시작하기</Link></Button>
