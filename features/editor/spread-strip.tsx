@@ -1,16 +1,12 @@
 import { ArrowLeft, ArrowRight, Copy, Minus, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, memo, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { type BookDocument, SPREAD_WIDTH_MM, type Sides, bookSpreads } from "@/lib/print/book";
+import { type BookDocument, SPREAD_WIDTH_MM, bookSpreads, spreadName } from "@/lib/print/book";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, paintOrder } from "@/lib/print/page-schema";
 import { cn } from "@/lib/utils";
 import { PeerDots } from "./peers";
 import type { Peer } from "./use-room";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
-
-export const pageName = (page: number, count: number) =>
-  page === 1 ? "앞표지" : page === count ? "뒤표지" : `${page}쪽`;
-export const spreadName = ([left, right]: Sides) => (right === 1 ? "뒤표지–앞표지" : `${left}–${right}쪽`);
 
 const Thumbnail = memo(function Thumbnail({ elements, clipId, photoUrl }: { elements: PageElement[]; clipId: string; photoUrl: PhotoUrl }) {
   return (

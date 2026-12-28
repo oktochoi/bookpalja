@@ -3,11 +3,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { IconButton } from "@/components/ui/button";
-import type { BookDocument } from "@/lib/print/book";
+import { type BookDocument, pageName } from "@/lib/print/book";
 import { cn } from "@/lib/utils";
 import { BoundBook, PageView, type Shown } from "./book-preview";
 import { albumPhoto } from "./element-view";
-import { pageName } from "./spread-strip";
 import { WIDE, useMedia } from "./use-media";
 
 /** One page after another, for phones; swiping is the browser's own scrolling. */

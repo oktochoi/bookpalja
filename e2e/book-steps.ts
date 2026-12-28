@@ -18,6 +18,10 @@ export async function write(page: Page, album: string, colors: string[], caption
 /** Makes a memory one from before albums were shared as a whole. */
 export const old = (page: Page, caption: string, visibility: "private" | "members") => page.request.get(`${FAKE}/test/old?${new URLSearchParams({ caption, visibility })}`);
 export async function fillOrder(page: Page, quantity = "2") {
+  // Books in tests are mostly empty, which is told first.
+  await page.getByRole("button", { name: "이대로 주문하기" }).or(page.getByLabel("몇 권")).first().waitFor();
+  const go = page.getByRole("button", { name: "이대로 주문하기" });
+  if (await go.count()) await go.click();
   await page.getByLabel("몇 권").fill(quantity);
   await page.getByLabel("받는 사람").fill("김하린");
   await page.getByLabel("연락처").fill("010-1234-5678");

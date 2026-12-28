@@ -72,12 +72,14 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(page.getByTestId("book-canvas").getByText("하린의 사진")).toBeVisible();
   await saved(page);
   await page.goto(address.replace("/edit", "/order"));
-  await fillOrder(page);
-  await submit(page);
-  await expect(page.getByText("친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요.", { exact: false })).toBeVisible();
+  const check = page.getByRole("region", { name: "인쇄 확인" });
+  await expect(check.getByText(/인쇄 허락이 없는 .*님의 기록/)).toBeVisible();
+  await expect(page.getByLabel("받는 사람")).toHaveCount(0);
   await friend.goto(`${album}/friends`);
   await friend.getByRole("button", { name: "모두 인쇄해도 좋아요" }).click();
   await expect(friend.getByRole("heading", { name: "종이책에 내 기록 담기" })).toHaveCount(0);
+  await page.reload();
+  await fillOrder(page);
 
   await friend.goto(album);
   await friend.getByRole("link", { name: "2026년 8월 2일 (일) 기록 보기" }).click();
@@ -86,7 +88,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await expect(friend).toHaveURL(album);
   // Also for an order that was being filled in.
   await submit(page);
-  await expect(page.getByText("더 이상 쓸 수 없는 사진이나 글이 책에 있어요.", { exact: false })).toBeVisible();
+  await expect(check.getByText("더 이상 쓸 수 없는 사진이나 글 3개")).toBeVisible();
   await page.goto(address);
   await expect(page.getByText("동의가 거두어진 부분 3개가 빠졌어요.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("book-canvas").getByText("하린의 사진")).toHaveCount(0);

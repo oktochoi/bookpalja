@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
+import { BookHidden, MakerOnly } from "@/components/book-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { FormLoading } from "@/components/loading";
@@ -19,14 +20,13 @@ const part = "flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6";
 
 async function Share({ params }: { params: Params }) {
   const { bookId } = await params;
-  const hidden = <Notice title="이 책을 볼 수 없어요." action={<ToLibrary />}>지워졌거나 나에게 공개되지 않은 책이에요.</Notice>;
-  if (!z.uuid().safeParse(bookId).success) return hidden;
+  if (!z.uuid().safeParse(bookId).success) return <BookHidden />;
   const { supabase } = await requireUser(`/books/${bookId}/share`);
   const [{ data: book, error }, { data: sharing, error: unread }] = await Promise.all([
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("id", bookId).maybeSingle(),
     supabase.rpc("book_sharing", { target_book: bookId }),
   ]);
-  if (!book && !error) return hidden;
+  if (!book && !error) return <MakerOnly supabase={supabase} bookId={bookId} what="공유는" />;
   if (!book || !sharing) {
     console.error("share", (error ?? unread)?.code, (error ?? unread)?.message);
     return <Notice title="지금은 공유할 수 없어요." action={<ToLibrary />}>책은 그대로 있어요. 잠시 후 다시 시도해 주세요.</Notice>;

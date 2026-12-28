@@ -24,7 +24,7 @@ async function Form({ params }: { params: Params }) {
     <>
       <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
       <h1 className={`${displayFont.className} mb-8 mt-2 break-keep text-[28px] leading-snug lg:text-4xl`}>어떤 책을 만들까요?</h1>
-      <NewBookForm albumId={albumId} albumTitle={album.title} photos={offered(memories ?? []).flatMap((memory) => memory.photos).reverse()} />
+      <NewBookForm albumId={albumId} albumTitle={album.title} photos={offered(memories ?? []).flatMap((memory) => memory.photos.map((photo) => ({ ...photo, printOk: memory.print_ok }))).reverse()} />
     </>
   );
 }

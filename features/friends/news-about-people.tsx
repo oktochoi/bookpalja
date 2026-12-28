@@ -11,7 +11,6 @@ import { useSignal } from "@/lib/use-signal";
  */
 export function NewsAboutPeople({ userId, waiting = false, opens = null }: { userId: string; waiting?: boolean; opens?: string | null }) {
   const router = useRouter();
-  const started = useRef(false);
   const waited = useRef(waiting);
   useEffect(() => {
     if (waited.current && opens) router.replace(opens);
@@ -19,10 +18,9 @@ export function NewsAboutPeople({ userId, waiting = false, opens = null }: { use
   }, [waiting, opens, router]);
   useSignal(`person:${userId}`, {
     onSignal: () => router.refresh(),
+    // Also when listening begins: something may have come after the page was made.
     onCheck: (again) => {
-      // The page was just made when listening first begins.
-      if (waiting || (again && started.current)) router.refresh();
-      started.current = true;
+      if (waiting || again) router.refresh();
     },
   });
   return null;

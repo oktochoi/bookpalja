@@ -413,3 +413,22 @@
 - 다시 해 보고 확인한 것: 내보낸 친구의 선물 링크가 계속 열림, 새 사진이 글을 덮음, 한 줄 글이 납작해짐. 코드로 확인한 것: 인쇄 허락 없는 사진이 있으면 주소를 적은 뒤에야 주문이 거절됨.
 - 하지 않은 것: 실제 사람과 실제 휴대폰의 테스트, 주문 신청.
 - 다음: UI_IMPROVEMENT_PLAN.md의 묶음 1. 정할 것 Q1~Q6은 사용자의 답이 필요하다.
+
+### 2026-12-28 | 사용자 테스트 개선 1단계: 선물과 인쇄의 허락
+- 목표: IMPLEMENTATION_PLAN.md 1단계(B1, B2, B3).
+- 실제 변경 파일: supabase/migrations/20270101000000_consent.sql(신규)과 rollback, lib/consent.ts(신규), features/(memories/sharing-fields, friends/join-form·consent-tools 신규, friends, sharing), app/(albums, books/[bookId]/share, gift, read, library), tests/db/consent.test.ts·e2e/consent.spec.ts(신규), docs/.
+- 동작: 앨범에서 보기·선물·인쇄를 따로 허락한다. 나가거나 내보내진 사람의 선물 링크가 꺼진다. 방장이 앨범의 모든 선물 링크를 보고 끈다. 종이책 허락을 부탁하고 답한다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 335개, e2e 전체 통과(materials 1개는 컴퓨터가 잠들어 끊긴 뒤 다시 실행해 통과). 새 SQL이 없는 DB에서 friends·sharing·people 9개 통과.
+- 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전.
+- 미해결: 이 SQL 전에 나간 사람이 만든 링크를 한꺼번에 끌지는 사용자가 정한다.
+- 관련 결정 문서: DECISIONS.md ADR-037.
+
+### 2026-12-28 | 사용자 테스트 개선 2단계: 종이책 주문
+- 목표: IMPLEMENTATION_PLAN.md 2단계(A2, B3, B4, C11, C13).
+- 실제 변경 파일: lib/print/(check 신규, book), lib/orders.ts, features/orders/(book-check 신규, actions, order-form), features/editor/(print-check 삭제, photo-grid, book-editor, book-preview, book-reader, spread-strip), features/friends/news-about-people.tsx, components/book-hidden.tsx(신규), app/books/[bookId]/(edit, order, share), app/albums/[albumId]/books/new, tests/print/check.test.ts(신규), e2e/. 새 SQL 없음.
+- 동작: 어디서 와도 주소를 쓰기 전에 같은 검사를 본다. 막힌 사진은 작은 사진, 올린 사람, 쪽과 함께 보이고, 누르면 편집기에서 그 부분이 골라진다. 사진 고르는 창은 인쇄 허락이 없는 사진에만 점을 찍는다. 가격이 있으면 한 권 값이 처음부터, 수량과 합계가 주소보다 먼저 보인다.
+- 고친 결함: 주소를 쓰는 동안 허락이 거두어지면 쓴 주소가 사라졌다. 화면을 열자마자 온 부탁과 답은 최대 1분 늦게 보였다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 338개, e2e 전체 통과. 새 SQL이 없는 DB에서 orders 4개·friends 2개 통과. 주문과 사진 고르기 화면은 390·768·1440px에서 가로 넘침 없음.
+- 실기기/실물 검사: 없음. 실제 결제와 주문은 하지 않았다.
+- 다음: 3단계 편집기.
+- 관련 결정 문서: DECISIONS.md ADR-038.

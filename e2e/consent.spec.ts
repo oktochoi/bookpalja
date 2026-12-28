@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { befriend, createAlbum, signUp, someoneElse } from "./accounts";
-import { makeBook, menu, put, saved, visible, write } from "./book-steps";
+import { fillOrder, makeBook, menu, put, saved, tool, visible, write } from "./book-steps";
 
 async function giveAway(page: Page) {
   await menu(page, "공유하기");
@@ -100,4 +100,63 @@ test("the owner ends a friend's gift, and answers given when joining start each 
   await expect(friend.getByText("방장이 이 책의 선물 링크를 껐어요.")).toBeVisible();
   await friend.context().close();
   await receiver.context().close();
+});
+
+test("permission to print is asked for and given before any address is typed", async ({ page, browser }) => {
+  test.slow();
+  await signUp(page, "방장");
+  const album = await createAlbum(page, "인쇄할 앨범");
+  const friend = await befriend(page, browser, album, "하린");
+  await write(friend, album, ["#3248be", "#c0392b"], "첫 바다", "2026-12-18");
+  await write(friend, album, ["#27ae60"], "둘째 바다", "2026-12-19");
+  await makeBook(page, album, "우리 책");
+  // The picker says so once, and marks only those photos.
+  await tool(page, "사진");
+  const picker = page.getByRole("dialog", { name: "앨범에서 가져오기" });
+  await expect(picker.getByText("아직 인쇄 허락이 없는 사진이에요.", { exact: false })).toBeVisible();
+  await expect(picker.getByRole("button", { name: /인쇄 허락 전/ })).toHaveCount(3);
+  await picker.getByRole("button", { name: "닫기" }).click();
+  for (const photo of [1, 2, 3]) await put(page, { photo });
+  await saved(page);
+  // From the album, where nothing was checked before.
+  await page.goto(album);
+  await page.getByRole("link", { name: "우리 책 종이책 주문" }).click();
+  const check = page.getByRole("region", { name: "인쇄 확인" });
+  await expect(check.getByText("인쇄 허락이 없는 하린님의 기록 3개")).toBeVisible();
+  await expect(check.getByRole("link", { name: "3쪽 사진 고치기" })).toHaveCount(6); // also blurred, told once more below
+  await expect(page.getByRole("button", { name: "이대로 주문하기" })).toHaveCount(0);
+  await expect(page.getByLabel("받는 사람")).toHaveCount(0);
+  // Others of the album are told whose business it is.
+  await friend.goto(page.url());
+  await expect(friend.getByText("주문은 책을 만든 사람이 할 수 있어요.")).toBeVisible();
+
+  await friend.goto(album);
+  await check.getByRole("button", { name: "인쇄 허락 부탁하기" }).click();
+  await expect(check.getByText("허락을 기다리고 있어요.", { exact: false })).toBeVisible();
+  // Nobody reloads anything.
+  await expect(friend.getByText("방장님이 ‘우리 책’ 종이책에 내 기록 2개를 담고 싶어 해요.")).toBeVisible();
+  await friend.getByRole("button", { name: "우리 책 허락하기" }).click();
+  await expect(page.getByRole("button", { name: "이대로 주문하기" })).toBeVisible();
+  await fillOrder(page);
+  await expect(page.getByRole("button", { name: "주문 신청하기" })).toBeEnabled();
+
+  // Taken back while the address was typed: the server looks again.
+  await friend.getByRole("link", { name: /12월 19일.*기록 보기/ }).click();
+  await friend.getByRole("button", { name: "수정하기" }).click();
+  await friend.getByLabel("이 앨범의 종이책에 담아도 좋아요.").uncheck();
+  await friend.getByRole("button", { name: "저장" }).click();
+  await expect(friend.getByRole("definition").first()).toHaveText("허락 안 함");
+  await page.getByRole("button", { name: "주문 신청하기" }).click();
+  await expect(check.getByText("인쇄 허락이 없는 하린님의 기록 1개")).toBeVisible();
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.getByLabel("받는 사람")).toBeHidden();
+  // Allowed again: what was typed is still there.
+  await friend.getByRole("button", { name: "수정하기" }).click();
+  await friend.getByLabel("이 앨범의 종이책에 담아도 좋아요.").check();
+  await friend.getByRole("button", { name: "저장" }).click();
+  await expect(friend.getByRole("definition").first()).not.toHaveText("허락 안 함");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByLabel("받는 사람")).toBeVisible();
+  await expect(page.getByLabel("받는 사람")).toHaveValue("김하린");
+  await friend.context().close();
 });

@@ -12,6 +12,7 @@ import { type Outcome, refund, settle } from "@/lib/payments/settle";
 import { priceOf } from "@/lib/prices";
 import { type PdfProblem, albumBookPdf } from "@/lib/print/album-pdf";
 import { readBook } from "@/lib/print/book";
+import { canPrint, printProblems } from "@/lib/print/check";
 import { readShop, wayToPay } from "@/lib/shop";
 
 export type OrderState = { error?: string; /** What was on screen is no longer so. */ changed?: boolean; fields?: Partial<Record<OrderField, string>> };
@@ -24,12 +25,12 @@ function refresh() {
 }
 const PROBLEMS: Record<PdfProblem, string> = {
   "not-allowed": "더 이상 쓸 수 없는 사진이나 글이 책에 있어요. 책을 열면 그 부분이 빠져요. 확인한 다음 다시 주문해 주세요.",
-  "no-print-consent": "친구가 인쇄에는 동의하지 않은 사진이나 글이 있어요. 책에서 빼거나, 친구에게 앨범의 ‘함께하는 친구’에서 인쇄를 허락해 달라고 부탁해 주세요.",
+  "no-print-consent": "인쇄를 허락받지 않은 사진이나 글이 있어요. 허락을 부탁하거나 책에서 뺀 다음 주문해 주세요.",
   "missing-asset": "사진 파일을 찾을 수 없어요. 책을 열어 그 사진을 다시 넣어 주세요.",
 };
 
 /** What the person saw when pressing: how to pay, and how much. */
-export type Seen = { way: "card" | "transfer" | "quote"; total: number | null };
+export type Seen = { way: "card" | "transfer" | "quote"; total: number | null; /** Of the book that was checked. */ revision: number };
 
 /** The form picks the order id, so pressing twice never orders twice. */
 export async function placeOrder(bookId: string, orderId: string, seen: Seen, form: FormData): Promise<OrderState> {
@@ -49,11 +50,15 @@ export async function placeOrder(bookId: string, orderId: string, seen: Seen, fo
   const { data: waiting } = await supabase.from("print_orders").select("*").eq("orderer_id", userId).in("status", ["unpaid", "requested"]).limit(100);
   if (waiting && waiting.filter((order) => !order.paid_at).length >= MAX_WAITING) return { error: TOO_MANY };
 
-  const { data: book } = await supabase.from("books").select("album_id,document").eq("id", bookId).maybeSingle();
+  const { data: book } = await supabase.from("books").select("album_id,document,revision").eq("id", bookId).maybeSingle();
   const document = readBook(book?.document);
   const memories = book && (await bookMemories(supabase, book.album_id));
   if (!memories || !document) return { error: "책을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." };
-  if (document.spreads.every((spread) => !spread.elements.length)) return { error: "아직 빈 책이에요. 책을 꾸민 다음 주문해 주세요." };
+  // The page checked the same things; the book may have changed since, also by someone else.
+  if (book.revision !== seen.revision) return { error: "그사이 책이 바뀌었어요. 바뀐 책을 확인한 다음 다시 눌러 주세요.", changed: true };
+  const problems = printProblems(document, memories);
+  if (problems.empty) return { error: "아직 빈 책이에요. 책을 꾸민 다음 주문해 주세요." };
+  if (!canPrint(problems)) return { error: PROBLEMS[problems.stops.some(({ code }) => code === "gone") ? "not-allowed" : "no-print-consent"], changed: true };
   const shop = await readShop(supabase);
   const way = wayToPay(shop);
   const total = shop && way !== "quote" ? priceOf(shop, document.pageCount, parsed.data.quantity).total : null;
@@ -193,4 +198,17 @@ export async function saveShop(form: FormData): Promise<ShopState> {
   }
   refresh();
   return { saved: true };
+}
+
+/** Tells everyone whose memories may not be printed yet. */
+export async function askToPrint(bookId: string): Promise<{ error?: string }> {
+  if (!isId(bookId)) return { error: "책을 찾지 못했어요." };
+  const { supabase } = await requireUser(`/books/${bookId}/order`);
+  const { error } = await supabase.rpc("ask_to_print", { target_book: bookId });
+  if (error) {
+    console.error("askToPrint", error.code, error.message);
+    return { error: "부탁하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
+  revalidatePath(`/books/${bookId}/order`);
+  return {};
 }

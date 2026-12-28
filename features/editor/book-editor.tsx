@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { TooltipLayer } from "@/components/ui/tooltip";
 import { BookMenu } from "@/features/books/book-tools";
-import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canCopySpread, canRemoveSheet, copySpread, fillFrame, isOneSheet, moveSpread, pageOffset, removeSheet, spreadOfPage, takeOutSpread } from "@/lib/print/book";
+import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canCopySpread, canRemoveSheet, copySpread, fillFrame, isOneSheet, moveSpread, pageName, pageOffset, removeSheet, spreadName, spreadOfPage, takeOutSpread } from "@/lib/print/book";
 import { newId } from "@/lib/new-id";
 import { roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
@@ -34,8 +34,7 @@ import { OpenBook, type Turn } from "./open-book";
 import { PaperTextEditor, SelectionBar, TextStrip } from "./on-paper";
 import type { AlbumPhoto } from "./photo-grid";
 import { PeerAvatars, PeerMarks } from "./peers";
-import { PrintCheck, bookWarnings } from "./print-check";
-import { SpreadStrip, pageName, spreadName } from "./spread-strip";
+import { SpreadStrip } from "./spread-strip";
 import { GUIDES, useGuides } from "./use-kept";
 import { useBookHistory } from "./use-book-history";
 import { movingOf, withMoving } from "./moving";
@@ -78,6 +77,7 @@ export function BookEditor({
   materials = false,
   pdfUrl,
   album,
+  startAt,
 }: {
   initialBook: BookDocument;
   initialRevision: number;
@@ -90,6 +90,8 @@ export function BookEditor({
   materials?: boolean;
   /** Only the lab makes PDFs here, to compare them with the screen. In the service an order makes one, for admins. */
   pdfUrl?: string;
+  /** The part to begin with, when it is still there. */
+  startAt?: string;
   /** Where photos come from. `maker` is null for friends, who only edit. */
   album?: { href: string; title: string; photos: AlbumPhoto[]; words: AlbumWords[]; maker: { albumId: string; orderHref: string; shareHref: string } | null };
 }) {
@@ -98,8 +100,14 @@ export function BookEditor({
   const [labRevision, setLabRevision] = useState(initialRevision);
   const [title, setTitle] = useState(album?.title ?? "우리 책 만들기");
   const [assets, setAssets] = useState(initialAssets);
-  const [page, setPage] = useState(3);
-  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [start] = useState(() => {
+    const at = initialBook.spreads.findIndex((s) => s.elements.some((el) => el.id === startAt && !isBackground(el)));
+    if (at < 0) return null;
+    const part = initialBook.spreads[at].elements.find((el) => el.id === startAt)!;
+    return { id: part.id, page: bookSpreads(initialBook.pageCount)[at][part.x + part.w / 2 < PAGE_WIDTH_MM ? 0 : 1] };
+  });
+  const [page, setPage] = useState(start?.page ?? 3);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>(start ? [start.id] : []);
   /** Presses add to the selection. */
   const [several, setSeveral] = useState(false);
   const [croppingId, setCroppingId] = useState<string | null>(null);
@@ -119,8 +127,6 @@ export function BookEditor({
   const deskRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const [previewing, setPreviewing] = useState(false);
-  /** Looking at what may print badly, on the way to an order. */
-  const [checking, setChecking] = useState(false);
   const [turn, setTurn] = useState<Turn>(null);
   const [busy, setBusy] = useState<string | null>(null);
   /** Errors stay over the paper until closed; the rest passes by, so the paper keeps its place. */
@@ -598,16 +604,6 @@ export function BookEditor({
     />
   );
 
-  const closePreview = () => { setPreviewing(false); setChecking(false); };
-  const warnings = previewing && album?.maker ? bookWarnings(book, assets, true) : [];
-  /** From the header or the preview. What may print badly is shown first, in the preview. */
-  const toOrder = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (checking || !bookWarnings(book, assets, true).length) return leave(event, album!.maker!.orderHref);
-    event.preventDefault();
-    setPreviewing(true);
-    setChecking(true);
-  };
-
   const settings = (
     <div className="space-y-6 text-sm">
       {tool === "pen" && (
@@ -691,7 +687,7 @@ export function BookEditor({
         <IconButton label="다시 실행" keys="⇧⌘Z" disabled={!canRedo} onClick={redo}><Redo2 /></IconButton>
         <IconButton label="도움말" className="max-md:hidden" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
         <Button variant="outline" className="ml-1 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
-        {album?.maker && <Button asChild className="ml-1 px-3 md:px-4"><Link href={album.maker.orderHref} aria-label="종이책 주문" onClick={toOrder}><Package className="max-md:hidden" /><span className="md:hidden">주문</span><span className="max-md:hidden">종이책 주문</span></Link></Button>}
+        {album?.maker && <Button asChild className="ml-1 px-3 md:px-4"><Link href={album.maker.orderHref} aria-label="종이책 주문" onClick={(event) => leave(event, album.maker!.orderHref)}><Package className="max-md:hidden" /><span className="md:hidden">주문</span><span className="max-md:hidden">종이책 주문</span></Link></Button>}
         {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
         {(!bookId || shared.problem) && <Button className="ml-1 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
         {bookId && album?.maker && <BookMenu book={{ id: bookId, albumId: album.maker.albumId, title }} editor={{ onLeave: leave, renameRef }} />}
@@ -720,18 +716,11 @@ export function BookEditor({
           onClose={() => setPicking(null)}
         />
       )}
-      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={closePreview}
-        instead={checking && warnings.length > 0 && (
-          <PrintCheck
-            pageCount={book.pageCount}
-            warnings={warnings}
-            onOpen={(warning) => { closePreview(); if (warning.spread !== index) goToSpread(warning.spread); setTool("select"); select(warning.elementId); }}
-          />
-        )}
+      {previewing && <BookPreview photoUrl={album ? albumPhoto : labPhoto} book={book} onClose={() => setPreviewing(false)}
         action={album?.maker && (
           <div className="flex gap-2">
-            {!(checking && warnings.length > 0) && <Button asChild variant="outline" className="px-5"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>}
-            <Button asChild className="px-5"><Link href={album.maker.orderHref} onClick={toOrder}>{checking && warnings.length > 0 ? "이대로 주문하기" : "종이책 주문"}</Link></Button>
+            <Button asChild variant="outline" className="px-5"><Link href={album.maker.shareHref} onClick={(event) => leave(event, album.maker!.shareHref)}>공유하기</Link></Button>
+            <Button asChild className="px-5"><Link href={album.maker.orderHref} onClick={(event) => leave(event, album.maker!.orderHref)}>종이책 주문</Link></Button>
           </div>
         )}
       />}
