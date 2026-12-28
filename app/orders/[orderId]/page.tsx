@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
 import { ListLoading } from "@/components/loading";
 import { Amounts } from "@/features/orders/amounts";
@@ -17,7 +18,7 @@ import { readShop } from "@/lib/shop";
 
 export const metadata: Metadata = { title: "주문 보기", robots: { index: false } };
 type Params = Promise<{ orderId: string }>;
-type Search = Promise<{ new?: string; result?: string; code?: string }>;
+type Search = Promise<{ result?: string; code?: string }>;
 
 /** In our words: what the address says could be written by anyone. */
 function problem(result?: string, code?: string) {
@@ -27,7 +28,7 @@ function problem(result?: string, code?: string) {
 }
 
 async function Order({ params, search }: { params: Params; search: Search }) {
-  const [{ orderId }, { new: added, result, code }] = await Promise.all([params, search]);
+  const [{ orderId }, { result, code }] = await Promise.all([params, search]);
   const missing = <Notice title="주문을 찾을 수 없어요." />;
   if (!z.uuid().safeParse(orderId).success) return missing;
   const { supabase, userId } = await requireUser(`/orders/${orderId}`);
@@ -50,7 +51,6 @@ async function Order({ params, search }: { params: Params; search: Search }) {
       <p role="status" className="break-keep font-bold text-primary">{toldOf(order)}</p>
       <h1 className="mt-1 text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{order.book_title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">주문번호 {order.order_no} · {formatShortDay(order.created_at)}</p>
-      {added && order.status === "requested" && !order.paid_at && <p className="mt-3 break-keep leading-relaxed">주문을 신청했어요. 금액과 입금 방법은 여기에서 알려 드릴게요.</p>}
       <div className="mt-8 grid gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-16">
         {order.price_won !== null && (
           <section aria-labelledby="payment" className="space-y-5 lg:order-2 lg:max-w-md">
@@ -83,7 +83,8 @@ async function Order({ params, search }: { params: Params; search: Search }) {
             {order.tracking && <div><dt className="text-sm text-muted-foreground">배송</dt><dd className="[overflow-wrap:anywhere]">{order.tracking}</dd></div>}
             {order.message && <div><dt className="text-sm text-muted-foreground">안내</dt><dd className="whitespace-pre-line [overflow-wrap:anywhere]">{order.message}</dd></div>}
           </dl>
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <ToLibrary />
             {waiting || order.cancel_asked_at ? null
               : early && !order.paid_at ? <CancelOrder id={orderId} refund={null} />
               : order.status === "requested" && card ? <CancelOrder id={orderId} refund={won(order.price_won! - order.refunded_won)} />

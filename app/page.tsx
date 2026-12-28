@@ -1,5 +1,4 @@
 import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
 import clubCover from "@/assets/landing/club-cover.webp";
 import clubOpen from "@/assets/landing/club-open.webp";
 import friendsOpen from "@/assets/landing/friends-open.webp";
@@ -16,7 +15,7 @@ import twoOpen from "@/assets/landing/two-open.webp";
 import { Logo } from "@/components/brand";
 import { displayFont } from "@/components/display-font";
 import { SiteFooter } from "@/components/site-footer";
-import { Button } from "@/components/ui/button";
+import { HeaderEntrance, Start } from "@/features/landing/entrance";
 import { Reveal } from "@/features/landing/reveal";
 import { Mailer } from "@/features/landing/mailer";
 import { OpenSample } from "@/features/landing/sample-book";
@@ -27,7 +26,6 @@ import { cn } from "@/lib/utils";
 const container = "mx-auto w-full max-w-[1240px] px-5 lg:px-10";
 const heading = `${displayFont.className} break-keep text-[34px] leading-[1.25] lg:text-[56px]`;
 const lead = "break-keep text-[17px] leading-relaxed lg:text-xl lg:leading-relaxed";
-const Start = ({ className }: { className?: string }) => <Button asChild size="xl" className={className}><Link href="/library">시작하기</Link></Button>;
 
 /** On opening the page: the words rise, the photos come together. */
 const enter = "animate-in fade-in fill-mode-both duration-700 ease-out motion-reduce:animate-none";
@@ -57,7 +55,7 @@ export default function LandingPage() {
     <>
       <header className={cn(container, "absolute inset-x-0 top-0 z-20 flex h-16 items-center justify-between lg:h-20")}>
         <span className="text-primary"><Logo className="h-8 lg:h-9" /></span>
-        <Link href="/library" className="inline-flex min-h-11 items-center font-bold">내 책장</Link>
+        <HeaderEntrance />
       </header>
 
       <main>

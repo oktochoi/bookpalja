@@ -181,6 +181,7 @@ describe("paying for printed books", () => {
     const before = await migrate("20261229000000");
     const shape = "select table_name || '.' || column_name as v from information_schema.columns where table_schema in ('public', 'private') union all select oid::regprocedure || md5(prosrc) from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) order by 1";
     await paid();
+    await db.exec(rollbackSql("20270101040000_answers"));
     await db.exec(rollbackSql("20270101030000_memory_photos"));
     await db.exec(rollbackSql("20270101020000_empty_frames"));
     await db.exec(rollbackSql("20270101010000_album_news"));

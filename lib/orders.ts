@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { formatShortDay } from "@/lib/friends";
 import type { Database, OrderStatus } from "@/lib/supabase/database.types";
 
 export const ORDER_BUCKET = "orders";
@@ -10,7 +11,7 @@ export const MAX_QUANTITY = 100;
 /** In the order things happen. `label` is for admins, `told` for the person who ordered. */
 export const ORDER_STATUS: Record<OrderStatus, { label: string; told: string }> = {
   unpaid: { label: "결제 전", told: "아직 결제하지 않은 주문이에요." },
-  requested: { label: "새 주문", told: "신청을 받았어요. 확인하고 안내할게요." },
+  requested: { label: "새 주문", told: "신청을 받았어요. 금액과 입금 방법은 여기에서 알려 드릴게요." },
   confirmed: { label: "확인함", told: "주문을 확인했어요." },
   printing: { label: "제작 중", told: "책을 만들고 있어요." },
   shipped: { label: "발송함", told: "책을 보냈어요." },
@@ -59,13 +60,33 @@ export const readOrder = (row: OrderRow): OrderRow => ({
   cancel_reason: row.cancel_reason ?? "",
 });
 
-type Told = Pick<OrderRow, "status" | "payment_way" | "paid_at" | "refunded_won" | "cancel_asked_at">;
-export function toldOf({ status, payment_way, paid_at, refunded_won, cancel_asked_at }: Told): string {
+type Told = Pick<OrderRow, "status" | "payment_way" | "paid_at" | "refunded_won" | "cancel_asked_at" | "price_won">;
+export function toldOf({ status, payment_way, paid_at, refunded_won, cancel_asked_at, price_won }: Told): string {
   if (status === "canceled" && refunded_won) return "취소하고 환불한 주문이에요.";
   if (status !== "canceled" && paid_at && cancel_asked_at) return "취소를 요청한 주문이에요.";
   if (status === "unpaid" && payment_way === "transfer") return "입금을 기다리고 있어요.";
   if (status === "requested" && paid_at) return payment_way === "card" ? "결제했어요. 확인한 다음 제작을 시작할게요." : "입금을 확인했어요. 곧 제작을 시작할게요.";
+  if (status === "requested" && price_won !== null) return "금액을 알려 드렸어요. 아래 안내를 확인해 주세요.";
   return ORDER_STATUS[status].told;
+}
+
+/** A few words under a book on a shelf. Null: nothing is going on. */
+export function shortly(order: OrderRow): string | null {
+  const { status, paid_at, price_won, created_at } = order;
+  if (status === "canceled") return null;
+  if (paid_at && order.cancel_asked_at) return "취소 요청함";
+  if (status === "requested" && !paid_at && price_won !== null) return "금액 안내가 왔어요";
+  if (status === "requested") return `${paid_at ? "결제함" : "주문 신청함"} · ${formatShortDay(created_at)}`;
+  return { unpaid: order.payment_way === "transfer" ? "입금 기다리는 중" : "아직 결제 전", confirmed: "주문 확인됨", printing: "제작 중", shipped: "발송함", delivered: "배송 완료" }[status];
+}
+/** The latest order of each of one's own books that was not canceled. */
+export async function lastOrders(supabase: SupabaseClient<Database>, userId: string) {
+  const { data, error } = await supabase.from("print_orders").select("*").eq("orderer_id", userId).order("created_at", { ascending: false }).limit(200);
+  if (error) console.error("last orders", error.code, error.message);
+  return (bookId: string) => {
+    const row = data?.find((one) => one.book_id === bookId && one.status !== "canceled");
+    return row && { id: row.id, says: shortly(readOrder(row)) };
+  };
 }
 export const owes = (order: Pick<OrderRow, "status" | "price_won" | "paid_at">) => !order.paid_at && !!order.price_won && order.status !== "canceled";
 /** Ends a transfer's sender name, so the money can be matched to the order. */

@@ -95,6 +95,8 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - `album_members.print_default`, `gift_default`: 참여할 때의 답. 새 기록 양식의 처음 값일 뿐 기록의 허락이 아니다. `set_my_defaults`로만 바꾼다.
 - `gift_links.maker_id`, `ended_at`, `end_reason(maker/owner/left)`: 끝난 링크는 줄을 지우지 않고 연 사람만 지운다. 새 링크를 만들면 새 사람으로 덮어쓴다.
 - `print_asks(book_id, memory_id)`: 인쇄 허락 요청. `ask_to_print`, `asked_of_me`, `answer_print_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다.
+- `gift_asks(book_id, memory_id)`: 선물 허락 요청. `ask_for_gift`, `gifts_asked_of_me`, `answer_gift_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다. 앨범을 나가면 지워진다.
+- `album_members.answer`: 방장이 거절했으면 `rejected`, 내보냈으면 `removed`. 스스로 나갔거나 다시 요청하면 비운다. 본인은 `my_answers`로 읽고 `forget_answer`로 닫는다.
 - `print_orders_consent` trigger: 책에 인쇄 허락이 없는 기록이 있으면 `PT409 no print consent`.
 
 ## 새 기록 알림 (20270101010000_album_news.sql)

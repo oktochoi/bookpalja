@@ -28,7 +28,7 @@ async function Gift({ params }: { params: Params }) {
     return (
       <>
         <h1 className="break-keep text-2xl font-bold leading-snug">{error ? "선물을 불러오지 못했어요." : "이 책을 열 수 없어요."}</h1>
-        <p className="mt-3 break-keep leading-relaxed text-muted-foreground">{error ? "잠시 후 링크를 다시 열어 주세요." : "보낸 사람에게 확인해 주세요. 이미 받은 책이라면 내 책장에 있어요."}</p>
+        <p className="mt-3 break-keep leading-relaxed text-muted-foreground">{error ? "잠시 후 링크를 다시 열어 주세요." : "기간이 지났거나 보낸 사람이 거둔 선물이에요. 기간이 지나기 전에 열어 본 책은 내 책장에 있어요."}</p>
         {!error && <Button asChild variant="outline" size="lg" className="mt-7"><Link href="/library">내 책장으로</Link></Button>}
       </>
     );

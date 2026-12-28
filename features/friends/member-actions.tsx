@@ -20,17 +20,18 @@ const afterwards = (books: AlbumGift[], leaving: boolean) => {
 export const AnswerRequest = ({ albumId, userId, name }: Person) => (
   <div className="flex gap-2">
     <ActionButton label="승인" name={`${name} 승인`} variant="default" className="px-5" run={() => decideMember(albumId, userId, "approved")} />
-    <ActionButton label="거절" name={`${name} 거절`} run={() => decideMember(albumId, userId, "rejected")} />
+    <ActionButton label="거절" name={`${name} 거절`} done={`${name}님의 요청을 거절했어요.`} run={() => decideMember(albumId, userId, "rejected")} />
   </div>
 );
 
-export const RemoveMember = ({ albumId, userId, name, books }: Person & { books: AlbumGift[] }) => (
+export const RemoveMember = ({ albumId, userId, name, books, others }: Person & { books: AlbumGift[]; /** Books others gave away, which this person may have opened. */ others: boolean }) => (
   <ActionButton
     label="내보내기"
     name={`${name} 내보내기`}
     variant="ghost"
+    done={`${name}님을 내보냈어요.`}
     run={() => decideMember(albumId, userId, "revoked")}
-    confirm={{ title: `${name}님을 내보낼까요?`, text: `앨범을 더 이상 볼 수 없게 돼요. 올린 기록은 앨범에 남지만 책에서는 빠져요.${afterwards(books, false)}\n다시 부르려면 새 초대 링크를 보내면 돼요.`, label: "내보내기" }}
+    confirm={{ title: `${name}님을 내보낼까요?`, text: `앨범을 더 이상 볼 수 없게 돼요. 올린 기록은 앨범에 남지만 책에서는 빠져요.${afterwards(books, false)}${others ? "\n다른 책의 선물 링크를 받았다면 그 책은 계속 볼 수 있어요. 막으려면 ‘앨범 밖으로 보낸 선물’에서 링크를 꺼 주세요." : ""}\n다시 부르려면 새 초대 링크를 보내면 돼요.`, label: "내보내기" }}
   />
 );
 

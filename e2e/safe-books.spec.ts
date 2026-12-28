@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { befriend, createAlbum, signUp } from "./accounts";
-import { saved, visible, write } from "./book-steps";
+import { orderFromShelf, saved, visible, write } from "./book-steps";
 
 /** A diary of everything in the album, up to where it is confirmed. */
 async function diary(page: Page, album: string) {
@@ -60,7 +60,7 @@ test("a photo that leaves the album takes its frame along, and the order goes on
   await expect(page.getByRole("button", { name: "하린 내보내기" })).toHaveCount(0);
   await page.getByRole("link", { name: /^← 빈 액자 앨범/ }).click();
   await page.getByRole("link", { name: /^우리의 책/ }).click();
-  await page.getByRole("link", { name: "빈 액자 앨범 종이책 주문" }).click();
+  await orderFromShelf(page, "빈 액자 앨범");
   await expect(page.getByText(/더 이상 쓸 수 없는 사진이나 글/)).toBeVisible();
   await page.getByRole("link", { name: "책 열기" }).click();
   await expect(visible(page, /사진과 글이 빠졌어요/)).toBeVisible();

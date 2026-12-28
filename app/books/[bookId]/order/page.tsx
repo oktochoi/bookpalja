@@ -11,6 +11,7 @@ import { FormLoading } from "@/components/loading";
 import { FrontCover } from "@/features/books/book-shelf";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { BookCheck, type Refused } from "@/features/orders/book-check";
+import { LookInside } from "@/features/orders/look-inside";
 import { OrderForm } from "@/features/orders/order-form";
 import { requireUser } from "@/lib/auth/user";
 import { type BookMemory, bookMemories } from "@/lib/books";
@@ -78,13 +79,14 @@ async function Order({ params }: { params: Params }) {
             <p className="font-bold [overflow-wrap:anywhere]">{book.title}</p>
             <p className="mt-1 text-sm text-muted-foreground">A5 · {pageCount}쪽 · 중철 제본</p>
             {way !== "quote" && shop && <p className="mt-1 text-sm font-bold">한 권 {won(priceOf(shop, pageCount, 1).unit)}</p>}
+            <LookInside book={document} className="mt-3 bg-card md:mt-4 md:w-full" />
           </div>
         </div>
         <div>
           <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug`}>종이책으로 받아 볼까요?</h1>
           <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">{way === "quote"
-            ? "지금은 신청만 받아요. 금액과 입금 방법은 확인한 다음 ‘내 주문’에서 알려 드리고, 그전에는 언제든 취소할 수 있어요. 신청한 뒤에 고친 내용은 들어가지 않아요."
-            : `주문한 다음 ${way === "card" ? "카드로 결제해요" : "계좌로 입금해요"}. 주문한 뒤에 고친 내용은 들어가지 않아요.`}</p>
+            ? "지금은 신청만 받아요. 금액과 입금 방법은 확인한 다음 ‘내 주문’에서 알려 드리고, 그전에는 언제든 취소할 수 있어요."
+            : `주문한 다음 ${way === "card" ? "카드로 결제해요" : "계좌로 입금해요"}.`}</p>
           <BookCheck bookId={bookId} revision={book.revision} pageNames={pageNames} problems={problems} refused={refused} canAsk={canAsk}>
             <OrderForm bookId={bookId} way={way} prices={way === "quote" ? null : shop} pages={pageCount} revision={book.revision} />
           </BookCheck>

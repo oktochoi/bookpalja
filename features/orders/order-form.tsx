@@ -66,6 +66,7 @@ function Form({ bookId, way, prices, pages, revision }: Props) {
         {fields.agree && <p className="text-destructive">{fields.agree}</p>}
       </div>
       {error && <p role="alert" className="break-keep font-bold text-destructive">{error}</p>}
+      <p className="break-keep font-bold">{way === "quote" ? "신청한" : "주문한"} 뒤에 고친 내용은 들어가지 않아요.</p>
       <Button size="lg" className="w-full px-10 md:w-auto" disabled={pending}>{pending ? "인쇄 파일을 만드는 중…" : way === "quote" ? "주문 신청하기" : price ? `${won(price.total)} 주문하기` : "주문하기"}</Button>
     </form>
   );

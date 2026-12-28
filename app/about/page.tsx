@@ -5,6 +5,7 @@ import Link from "next/link";
 import friendsOpen from "@/assets/landing/friends-open.webp";
 import { InfoPage, InfoSection } from "@/components/info-page";
 import { Button } from "@/components/ui/button";
+import { Start } from "@/features/landing/entrance";
 
 export const metadata: Metadata = { title: "모아 소개", description: "함께 사진을 모으고 꾸며 한 권으로 만드는 비공개 앨범, 모아." };
 
@@ -23,7 +24,7 @@ export default function AboutPage() {
         <InfoSection title="우리끼리"><p>{WHO_SEES}</p></InfoSection>
       </div>
       <div className="mt-14 flex flex-wrap gap-3">
-        <Button asChild size="xl"><Link href="/library">시작하기</Link></Button>
+        <Start />
         <Button asChild size="xl" variant="outline"><Link href="/help">이용 안내</Link></Button>
       </div>
     </InfoPage>

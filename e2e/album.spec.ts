@@ -153,3 +153,26 @@ test("what others add appears by itself, and the shelf tells of it until it was 
   await expect(page.getByText(/새 기록/).filter({ visible: true })).toHaveCount(0);
   await friend.context().close();
 });
+
+test("an album has one thing to do in each state, the same on every width", async ({ page }) => {
+  await signUp(page, "옥토");
+  const album = await createAlbum(page, "단추 앨범");
+  const main = page.getByRole("main");
+  const blue = () => main.getByRole("link").filter({ visible: true }).evaluateAll((all) => all.filter((link) => link.classList.contains("bg-primary")).map((link) => link.textContent));
+  const everywhere = async (address: string, name: string) => {
+    for (const width of [390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(address);
+      await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect.poll(blue, `${address} at ${width}`).toEqual([name]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  };
+  await everywhere(album, "첫 사진 추가하기");
+  await expect(main.getByRole("link", { name: "책 만들기" })).toHaveCount(0);
+  await page.goto(`${album}/books/new`);
+  await expect(page.getByText("사진을 먼저 추가해 주세요.")).toBeVisible();
+  await write(page, album, ["#3248be"], "바다", "2026-08-01");
+  await everywhere(album, "사진 추가");
+  await everywhere(`${album}?tab=books`, "책 만들기");
+});

@@ -20,6 +20,7 @@ export const albumGrid = "grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:gr
 
 export const ShelfLoading = () => (
   <Loading className="mt-8">
+    <Bone className="mb-6 h-7 w-14 lg:h-8" />
     <div className={albumGrid}>
       {[0, 1, 2].map((n) => (
         <div key={n} className={cn(n > 0 && "max-sm:hidden")}>

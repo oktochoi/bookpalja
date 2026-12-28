@@ -15,7 +15,7 @@ type Params = Promise<{ sharedId: string }>;
 
 async function Read({ params }: { params: Params }) {
   const { sharedId } = await params;
-  const hidden = <Notice title="이 책을 볼 수 없어요." action={<ToLibrary />}>지워졌거나 나에게 공개되지 않은 책이에요.</Notice>;
+  const hidden = <Notice title="이 책을 볼 수 없어요." action={<ToLibrary />}>책이 지워졌거나, 보낸 사람이 선물을 거뒀거나, 나에게 공개되지 않은 책이에요.</Notice>;
   if (!z.uuid().safeParse(sharedId).success) return hidden;
   const { supabase } = await requireUser(`/read/${sharedId}`);
   const { data: book, error } = await supabase.rpc("read_shared_book", { target: sharedId });

@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, LayoutTemplate, PencilRuler } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PrivatePhoto } from "@/components/private-photo";
@@ -107,6 +108,13 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
         <div className="grid max-w-[760px] gap-4 md:grid-cols-2">
             {decorated && memories.length > 0 && (
               <Way icon={<LayoutTemplate aria-hidden />} name="템플릿으로 시작하기" onClick={() => { if (cover === "plain") setCover(null); go("style"); }}>스타일과 기록을 고르면 날짜순으로 놓아 드려요. 다 고칠 수 있어요.</Way>
+            )}
+            {decorated && !memories.length && (
+              <div className="rounded-xl border-2 border-dashed border-input p-6">
+                <p className="text-lg font-bold text-muted-foreground">템플릿으로 시작하기</p>
+                <p className="mt-2 break-keep">사진을 먼저 추가해 주세요.</p>
+                <Button asChild size="lg" className="mt-4"><Link href={`/albums/${albumId}/memories/new`}>사진 추가</Link></Button>
+              </div>
             )}
             <Way icon={<PencilRuler aria-hidden />} name="자유롭게 만들기" onClick={() => go("free")}>표지만 있는 빈 책에 사진과 글을 직접 놓아요.</Way>
         </div>

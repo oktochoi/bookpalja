@@ -529,3 +529,12 @@
 - 실기기/실물 검사: 없음. Chrome의 휴대폰 너비에서만 확인.
 - 미해결 및 다음 작업: 가로로 든 휴대폰(D-03)은 계획대로 뒤로 미룸. 다음은 5단계 흐름(가입, 초대, 앨범, 주문, 선물, 책장).
 - 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md.
+
+### 2026-12-28 | 디자인 개선 5단계: 가입, 초대, 앨범, 주문, 선물
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 5단계.
+- 실제 변경 파일: supabase/(migrations, rollback)/20270101040000_answers.sql, lib/orders.ts, features/(landing, friends, books, orders, sharing), app/(첫 화면, 소개, 초대, 앨범, 멤버, 책장, 주문, 공유, 선물, 읽기), components/loading.tsx, tests/db, e2e, docs/(ADMIN, DATABASE, DECISIONS, UX_FLOW).
+- 확인된 결과: 로그인한 사람은 첫 화면에서 바로 책장으로 간다. 참여 요청이 거절되거나 앨범에서 내보내지면 책장에 알림이 한 번 보인다. 앨범의 파란 단추는 상태마다 하나이고 1024px 미만에서는 아래에 붙는다. 주문은 책장의 "⋯" 메뉴에서 한다. 책을 만든 사람이 다른 멤버에게 선물 허락을 물을 수 있다. 390, 768, 1440px 화면을 눈으로 확인.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 119개 모두 통과. 그 전 e2e 실행에서는 개발 서버가 약 45초 멈춰 5개가 실패했고, 다시 돌려 통과했다.
+- 실기기/실물 검사: 없음.
+- 미해결 및 다음 작업: 새 migration은 실제 Supabase에 적용 전(ADMIN.md 18번). 배포 전에 16, 17, 18번을 먼저 실행해야 한다. 다음은 6단계 공통 모양.
+- 관련 결정 문서: DECISIONS.md ADR-043.

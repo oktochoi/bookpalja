@@ -1,8 +1,6 @@
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import { Package } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { Button } from "@/components/ui/button";
 import { bookFonts } from "@/features/editor/fonts";
 import { ElementView, albumThumb, elementTransform } from "@/features/editor/element-view";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
@@ -30,7 +28,8 @@ export function FrontCover({ cover, className }: { cover: ShelfBook["cover"]; cl
   );
 }
 
-export function BookCard({ book }: { book: ShelfBook }) {
+/** `album`: whose book it is, where books of several albums stand together. */
+export function BookCard({ book, album, order }: { book: ShelfBook; album?: string; order?: { id: string; says: string | null } }) {
   const address = `/books/${book.id}/edit`;
   return (
     <div className="group">
@@ -40,11 +39,11 @@ export function BookCard({ book }: { book: ShelfBook }) {
       <div className="mt-3 flex items-start justify-between gap-1">
         <Link href={address} className="min-w-0 flex-1 rounded-md pt-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
           <span className="block truncate font-bold">{book.title}</span>
-          <span className="text-sm text-muted-foreground">{book.page_count}쪽</span>
+          <span className="block truncate text-sm text-muted-foreground">{book.page_count}쪽{album && ` · ${album} 앨범`}</span>
         </Link>
-        <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} />
+        <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} ordered={!!order} />
       </div>
-      <Button asChild variant="outline" className="mt-2 w-full bg-card px-3"><Link href={`/books/${book.id}/order`} aria-label={`${book.title} 종이책 주문`}><Package aria-hidden />종이책 주문</Link></Button>
+      {order?.says && <Link href={`/orders/${order.id}`} aria-label={`${book.title} 주문 보기: ${order.says}`} className="inline-flex min-h-11 items-center break-keep text-sm font-bold text-primary underline underline-offset-4">{order.says}</Link>}
     </div>
   );
 }

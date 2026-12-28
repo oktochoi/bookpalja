@@ -95,6 +95,15 @@ export async function askToJoin(token: string, answers: Defaults | null, name?: 
   return {};
 }
 
+/** Puts away what an album answered. */
+export async function forgetAnswer(albumId: string): Promise<void> {
+  if (!isId(albumId)) return;
+  const { supabase } = await requireUser("/library");
+  const { error } = await supabase.rpc("forget_answer", { target_album: albumId });
+  if (error) console.error("forgetAnswer", error.code, error.message);
+  else revalidatePath("/library");
+}
+
 /** What new memories start with. Those already there keep their own answers. */
 export async function setDefaults(albumId: string, answers: Defaults): Promise<Result> {
   if (!isId(albumId)) return { error: FAILED };
@@ -108,13 +117,13 @@ export async function setDefaults(albumId: string, answers: Defaults): Promise<R
   return {};
 }
 
-/** Someone wants to print a book with photos of yours in it. */
-export async function answerPrintAsk(albumId: string, bookId: string, allow: boolean): Promise<Result> {
+/** Someone wants to print a book with photos of yours in it, or to give it to people outside. */
+export async function answerAsk(kind: "print" | "gift", albumId: string, bookId: string, allow: boolean): Promise<Result> {
   if (!isId(albumId) || !isId(bookId)) return { error: FAILED };
   const { supabase } = await requireUser(`/albums/${albumId}`);
-  const { error } = await supabase.rpc("answer_print_ask", { target_book: bookId, allow: allow === true });
+  const { error } = await supabase.rpc(kind === "gift" ? "answer_gift_ask" : "answer_print_ask", { target_book: bookId, allow: allow === true });
   if (error) {
-    console.error("answerPrintAsk", error.code, error.message);
+    console.error("answerAsk", error.code, error.message);
     return { error: FAILED };
   }
   revalidatePath(`/albums/${albumId}`, "layout");

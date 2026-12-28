@@ -92,7 +92,7 @@ async function Friends({ params }: { params: Params }) {
                   <b>{person.name}</b>
                   <span className="text-sm text-muted-foreground">{person.userId === userId && " · 나"}{person.role === "owner" && " · 방장"}</span>
                 </span>
-                {isOwner && person.role !== "owner" && <RemoveMember {...person} books={books.filter((book) => book.creator_id === person.userId)} />}
+                {isOwner && person.role !== "owner" && <RemoveMember {...person} books={books.filter((book) => book.creator_id === person.userId)} others={given.some((book) => book.creator_id !== person.userId)} />}
               </li>
             ))}
           </ul>

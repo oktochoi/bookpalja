@@ -7,6 +7,8 @@ import { cancelOrder, confirmDeposit, confirmPaidBack, refundByAdmin } from "./a
 export const CancelOrder = ({ id, refund }: { id: string; refund: string | null }) => (
   <ActionButton
     label="주문 취소"
+    variant="link"
+    className="px-2 text-foreground underline"
     run={() => cancelOrder(id)}
     confirm={{ title: "이 주문을 취소할까요?", text: refund ? `결제한 ${refund}을 카드로 돌려드려요. 책은 그대로 남아요.` : "책은 그대로 남아서 언제든 다시 주문할 수 있어요.", label: "주문 취소하기" }}
   />

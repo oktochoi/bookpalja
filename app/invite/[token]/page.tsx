@@ -73,6 +73,9 @@ async function Invite({ params }: { params: Params }) {
         <p>사진과 글을 함께 모아 책으로 만드는 앨범이에요. 참여를 요청하고 {invite.owner_name}님이 승인하면 열려요.</p>
         {session?.claims ? <JoinForm token={token} named={!nameless} asks={!!invite.asks} /> : (
           <div className="space-y-3">
+            <p className="text-sm"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>이미 계정이 있어요</Link></p>
+            <JoinForm token={token} named={false} asks={!!invite.asks} />
+            <p className="text-sm"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 요청하기</Link></p>
             {inApp && (
               <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">
                 <p className="font-bold">나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요.</p>
@@ -80,11 +83,6 @@ async function Invite({ params }: { params: Params }) {
                 {kakao && <Button asChild variant="outline" className="mt-3"><a href={`kakaotalk://web/openExternal?url=${encodeURIComponent(`${await origin()}/invite/${token}`)}`}>다른 브라우저로 열기</a></Button>}
               </div>
             )}
-            <JoinForm token={token} named={false} asks={!!invite.asks} />
-            <p className="flex flex-wrap justify-center gap-x-6 text-sm">
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>이미 계정이 있어요</Link>
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 참여하기</Link>
-            </p>
           </div>
         )}
         <p className="border-t pt-4 text-left text-sm">{WHO_SEES}{published().policies && <> <Link href="/privacy" className="underline underline-offset-4">개인정보 처리방침</Link></>}</p>

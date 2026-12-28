@@ -5,9 +5,11 @@ import { ShareLink } from "@/components/share-link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/features/friends/action-button";
 import { GIFT_MESSAGE_MAX } from "@/lib/sharing";
-import { createGift, sendAgain, takeBackGift } from "./actions";
+import { askForGift, createGift, sendAgain, takeBackGift } from "./actions";
 
 export const SendAgain = ({ bookId }: { bookId: string }) => <ActionButton label="바뀐 내용 보내기" variant="default" className="px-5" run={() => sendAgain(bookId)} />;
+
+export const AskForGift = ({ bookId }: { bookId: string }) => <ActionButton label="선물 허락 부탁하기" className="mt-4 bg-card" run={() => askForGift(bookId)} />;
 
 type GiftProps = { bookId: string; title: string; /** Null when no link works now. */ until: string | null; readers: number; given: boolean };
 
@@ -29,7 +31,7 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
       <h2 id="gift" className="text-lg font-bold">링크로 선물하기</h2>
       {shown ? (
         <>
-          <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">이 링크는 지금만 보여요. {until}까지 열 수 있고, 링크를 가진 사람은 누구나 책을 볼 수 있어요.</p>
+          <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">이 화면을 나가면 링크를 다시 볼 수 없으니 지금 복사해 두세요. {until}까지 열 수 있고, 링크를 가진 사람은 누구나 책을 볼 수 있어요.</p>
           <ShareLink link={shown} label="선물 링크" title={title} text={`'${title}' 책을 선물할게요.`} />
         </>
       ) : (

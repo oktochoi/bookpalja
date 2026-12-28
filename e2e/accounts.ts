@@ -45,11 +45,11 @@ export async function befriend(page: Page, browser: Browser, album: string, name
   await expect(page.getByRole("heading", { name: "멤버 초대" })).toBeVisible();
   const first = page.getByRole("button", { name: "초대 링크 만들기" });
   if (await first.count()) await first.click();
-  const link = await page.getByLabel("초대 링크").inputValue();
+  const link = await page.getByLabel("초대 링크", { exact: true }).inputValue();
   const friend = await someoneElse(browser);
   await friend.goto(link);
   await friend.getByLabel("이름").fill(name);
-  await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
+  await friend.getByRole("button", { name: "참여 요청하기" }).click();
   await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();
   await page.getByRole("button", { name: `${name} 승인` }).click();
   await expect(page.getByRole("button", { name: `${name} 내보내기` })).toBeVisible();

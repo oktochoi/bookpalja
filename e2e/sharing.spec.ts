@@ -90,7 +90,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await write(page, album, [], "옥토의 글", "2026-08-01");
   await page.getByRole("link", { name: "멤버 초대" }).click();
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
-  const invite = await page.getByLabel("초대 링크").inputValue();
+  const invite = await page.getByLabel("초대 링크", { exact: true }).inputValue();
 
   // Someone who first opened a gift gives a name when joining.
   await makeBook(page, album, "첫 책");
@@ -103,7 +103,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await expect(friend.getByRole("heading", { level: 1, name: "첫 책", exact: true })).toBeVisible();
   await friend.goto(invite);
   await friend.getByLabel("이름").fill("하린");
-  await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
+  await friend.getByRole("button", { name: "참여 요청하기" }).click();
   await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "하린 승인" }).click();

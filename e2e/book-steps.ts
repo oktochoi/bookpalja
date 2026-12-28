@@ -54,3 +54,8 @@ export async function makeBook(page: Page, album: string, title: string) {
   await expect(page.getByTestId("book-canvas")).toBeVisible();
   return page.url();
 }
+/** Ordering is in the "⋯" of a book on a shelf. */
+export async function orderFromShelf(page: Page, title: string) {
+  await page.getByRole("button", { name: `${title} 관리` }).click();
+  await page.getByRole("menuitem", { name: "종이책 주문" }).click();
+}

@@ -231,7 +231,7 @@ test("book and friend pages fit phone, tablet and PC", async ({ page }) => {
   const book = await makeBook(page, album, "띄어쓰기없는아주긴책이름이에요".repeat(2));
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
-  const link = await page.getByLabel("초대 링크").inputValue();
+  const link = await page.getByLabel("초대 링크", { exact: true }).inputValue();
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     for (const path of [album, album, `${album}/friends`, `${album}/books/new`, "/library", book, link]) {

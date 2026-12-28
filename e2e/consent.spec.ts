@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { FAKE, befriend, createAlbum, signUp, someoneElse } from "./accounts";
-import { fillOrder, makeBook, menu, put, saved, tool, visible, write } from "./book-steps";
+import { fillOrder, makeBook, menu, orderFromShelf, put, saved, tool, visible, write } from "./book-steps";
 
 async function giveAway(page: Page) {
   await menu(page, "공유하기");
@@ -62,7 +62,7 @@ test("the owner ends a friend's gift, and answers given when joining start each 
   const album = await createAlbum(page, "답하는 앨범");
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
-  const invitation = await page.getByLabel("초대 링크").inputValue();
+  const invitation = await page.getByLabel("초대 링크", { exact: true }).inputValue();
   const friend = await someoneElse(browser);
   await friend.goto(invitation);
   await friend.getByLabel("이름").fill("하린");
@@ -70,7 +70,7 @@ test("the owner ends a friend's gift, and answers given when joining start each 
   await expect(print).not.toBeChecked();
   await expect(friend.getByLabel(wantsGift)).not.toBeChecked();
   await print.check();
-  await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
+  await friend.getByRole("button", { name: "참여 요청하기" }).click();
   await page.getByRole("button", { name: "하린 승인" }).click();
   await expect(friend).toHaveURL(album);
 
@@ -120,7 +120,7 @@ test("permission to print is asked for and given before any address is typed", a
   await saved(page);
   // From the album, where nothing was checked before.
   await page.goto(`${album}?tab=books`);
-  await page.getByRole("link", { name: "우리 책 종이책 주문" }).click();
+  await orderFromShelf(page, "우리 책");
   const check = page.getByRole("region", { name: "인쇄 확인" });
   await expect(check.getByText("하린님의 허락이 필요한 기록 2개")).toBeVisible();
   await expect(check.getByRole("link", { name: "3쪽 사진 고치기" })).not.toHaveCount(0);
@@ -160,5 +160,32 @@ test("permission to print is asked for and given before any address is typed", a
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByLabel("받는 사람")).toBeVisible();
   await expect(page.getByLabel("받는 사람")).toHaveValue("김하린");
+  await friend.context().close();
+});
+
+test("a friend's photo is asked for before the book is given to people outside", async ({ page, browser }) => {
+  test.slow();
+  await signUp(page, "방장");
+  const album = await createAlbum(page, "선물할 앨범");
+  const friend = await befriend(page, browser, album, "하린");
+  await write(friend, album, ["#3248be"], "첫 바다", "2026-12-18");
+  await makeBook(page, album, "우리 선물");
+  await put(page, { photo: 1 });
+  await saved(page);
+  await page.goto(page.url().replace("/edit", "/share"));
+  const left = page.getByRole("region", { name: "선물에서 빠지는 기록" });
+  await expect(left.getByText("하린님이 앨범 밖에서 보는 것을 허락하지 않은 기록 1개")).toBeVisible();
+  await friend.goto(album);
+  await left.getByRole("button", { name: "선물 허락 부탁하기" }).click();
+  await expect(left.getByText("답을 기다리고 있어요", { exact: false })).toBeVisible();
+  await expect(left.getByRole("button", { name: "선물 허락 부탁하기" })).toHaveCount(0);
+  // Nobody reloads anything.
+  await expect(friend.getByText("방장님이 ‘우리 선물’ 책을 선물할 때 내 기록 1개도 보여 주고 싶어 해요.")).toBeVisible();
+  await friend.getByRole("button", { name: "우리 선물 선물 허락하기" }).click();
+  await expect(friend.getByText("선물에 보이는 것을 허락했어요.")).toBeVisible();
+  await expect(left).toHaveCount(0);
+  // Only that was allowed, not printing.
+  await friend.getByRole("link", { name: /12월 18일.*기록 보기/ }).click();
+  await expect(friend.getByRole("definition")).toHaveText(["허락 안 함", "허락함"]);
   await friend.context().close();
 });

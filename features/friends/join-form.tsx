@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { askToJoin } from "./actions";
 
 const PROBLEMS: Record<string, string> = {
-  anonymous_provider_disabled: "지금은 가입 없이 참여할 수 없어요. 아래의 ‘가입하고 참여하기’를 눌러 주세요.",
+  anonymous_provider_disabled: "지금은 가입 없이 참여할 수 없어요. 아래의 ‘가입하고 요청하기’를 눌러 주세요.",
   over_request_rate_limit: "이 인터넷 연결에서 참여가 너무 많았어요. 잠시 후 다시 시도하거나 가입해 주세요.",
 };
 
@@ -57,7 +57,7 @@ export function JoinForm({ token, named, asks }: { token: string; named: boolean
         </fieldset>
       )}
       {error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{error}</p>}
-      <Button size="lg" className="w-full" disabled={pending}>{pending ? "요청하는 중…" : named ? "참여 요청하기" : "이름만 적고 참여하기"}</Button>
+      <Button size="lg" className="w-full" disabled={pending}>{pending ? "요청하는 중…" : "참여 요청하기"}</Button>
     </form>
   );
 }
