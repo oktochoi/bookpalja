@@ -18,7 +18,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   // The link leads through signing up and back.
   const friend = await someoneElse(browser);
   await friend.goto(link);
-  await expect(friend.getByText("옥토님이 앨범에 초대했어요.")).toBeVisible();
+  await expect(friend.getByText(/옥토님이 ‘.+’ 앨범에 초대했어요\./)).toBeVisible();
   await expect(friend.getByText("나만 보던 기록")).toHaveCount(0);
   await signUp(friend, "하린", (await friend.getByRole("link", { name: "가입하고 참여하기" }).getAttribute("href"))!);
   await expect(friend).toHaveURL(link);
@@ -27,7 +27,7 @@ test("friends join by link, share memories, and leave the book when they say so"
   await friend.goto(album);
   await expect(friend.getByText("이 앨범을 볼 수 없어요.")).toBeVisible();
   await friend.goto("/library");
-  await expect(friend.getByText("승인을 기다리는 앨범: 여름 동아리")).toBeVisible();
+  await expect(friend.getByRole("listitem").filter({ hasText: "여름 동아리" })).toContainText("승인을 기다리고 있어요 · 옥토님의 앨범");
 
   await page.goto("/library");
   await page.getByRole("link", { name: "참여 요청 1개" }).click();
@@ -145,8 +145,12 @@ test("a friend joins with just a name and can turn that into an account", async 
   await friend.getByRole("button", { name: "확인 메일 받기" }).click();
   await expect(friend.getByText("메일함을 확인해 주세요.")).toBeVisible();
   await friend.goto((await mailLink(friend, email))!);
-  await friend.getByLabel("새 비밀번호").fill(PASSWORD);
-  await friend.getByRole("button", { name: "비밀번호 바꾸기" }).click();
+  await expect(friend.getByRole("heading", { name: "비밀번호를 정해 주세요." })).toBeVisible();
+  await friend.getByLabel("비밀번호", { exact: true }).fill(PASSWORD);
+  await friend.getByRole("button", { name: "계정 만들기" }).click();
+  await expect(friend.getByText("계정을 만들었어요.")).toBeVisible();
+  await expect(friend).toHaveURL(/\/library$/);
+  await expect(friend.getByRole("link", { name: /가입 없는 앨범/ })).toBeVisible(); // nothing was lost on the way
   await openMenu(friend);
   await expect(friend.getByRole("menuitem", { name: "로그아웃" })).toBeVisible();
   await friend.context().close();

@@ -47,7 +47,6 @@ export function AlbumPicker({ photos, words, used, onPhoto, onWords, onClose }: 
             ))}
           </ul>
         ) : <p className="break-keep py-10 text-center text-muted-foreground">책에 넣을 수 있는 글이 아직 앨범에 없어요.</p>}
-        <p className="mt-5 break-keep text-sm text-muted-foreground">쓴 사람이 아직 공유하지 않은 기록은 여기에 없어요.</p>
       </div>
     </Dialog>
   );

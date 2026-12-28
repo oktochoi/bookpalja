@@ -460,3 +460,12 @@
 - 실기기 검사: 없음. 손가락으로 넘기기는 터치 이벤트로 흉내 냈다. 실제 Supabase에는 새 SQL 적용 전. HEIC 사진의 촬영일은 실제 파일로 확인하지 못했다.
 - 다음: 6단계 초대·정책.
 - 관련 결정 문서: DECISIONS.md ADR-040.
+
+### 2026-12-28 | 사용자 테스트 개선 6단계: 초대와 정책
+- 목표: IMPLEMENTATION_PLAN.md 6단계(A1, C1, C2, C3, C4, C5, C9, C14).
+- 실제 변경 파일: app/(invite/[token], library, auth/set-password 신규, auth/confirm, about, help, privacy, terms), features/auth/(actions, auth-form), features/albums/(album-card, album-form), features/editor/album-picker.tsx, components/ui/arrival-toast.tsx(신규), lib/sharing.ts, supabase/templates/change-email.html, docs/LAUNCH_CHECKLIST.md(신규), e2e/. 새 SQL 없음.
+- 동작: 초대 화면이 앨범 이름, 무엇을 하는 앨범인지, 어떻게 열리는지, 누가 보는지 말한다. 사진은 보여 주지 않는다. 카카오톡 안에서는 "나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요."가 먼저 나온다. 기다리는 앨범은 책장에 표지로 보이고 승인되면 저절로 열린다. 이름만으로 참여한 사람은 "비밀번호를 정해 주세요 → 계정 만들기 → 계정을 만들었어요"를 본다. 공개 범위는 어디서나 같은 문장이다. 있지도 않은 비공개 기록 안내를 지웠다.
+- 정책: 처리방침, 약관, 문의의 구조와 문구는 있고 지금의 허락 규칙에 맞췄다. 운영자, 연락처, 보관 기간, 환불 기준이 정해지지 않아 공개 사이트에서는 열리지 않는다. 정할 것은 LAUNCH_CHECKLIST.md에 있다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. 관련 e2e(friends, people, emails, accounts, covers, footer, notices, live) 32개 통과.
+- 실기기 검사: 없음. 카카오톡은 브라우저 이름만 흉내 냈고, 외부 브라우저 열기는 실제 앱에서 확인하지 못했다.
+- 다음: 7단계 화면과 문구.

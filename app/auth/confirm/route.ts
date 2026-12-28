@@ -26,5 +26,7 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.rpc("join_album", { token: invite });
     if (error) console.error("join after sign-up", error.code, error.message); // the page offers it again
   }
-  redirect(next);
+  // Only somebody without an account confirms an address this way. The emails set up in
+  // Supabase may still name the page for changing a password.
+  redirect(type === "email_change" ? "/auth/set-password" : next);
 }

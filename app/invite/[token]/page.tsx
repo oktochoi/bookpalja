@@ -9,9 +9,10 @@ import { BookLoading } from "@/components/loading";
 import { JoinForm } from "@/features/friends/join-form";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { isGuest } from "@/lib/auth/user";
-import { GUEST_NAME } from "@/lib/sharing";
+import { GUEST_NAME, WHO_SEES } from "@/lib/sharing";
 import { isInviteToken } from "@/lib/friends";
 import { origin } from "@/lib/origin";
+import { published } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 // The address is the secret, so it must not travel in referrers or search results.
@@ -57,13 +58,14 @@ async function Invite({ params }: { params: Params }) {
     <>
       {watch}
       {cover}
-      <Card title={`${invite.owner_name}님이 앨범에 초대했어요.`}>
-        <p>비공개 앨범이라 {invite.owner_name}님이 승인하면 볼 수 있어요. 앨범에 올린 사진은 모두 함께 봐요.</p>
+      <Card title={`${invite.owner_name}님이 ‘${invite.title}’ 앨범에 초대했어요.`}>
+        <p>사진과 글을 함께 모아 책으로 만드는 앨범이에요. 참여를 요청하고 {invite.owner_name}님이 승인하면 열려요.</p>
         {session?.claims ? <JoinForm token={token} named={!nameless} asks={!!invite.asks} /> : (
           <div className="space-y-3">
             {inApp && (
               <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">
-                <p>{kakao ? "카카오톡" : "앱"} 안에서 이름만 적고 참여하면 Safari나 Chrome에서는 이어서 볼 수 없어요.</p>
+                <p className="font-bold">나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요.</p>
+                <p className="mt-1">{kakao ? "카카오톡" : "이 앱"} 안에서 참여하면 Safari나 Chrome으로 이어지지 않아요.{!kakao && " 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요."}</p>
                 {kakao && <Button asChild variant="outline" className="mt-3"><a href={`kakaotalk://web/openExternal?url=${encodeURIComponent(`${await origin()}/invite/${token}`)}`}>다른 브라우저로 열기</a></Button>}
               </div>
             )}
@@ -74,6 +76,7 @@ async function Invite({ params }: { params: Params }) {
             </p>
           </div>
         )}
+        <p className="border-t pt-4 text-left text-sm">{WHO_SEES}{published().policies && <> <Link href="/privacy" className="underline underline-offset-4">개인정보 처리방침</Link></>}</p>
       </Card>
     </>
   );

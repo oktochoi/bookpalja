@@ -29,7 +29,7 @@ test("requests and answers show up by themselves, and the link stays the same", 
   await heard(page);
   const second = await (await browser.newContext({ userAgent: "Mozilla/5.0 (iPhone) KAKAOTALK 25.1" })).newPage();
   await second.goto(link);
-  await expect(second.getByText("카카오톡 안에서 이름만 적고", { exact: false })).toBeVisible();
+  await expect(second.getByText("나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요.")).toBeVisible();
   await expect(second.getByRole("link", { name: "다른 브라우저로 열기" })).toHaveAttribute("href", `kakaotalk://web/openExternal?url=${encodeURIComponent(link)}`);
   await second.getByLabel("이름").fill("지우");
   await second.getByRole("button", { name: "이름만 적고 참여하기" }).click();

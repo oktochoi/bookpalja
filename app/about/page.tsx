@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { WHO_SEES } from "@/lib/sharing";
 import Link from "next/link";
 import friendsOpen from "@/assets/landing/friends-open.webp";
 import { InfoPage, InfoSection } from "@/components/info-page";
@@ -19,7 +20,7 @@ export default function AboutPage() {
         <InfoSection title="따로 찍고"><p>초대받은 사람이 각자 찍은 사진과 짧은 글을 앨범에 남겨요. 가입하지 않고 이름만 적어도 참여할 수 있어요.</p></InfoSection>
         <InfoSection title="같이 모아"><p>모은 사진과 글로 A5 책을 만들어요. 한 책을 여럿이 동시에 고치고, 누가 어디를 만지는지 서로 볼 수 있어요.</p></InfoSection>
         <InfoSection title="책으로 받아"><p>다 만든 책은 한 권부터 주문할 수 있어요. 인쇄하고 제본해서 적어 준 주소로 보내요.</p></InfoSection>
-        <InfoSection title="우리끼리"><p>앨범은 비공개예요. 앨범을 만든 사람이 승인한 사람만 사진과 책을 볼 수 있고, 들어온 사람끼리는 모두 함께 써요.</p></InfoSection>
+        <InfoSection title="우리끼리"><p>{WHO_SEES}</p></InfoSection>
       </div>
       <div className="mt-14 flex flex-wrap gap-3">
         <Button asChild size="xl"><Link href="/library">시작하기</Link></Button>

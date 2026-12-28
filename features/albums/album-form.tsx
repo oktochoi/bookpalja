@@ -10,6 +10,7 @@ import { preparePhoto } from "@/features/memories/prepare-photo";
 import { PHOTO_TYPES, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "@/features/memories/upload-photo";
 import { CATEGORY_MAX, COVER_PHOTOS_MAX, type Cover, type CoverStyle, DEFAULT_LAYOUT, FIRST_COLORS, FIRST_PURPOSES, PURPOSES, type Purpose, TITLE_MAX, coverPhotos } from "@/lib/albums";
 import { newId } from "@/lib/new-id";
+import { WHO_SEES } from "@/lib/sharing";
 import type { CoverLayout } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 import { type AlbumState, changeAlbum, createAlbum, setAlbumCover } from "./actions";
@@ -281,7 +282,7 @@ function Form({ today, styles, album }: Props) {
         </div>
 
         <div className="space-y-4">
-          <p className="break-keep text-sm leading-relaxed text-muted-foreground">앨범은 비공개예요. 내가 승인한 사람만 볼 수 있어요.</p>
+          <p className="break-keep text-sm leading-relaxed text-muted-foreground">{WHO_SEES}</p>
           {state.error && <p role="alert" className="break-keep font-bold text-destructive">{state.error}</p>}
           <Button size="lg" className="w-full md:w-auto md:px-10"><span aria-live="polite">{busy ?? (album ? "저장하기" : "앨범 만들기")}</span></Button>
         </div>

@@ -24,3 +24,14 @@ export function AlbumCard({ album, cover, photos, note, fresh = 0 }: { album: { 
     </Link>
   );
 }
+
+/** An album somebody asked to join: only what the invitation showed as well. It opens by itself once they are let in. */
+export const WaitingCard = ({ album }: { album: { title: string; cover_color?: CoverColor; owner_name?: string } }) => (
+  <div>
+    <span aria-hidden className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-input">
+      <BookCover title={album.title} color={album.cover_color ?? "cobalt"} className="w-[43%] opacity-60" />
+    </span>
+    <span className="mt-3 block truncate text-lg font-bold">{album.title}</span>
+    <span className="block break-keep text-sm text-muted-foreground"><b className="text-foreground">승인을 기다리고 있어요</b>{album.owner_name && ` · ${album.owner_name}님의 앨범`}</span>
+  </div>
+);

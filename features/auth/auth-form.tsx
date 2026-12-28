@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PasswordField, TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
-import { type AuthState, keepGuest, login, requestPasswordReset, resendConfirmation, signup, updatePassword } from "./actions";
+import { type AuthState, keepGuest, login, requestPasswordReset, resendConfirmation, setFirstPassword, signup, updatePassword } from "./actions";
 
 const FORMS = {
   login: { action: login, submit: "로그인", busy: "로그인하는 중…" },
@@ -13,6 +13,7 @@ const FORMS = {
   resend: { action: resendConfirmation, submit: "인증 메일 받기", busy: "보내는 중…" },
   forgot: { action: requestPasswordReset, submit: "재설정 메일 받기", busy: "보내는 중…" },
   keep: { action: keepGuest, submit: "확인 메일 받기", busy: "보내는 중…" },
+  first: { action: setFirstPassword, submit: "계정 만들기", busy: "만드는 중…" },
   update: { action: updatePassword, submit: "비밀번호 바꾸기", busy: "바꾸는 중…" },
 };
 export type AuthKind = keyof typeof FORMS;
@@ -62,7 +63,7 @@ export function AuthForm({ kind, next }: { kind: AuthKind; next?: string }) {
   const { action, submit, busy } = FORMS[kind];
   const [state, run, pending] = useActionState<AuthState, FormData>(action, {});
   const [again, resend, resending] = useActionState<AuthState, FormData>(resendConfirmation, {});
-  const isNew = kind === "signup" || kind === "update";
+  const isNew = kind === "signup" || kind === "first" || kind === "update";
 
   const sentTo = state.sentTo ?? again.sentTo;
   if (sentTo) return <SentMail kind={again.sentTo ? "resend" : kind} email={sentTo} next={next} />;
@@ -73,7 +74,7 @@ export function AuthForm({ kind, next }: { kind: AuthKind; next?: string }) {
       {kind === "signup" && (
         <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범을 함께 쓰는 사람에게 보여요." defaultValue={state.values?.name} error={state.fields?.name} />
       )}
-      {kind !== "update" && (
+      {kind !== "update" && kind !== "first" && (
         <TextField label="이메일" name="email" type="email" autoComplete="email" defaultValue={state.values?.email} error={state.fields?.email} />
       )}
       {(kind === "login" || isNew) && (
