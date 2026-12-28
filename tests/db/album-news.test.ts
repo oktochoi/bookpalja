@@ -76,6 +76,9 @@ describe("news of memories", () => {
   it("can be taken back", async () => {
     const before = await migrate("20270101000000");
     const shape = "select table_name || '.' || column_name as v from information_schema.columns where table_schema in ('public', 'private') union all select oid::regprocedure || md5(prosrc) from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) union all select tgname::text from pg_trigger where not tgisinternal order by 1";
+    await db.exec(rollbackSql("20270101040000_answers"));
+    await db.exec(rollbackSql("20270101030000_memory_photos"));
+    await db.exec(rollbackSql("20270101020000_empty_frames"));
     await db.exec(rollbackSql("20270101010000_album_news"));
     expect((await db.query(shape)).rows).toEqual((await before.query(shape)).rows);
     await before.close();

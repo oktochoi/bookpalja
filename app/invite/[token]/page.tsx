@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import { textLink } from "@/components/ui/text-link";
+import type { Metadata, ResolvingMetadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense, cache } from "react";
 import { AppHeader } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
@@ -9,15 +10,26 @@ import { BookLoading } from "@/components/loading";
 import { JoinForm } from "@/features/friends/join-form";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { isGuest } from "@/lib/auth/user";
-import { GUEST_NAME, WHO_SEES } from "@/lib/sharing";
+import { GUEST_NAME, WHO_SEES, invitedTo } from "@/lib/sharing";
 import { isInviteToken } from "@/lib/friends";
 import { origin } from "@/lib/origin";
 import { published } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-// The address is the secret, so it must not travel in referrers or search results.
-export const metadata: Metadata = { title: "초대", referrer: "no-referrer", robots: { index: false } };
 type Params = Promise<{ token: string }>;
+const look = cache(async (token: string) => (isInviteToken(token) ? (await createClient()).rpc("invite_info", { token }) : { data: null, error: null }));
+
+/** KakaoTalk and others show the title and the line below it under a link that was sent. */
+export async function generateMetadata({ params }: { params: Params }, parent: ResolvingMetadata): Promise<Metadata> {
+  const { data: invite } = await look((await params).token);
+  const says = invite
+    ? { title: invitedTo(invite.owner_name, invite.title), description: "가입하지 않고 이름만 적어도 참여할 수 있어요." }
+    : { title: "모아 앨범 초대", description: "사진을 모아 책으로 만드는 앨범이에요." };
+  // Words of its own would otherwise take the picture of the site away.
+  const { openGraph, twitter } = await parent;
+  // The address is the secret, so it must not travel in referrers or search results.
+  return { title: "초대", description: says.description, openGraph: { ...says, images: openGraph?.images }, twitter: { card: "summary_large_image", ...says, images: twitter?.images }, referrer: "no-referrer", robots: { index: false } };
+}
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   <>
@@ -30,7 +42,7 @@ const wide = "w-full";
 async function Invite({ params }: { params: Params }) {
   const { token } = await params;
   const supabase = await createClient();
-  const { data: invite, error } = isInviteToken(token) ? await supabase.rpc("invite_info", { token }) : { data: null, error: null };
+  const { data: invite, error } = await look(token);
   if (error) {
     console.error("invite", error.code, error.message);
     return <Card title="초대를 불러오지 못했어요."><p>잠시 후 링크를 다시 열어 주세요.</p></Card>;
@@ -58,10 +70,13 @@ async function Invite({ params }: { params: Params }) {
     <>
       {watch}
       {cover}
-      <Card title={`${invite.owner_name}님이 ‘${invite.title}’ 앨범에 초대했어요.`}>
+      <Card title={invitedTo(invite.owner_name, invite.title)}>
         <p>사진과 글을 함께 모아 책으로 만드는 앨범이에요. 참여를 요청하고 {invite.owner_name}님이 승인하면 열려요.</p>
-        {session?.claims ? <JoinForm token={token} named={!nameless} asks={!!invite.asks} /> : (
+        {session?.claims ? <JoinForm token={token} named={!nameless} /> : (
           <div className="space-y-3">
+            <p className="text-sm"><Link className={textLink()} href={`/login?${next}`}>이미 계정이 있어요</Link></p>
+            <JoinForm token={token} named={false} />
+            <p className="text-sm"><Link className={textLink()} href={`/signup?${next}`}>가입하고 요청하기</Link></p>
             {inApp && (
               <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">
                 <p className="font-bold">나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요.</p>
@@ -69,11 +84,6 @@ async function Invite({ params }: { params: Params }) {
                 {kakao && <Button asChild variant="outline" className="mt-3"><a href={`kakaotalk://web/openExternal?url=${encodeURIComponent(`${await origin()}/invite/${token}`)}`}>다른 브라우저로 열기</a></Button>}
               </div>
             )}
-            <JoinForm token={token} named={false} asks={!!invite.asks} />
-            <p className="flex flex-wrap justify-center gap-x-6 text-sm">
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>이미 계정이 있어요</Link>
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 참여하기</Link>
-            </p>
           </div>
         )}
         <p className="border-t pt-4 text-left text-sm">{WHO_SEES}{published().policies && <> <Link href="/privacy" className="underline underline-offset-4">개인정보 처리방침</Link></>}</p>

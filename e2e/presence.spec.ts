@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { FAKE, befriend, createAlbum, signUp } from "./accounts";
+import { FAKE, befriend, createAlbum, signUp, signals } from "./accounts";
 import { items, makeBook, put, saved, visible, write } from "./book-steps";
 
 const canvas = (page: Page) => page.getByTestId("book-canvas");
@@ -43,11 +43,12 @@ test("people see who is there, where they look and what they hold", async ({ pag
 
   // The same place on the paper on a much smaller screen, also when zoomed in on one page.
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "펼침", exact: true }).click();
   const paper = (await canvas(friend).boundingBox())!;
   await friend.mouse.move(paper.x + paper.width * 0.75, paper.y + paper.height * 0.4, { steps: 3 });
   await expect(cursor(page)).toContainText("하린");
   await expect.poll(async () => (await onPaper(page, cursor(page))).map((n) => Math.round(n * 100))).toEqual([75, 40]);
-  await page.getByRole("button", { name: "한쪽 크게 보기" }).click();
+  await page.getByRole("button", { name: "한 쪽", exact: true }).click();
   await friend.mouse.move(paper.x + paper.width * 0.75, paper.y + paper.height * 0.41);
   await expect.poll(async () => (await onPaper(page, cursor(page))).map((n) => Math.round(n * 100))).toEqual([50, 41]);
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -143,7 +144,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
   await page.waitForTimeout(800);
 
   // The database decides, also for someone who has not heard of it.
-  await page.request.get(`${FAKE}/test/signals?lost=1`);
+  await signals(page, "lost", friend.url());
   try {
     const late = await friend.context().newPage();
     await late.route("**/rpc/book_room", (route) => route.abort());
@@ -158,7 +159,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
     await saved(late);
     await late.close();
   } finally {
-    await page.request.get(`${FAKE}/test/signals?lost=0`);
+    await signals(page, "heard", friend.url());
   }
 
   // A closed browser does not keep it shut: the mark goes at once, the hold within 20 seconds.

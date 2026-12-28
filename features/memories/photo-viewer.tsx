@@ -2,10 +2,12 @@
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, type TouchEvent, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { PrivatePhoto } from "@/components/private-photo";
 import { Dialog } from "@/components/ui/dialog";
 import { type Memory, formatDay } from "@/lib/memories";
 import { cn } from "@/lib/utils";
+import { Zoomable } from "./zoomable";
 
 /** The address keeps which photo is open, so that going back closes it. */
 const KEY = "photo";
@@ -35,14 +37,13 @@ const watch = (tell: () => void) => {
 };
 
 /** A photo on the page that opens large in the PhotoViewer of the same page. */
-export const Enlarge = ({ id, label, className, children }: { id: string; label: string; className?: string; children: ReactNode }) => (
-  <button type="button" aria-label={label} onClick={() => { window.history.pushState({ viewer: true }, "", address(id)); stepped = true; set(id); }} className={cn("block cursor-zoom-in rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", className)}>
+export const Enlarge = ({ id, label, className, style, children }: { id: string; label: string; className?: string; style?: CSSProperties; children: ReactNode }) => (
+  <button type="button" aria-label={label} style={style} onClick={() => { window.history.pushState({ viewer: true }, "", address(id)); stepped = true; set(id); }} className={cn("block cursor-zoom-in rounded-[2px]", className)}>
     {children}
   </button>
 );
 
-const round = "grid size-12 cursor-pointer place-items-center rounded-full bg-black/45 text-white hover:bg-black/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white [&>svg]:size-6";
-const SWIPE_PX = 50;
+const round = "grid size-12 cursor-pointer place-items-center rounded-full bg-black/45 text-white hover:bg-black/70 focus-visible:outline-white [&>svg]:size-6";
 
 /** The photos of these memories one by one, each with its day, who added it and what they wrote. */
 export function PhotoViewer({ memories, userId, linked = true }: { memories: Memory[]; userId: string; /** Offer the way to the memory; not on its own page. */ linked?: boolean }) {
@@ -80,33 +81,19 @@ export function PhotoViewer({ memories, userId, linked = true }: { memories: Mem
     return () => window.removeEventListener("keydown", hear);
   }, [shown]);
 
-  const from = useRef<{ x: number; y: number } | null>(null);
-  const touch = (event: TouchEvent) => {
-    // Two fingers, or a photo that is already zoomed in, are for looking closer.
-    from.current = event.touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
-  };
-  const lift = (event: TouchEvent) => {
-    if (!from.current) return;
-    const x = event.changedTouches[0].clientX - from.current.x;
-    const y = event.changedTouches[0].clientY - from.current.y;
-    from.current = null;
-    if (Math.abs(x) > SWIPE_PX && Math.abs(x) > Math.abs(y) * 1.5) go(x < 0 ? 1 : -1);
-  };
-
   if (!shown) return null;
   const { photo, memory } = photos[at];
   const day = formatDay(memory.occurred_on);
   const author = memory.author_name ?? "알 수 없음";
   return (
     <Dialog kind="full" label="사진 크게 보기" onClose={close} className="bg-[#17161a] text-white">
-      <div className="flex h-full flex-col" onTouchStart={touch} onTouchEnd={lift}>
+      <div className="flex h-full flex-col">
         <div className="flex items-center justify-between p-2 md:p-4">
           <p aria-live="polite" className="pl-3 text-sm tabular-nums">{at + 1} / {photos.length}</p>
           <button type="button" aria-label="닫기" onClick={close} className={round}><X /></button>
         </div>
         <div className="relative min-h-0 flex-1 md:px-20">
-          {/* eslint-disable-next-line @next/next/no-img-element -- private photo */}
-          <img key={photo.id} src={`/api/photos/${photo.id}/view`} width={photo.width} height={photo.height} alt={`${author}의 사진, ${day}`} className="size-full object-contain" />
+          <Zoomable key={photo.id} onSwipe={go} className="size-full"><PrivatePhoto src={`/api/photos/${photo.id}/view`} width={photo.width} height={photo.height} alt={`${author}의 사진, ${day}`} className="size-full object-contain" offer /></Zoomable>
           {at > 0 && <button type="button" aria-label="이전 사진" onClick={() => go(-1)} className={cn(round, "absolute left-2 top-1/2 -translate-y-1/2 md:left-4")}><ChevronLeft /></button>}
           {at < photos.length - 1 && <button type="button" aria-label="다음 사진" onClick={() => go(1)} className={cn(round, "absolute right-2 top-1/2 -translate-y-1/2 md:right-4")}><ChevronRight /></button>}
         </div>

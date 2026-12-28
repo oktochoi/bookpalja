@@ -1,5 +1,6 @@
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
@@ -15,7 +16,7 @@ type Params = Promise<{ sharedId: string }>;
 
 async function Read({ params }: { params: Params }) {
   const { sharedId } = await params;
-  const hidden = <Notice title="이 책을 볼 수 없어요." action={<ToLibrary />}>지워졌거나 나에게 공개되지 않은 책이에요.</Notice>;
+  const hidden = <Notice title="이 책을 볼 수 없어요." action={<ToLibrary />}>책이 지워졌거나, 보낸 사람이 선물을 거뒀거나, 나에게 공개되지 않은 책이에요.</Notice>;
   if (!z.uuid().safeParse(sharedId).success) return hidden;
   const { supabase } = await requireUser(`/read/${sharedId}`);
   const { data: book, error } = await supabase.rpc("read_shared_book", { target: sharedId });
@@ -27,8 +28,8 @@ async function Read({ params }: { params: Params }) {
   }
   return (
     <>
-      <Link href={book.my_book ? `/books/${book.my_book}/share` : "/library"} className="mb-2 inline-flex min-h-11 items-center text-sm">← {book.my_book ? "공유로 돌아가기" : "내 책장"}</Link>
-      <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{book.title}</h1>
+      <BackLink href={book.my_book ? `/books/${book.my_book}/share` : "/library"}>{book.my_book ? "공유로 돌아가기" : "내 책장"}</BackLink>
+      <PageTitle own>{book.title}</PageTitle>
       <p className="mb-6 mt-2 break-keep text-muted-foreground">{book.creator_name ? `${book.creator_name}님이 선물한 책` : "선물받은 책"}</p>
       <BookReader book={document} />
     </>

@@ -1,4 +1,4 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -19,7 +19,7 @@ async function Account() {
   if (!isGuest) {
     return (
       <div className="mx-auto max-w-[400px] space-y-10">
-        <h1 className={`${displayFont.className} text-[28px] leading-snug`}>내 계정</h1>
+        <PageTitle>내 계정</PageTitle>
         <RenameForm key={name} name={name} />
         <section aria-labelledby="sign-in" className="border-t pt-6">
           <h2 id="sign-in" className="text-sm font-bold">이메일</h2>
@@ -32,7 +32,7 @@ async function Account() {
   }
   return (
     <div className="mx-auto max-w-[400px]">
-      <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug`}>계정을 만들어 둘까요?</h1>
+      <PageTitle>계정을 만들어 둘까요?</PageTitle>
       <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">참여한 앨범과 남긴 기록이 그대로 이어져요. 다른 기기에서도 볼 수 있고, 내 앨범도 만들 수 있어요.</p>
       <AuthForm kind="keep" />
       <div className="mt-12 border-t pt-6">

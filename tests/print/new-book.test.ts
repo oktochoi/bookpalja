@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { withText } from "@/features/editor/element-ops";
-import { bookSchema, canRemoveSheet, readBook, hasShortBleed, removeSheet, textOnFold } from "@/lib/print/book";
-import { newBook } from "@/lib/print/new-book";
+import { addSheet, bookSchema, canRemoveSheet, readBook, hasShortBleed, removeSheet, textOnFold } from "@/lib/print/book";
+import { withPaper, withUsualPaper } from "@/features/editor/background";
+import { COVER_COLORS, isOwnLook } from "@/lib/print/covers";
+import { firstBook, newBook } from "@/lib/print/new-book";
 import type { PageElement } from "@/lib/print/page-schema";
 import { textWarnings } from "@/lib/print/warnings";
 
@@ -56,4 +58,24 @@ it("withText makes room for more words but never shrinks the box", () => {
   expect(longer.h).toBeGreaterThan(title.h);
   expect(textWarnings(longer)).toEqual([]);
   expect(withText(longer, { text: "짧게" }).h).toBe(longer.h);
+});
+
+it("a cover for the style has the colour it was shown with, and one like the album its letters", () => {
+  const look = { color: "cobalt", style: "classic", layout: null } as const;
+  const ask = { title: "바다", coverId: null, template: { theme: "classic", photoIds: [], memoryIds: [] } } as const;
+  const [own, album] = (["theme", "album"] as const).map((cover) => firstBook({ ...ask, template: { ...ask.template, photoIds: [], memoryIds: [] }, cover }, look, [], []).book.spreads[0].elements);
+  expect(own.find((el) => el.type === "shape" && el.design === "paper-plain")).toMatchObject({ color: COVER_COLORS.forest.paper });
+  expect(album.find((el) => el.type === "shape" && el.design === "paper-plain")).toMatchObject({ color: COVER_COLORS.cobalt.paper });
+  expect(album.find((el) => el.type === "text")).toMatchObject({ fontId: "nanum-myeongjo-bold" });
+  expect([isOwnLook(look), isOwnLook({ ...look, color: "sage" }), isOwnLook({ ...look, style: "photo" })]).toEqual([false, true, true]);
+});
+
+it("new pages have the paper of the others, and can still be taken out", () => {
+  const book = newBook("책");
+  expect(withUsualPaper(addSheet(book, ["a", "b"]), [["a", "pa"], ["b", "pb"]]).spreads.slice(-2).map((spread) => spread.elements)).toEqual([[], []]);
+  book.spreads[1].elements = withPaper([photo(id(1), 1)], "both", { design: "paper-fiber", color: "#f6efe0" }, () => "paper");
+  const more = withUsualPaper(addSheet(book, ["a", "b"]), [["a", "pa"], ["b", "pb"]]);
+  expect(more.spreads.slice(-2).map((spread) => spread.elements[0])).toMatchObject([{ id: "pa", design: "paper-fiber" }, { id: "pb", design: "paper-fiber" }]);
+  expect(bookSchema.safeParse(more).success).toBe(true);
+  expect(canRemoveSheet(more)).toBe(true);
 });

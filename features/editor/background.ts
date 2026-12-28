@@ -1,4 +1,4 @@
-import { fillFrame } from "@/lib/print/book";
+import { type BookDocument, fillFrame } from "@/lib/print/book";
 import { type Design, PAPERS } from "@/lib/print/materials";
 import { PAGE_WIDTH_MM, type PageElement, type ShapeElement } from "@/lib/print/page-schema";
 
@@ -31,4 +31,26 @@ export function withPaper(elements: PageElement[], side: Side, paper: Paper | nu
     ...(same ? [part("both", left)] : [...(left ? [part("left", left)] : []), ...(right ? [part("right", right)] : [])]),
     ...elements.filter((element) => !isBackground(element)),
   ];
+}
+
+/** The paper most pages inside have, so that a new one goes with them. */
+export function usualPaper(book: BookDocument): Paper | null {
+  const counts = new Map<string, { paper: Paper | null; count: number }>();
+  for (const { elements } of book.spreads.slice(1)) for (const side of ["left", "right"] as const) {
+    const paper = paperOf(elements, side);
+    // White pages with nothing on them say nothing.
+    if (!paper && !elements.length) continue;
+    const key = paper ? `${paper.design} ${paper.color}` : "";
+    counts.set(key, { paper, count: (counts.get(key)?.count ?? 0) + 1 });
+  }
+  return [...counts.values()].reduce<{ paper: Paper | null; count: number }>((best, one) => (one.count > best.count ? one : best), { paper: null, count: 0 }).paper;
+}
+/** Gives blank spreads the paper of the book. `ids`: of the spreads, each with one for its paper. */
+export function withUsualPaper(book: BookDocument, ids: [spread: string, paper: string][]): BookDocument {
+  const paper = usualPaper(book);
+  if (!paper) return book;
+  return { ...book, spreads: book.spreads.map((spread) => {
+    const id = ids.find(([one]) => one === spread.id)?.[1];
+    return id && !spread.elements.length ? { ...spread, elements: withPaper([], "both", paper, () => id) } : spread;
+  }) };
 }

@@ -45,7 +45,7 @@ export function useSharedBook({ bookId, session, revision, clean, book, stored, 
   // Not state: a request that ends late must see how things are then, not when it began.
   const latest = useRef({ book, stored });
   // `look`: something new may be there; `whole`: ask for all of it, not only what changed since.
-  const at = useRef({ revision, heard: revision, look: false, whole: false, clean, gone: false, open: false });
+  const at = useRef({ revision, heard: revision, look: false, whole: false, clean, gone: false, open: false, left: false });
   /** What was sent without an answer yet; sent again unchanged, since it may have arrived. */
   const outbox = useRef<Sent | null>(null);
   const running = useRef<Promise<boolean> | null>(null);
@@ -103,6 +103,8 @@ export function useSharedBook({ bookId, session, revision, clean, book, stored, 
       if (whole) at.current.whole = false;
       at.current.revision = state.revision;
       if (at.current.heard > state.revision) at.current.look = true;
+      // Something left the album: it is off the screen now, and this takes it out of the stored book too.
+      if (state.lost) at.current.clean = at.current.look = true;
       latest.current = { stored: next, book: applySteps(next, stepsBetween(sent?.book ?? known, mine)).book };
       setStored(next, sent?.book ?? known);
       setProblem(null);
@@ -115,7 +117,7 @@ export function useSharedBook({ bookId, session, revision, clean, book, stored, 
       if (sent) setSaving(false);
     }
   }
-  const pending = () => !!outbox.current || at.current.clean || latest.current.book !== latest.current.stored;
+  const pending = () => !!outbox.current || at.current.clean || at.current.whole || latest.current.book !== latest.current.stored;
   /** Exchanges until both sides agree. True when everything of this person is stored. */
   function sync(): Promise<boolean> {
     if (!bookId || at.current.gone) return Promise.resolve(false);
@@ -174,7 +176,9 @@ export function useSharedBook({ bookId, session, revision, clean, book, stored, 
     const pointer = hand.current;
     const { waiting: queue } = pointer;
     state.open = true;
-    if (state.clean) sendLater();
+    // Shown again after a while: what is in the book may have left the album meanwhile, which makes no new revision.
+    if (state.left) state.whole = true;
+    if (state.clean || state.whole) sendLater();
     const press = () => { hand.current.down = true; };
     const release = () => {
       if (!hand.current.down) return;
@@ -192,6 +196,7 @@ export function useSharedBook({ bookId, session, revision, clean, book, stored, 
       for (const event of events) window.removeEventListener(event, release);
       // Leaving by the browser's back button does not wait for the timer.
       state.open = false;
+      state.left = true;
       pointer.down = false;
       queue.splice(0).forEach((resolve) => resolve());
       sendLater();

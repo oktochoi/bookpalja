@@ -12,15 +12,19 @@ export async function write(page: Page, album: string, colors: string[], caption
   await page.getByLabel("그때 어떤 일이 있었나요?").fill(caption);
   await page.getByLabel("날짜 (선택)").fill(day);
   await choose?.();
-  await page.getByText("기록 남기기").click();
+  await page.getByRole("button", { name: "기록 남기기" }).click();
   await expect(page).toHaveURL(album);
 }
 /** Makes a memory one from before albums were shared as a whole. */
 export const old = (page: Page, caption: string, visibility: "private" | "members") => page.request.get(`${FAKE}/test/old?${new URLSearchParams({ caption, visibility })}`);
+/** Makes a memory one from when printing was asked for, and was not allowed. */
+export const unprinted = (page: Page, caption: string) => page.request.get(`${FAKE}/test/unprinted?${new URLSearchParams({ caption })}`);
+/** The same for showing it in gifts. */
+export const ungiven = (page: Page, caption: string) => page.request.get(`${FAKE}/test/ungiven?${new URLSearchParams({ caption })}`);
 export async function fillOrder(page: Page, quantity = "2") {
   // Books in tests are mostly empty, which is told first.
-  await page.getByRole("button", { name: "이대로 주문하기" }).or(page.getByLabel("몇 권")).first().waitFor();
-  const go = page.getByRole("button", { name: "이대로 주문하기" });
+  await page.getByRole("button", { name: "주소 적기" }).or(page.getByLabel("몇 권")).first().waitFor();
+  const go = page.getByRole("button", { name: "주소 적기" });
   if (await go.count()) await go.click();
   await page.getByLabel("몇 권").fill(quantity);
   await page.getByLabel("받는 사람").fill("김하린");
@@ -53,4 +57,9 @@ export async function makeBook(page: Page, album: string, title: string) {
   await page.getByRole("button", { name: "책 만들기", exact: true }).click();
   await expect(page.getByTestId("book-canvas")).toBeVisible();
   return page.url();
+}
+/** Ordering is in the "⋯" of a book on a shelf. */
+export async function orderFromShelf(page: Page, title: string) {
+  await page.getByRole("button", { name: `${title} 관리` }).click();
+  await page.getByRole("menuitem", { name: "종이책 주문" }).click();
 }

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./brand";
 
 type Item = [label: string, href: string];
-const link = "inline-flex min-h-11 items-center rounded-sm hover:text-foreground hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
+const link = "inline-flex min-h-11 items-center rounded-sm hover:text-foreground hover:underline underline-offset-4";
 
 const Group = ({ title, items }: { title: string; items: Item[] }) => (
   <nav aria-label={title}>
@@ -18,7 +18,7 @@ export function SiteFooter({ className = "max-w-[1120px] px-5" }: { className?: 
   const { contact, policies } = published();
   const help: Item[] = [["자주 묻는 질문", "/help#faq"], ...(contact ? [["문의하기", "/contact"] as Item] : []), ["라이선스", "/licenses"]];
   return (
-    <footer className="bg-footer text-sm text-footer-muted">
+    <footer className="bg-sand text-sm text-sand-muted">
       <div className={cn("mx-auto w-full py-9 md:py-14", className)}>
         <div className="flex flex-col gap-8 md:flex-row md:justify-between">
           <div>
@@ -30,7 +30,7 @@ export function SiteFooter({ className = "max-w-[1120px] px-5" }: { className?: 
             <Group title="고객지원" items={help} />
           </div>
         </div>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 border-t border-footer-line pt-4 md:mt-10">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 border-t border-sand-line pt-4 md:mt-10">
           {policies && (
             <nav aria-label="약관과 정책" className="flex flex-wrap gap-x-6">
               <Link href="/terms" className={link}>이용약관</Link>

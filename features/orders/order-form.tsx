@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { TextField } from "@/components/ui/text-field";
+import { TextArea, TextField } from "@/components/ui/text-field";
 import { newId } from "@/lib/new-id";
 import { MAX_QUANTITY, won } from "@/lib/orders";
 import { type Prices, priceOf } from "@/lib/prices";
@@ -47,10 +47,7 @@ function Form({ bookId, way, prices, pages, revision }: Props) {
         <TextField label="주소" name="address" autoComplete="street-address" maxLength={120} error={fields.address} />
       </div>
       <TextField label="상세 주소 (선택)" name="address_detail" autoComplete="address-line2" maxLength={80} placeholder="동, 호수" error={fields.address_detail} />
-      <div>
-        <label htmlFor="request_note" className="text-sm font-bold">남길 말 (선택)</label>
-        <textarea id="request_note" name="request_note" rows={2} maxLength={300} className="mt-2 w-full rounded-[10px] border bg-card p-3 text-base" />
-      </div>
+      <TextArea label="남길 말 (선택)" name="request_note" rows={2} maxLength={300} />
       <div className="border-t pt-5 text-sm leading-relaxed">
         <p className="break-keep text-muted-foreground">받는 사람, 연락처, 주소와 지금 모습의 인쇄용 책 파일이 모아 관리자에게 전달돼요. 주문 확인, 제작, 배송에만 쓰고, 제작과 배송에 필요한 만큼 인쇄소와 택배사에 전해요.</p>
         {way === "card" && <p className="mt-2 break-keep text-muted-foreground">결제는 토스페이먼츠에서 해요. 카드 정보는 모아에 저장되지 않아요.</p>}
@@ -66,6 +63,7 @@ function Form({ bookId, way, prices, pages, revision }: Props) {
         {fields.agree && <p className="text-destructive">{fields.agree}</p>}
       </div>
       {error && <p role="alert" className="break-keep font-bold text-destructive">{error}</p>}
+      <p className="break-keep font-bold">{way === "quote" ? "신청한" : "주문한"} 뒤에 고친 내용은 들어가지 않아요.</p>
       <Button size="lg" className="w-full px-10 md:w-auto" disabled={pending}>{pending ? "인쇄 파일을 만드는 중…" : way === "quote" ? "주문 신청하기" : price ? `${won(price.total)} 주문하기` : "주문하기"}</Button>
     </form>
   );

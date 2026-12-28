@@ -1,6 +1,7 @@
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import { Check, X } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell, Notice } from "@/components/app-shell";
 import { ListLoading } from "@/components/loading";
@@ -52,8 +53,8 @@ async function Settings() {
 export default function SettingsPage() {
   return (
     <AppShell path="/admin" footer={false}>
-      <Link href="/admin" className="mb-4 inline-flex min-h-11 items-center text-sm">← 주문 관리</Link>
-      <h1 className="text-[28px] font-bold lg:text-4xl">판매 설정</h1>
+      <BackLink href="/admin">주문 관리</BackLink>
+      <PageTitle own>판매 설정</PageTitle>
       <Suspense fallback={<ListLoading />}><Settings /></Suspense>
     </AppShell>
   );

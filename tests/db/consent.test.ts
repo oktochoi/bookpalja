@@ -73,6 +73,34 @@ describe("gifts and printing, each with its own permission", () => {
     }
   });
 
+  it("takes the frame of a photo along when the photo may not be shown", async () => {
+    const [shown, hidden] = [await photo("owner", true), await photo("friend", false)];
+    const shape = (id: string, groupId?: string) => ({ id, type: "shape", design: "rect", ...(groupId && { groupId }) });
+    const image = ({ asset }: Placed, id: string, groupId: string) => ({ id, type: "image", assetId: asset, groupId });
+    const elements = [
+      shape("paper"), shape("card1", "a"), image(shown, "photo1", "a"), shape("card2", "b"), image(hidden, "photo2", "b"), shape("tape2", "b"),
+      // Never had a photo; has words; has another photo: they stay.
+      shape("alone", "c"), shape("card3", "d"), image(hidden, "photo3", "d"), { id: "words", type: "text", groupId: "d" },
+      shape("card4", "e"), image(hidden, "photo4", "e"), image(shown, "photo5", "e"),
+    ];
+    const id = randomUUID();
+    await as("owner", "insert into books (id, album_id, title, document) values ($1, $2, '우리 책', $3)", [id, album, { pageCount: 4, spreads: [{ id: "a", elements }, { id: "b", elements: [] }] }]);
+    const left = ["paper", "card1", "photo1", "alone", "card3", "words", "card4", "photo5"];
+    const shared = await open("receiver", await gift("owner", id));
+    expect(await parts("receiver", shared)).toEqual(left);
+    const state = async (who: Who) => {
+      const { spreads, lost } = await one<{ spreads: { elements: { id: string }[] }[]; lost: number }>(who, "book_state($1, null)", [id]);
+      return [spreads[0].elements.map((el) => el.id), lost];
+    };
+    expect(await state("owner")).toEqual([elements.map((el) => el.id), 0]);
+    // Gone for good with its writer, also from the stored book after the next change.
+    await one("owner", "decide_member($1, $2, 'revoked')", [album, user.friend]);
+    expect(await state("owner")).toEqual([left, 5]);
+    await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: user.owner })]);
+    await db.query("select private.change_book($1, $2, '[]', null)", [id, randomUUID()]);
+    expect(await state("owner")).toEqual([left, 0]);
+  });
+
   it("lets the owner see and end every gift, and others only their own", async () => {
     await join("other");
     book = await makeBook("friend", []);

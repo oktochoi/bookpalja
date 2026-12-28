@@ -136,7 +136,7 @@ test("the cover's help and your own menu work by keyboard", async ({ page }) => 
   await signUp(page, "서연");
   await page.goto("/albums/new");
   await page.getByRole("button", { name: "표지 도움말" }).click();
-  await expect(page.getByRole("dialog")).toContainText("초대 링크에는 앨범 이름과 색만 보여요.");
+  await expect(page.getByRole("dialog")).toContainText("초대 링크에는 앨범 이름과 표지 색, 초대한 사람의 이름만 보여요.");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await openMenu(page);

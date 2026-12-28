@@ -12,7 +12,7 @@ const item = "min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-base";
 export function ProfileMenu({ name, admin }: { name: string; admin: boolean }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full pr-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+      <DropdownMenuTrigger className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full pr-1 text-sm">
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary font-bold text-primary">{[...name][0]}</span>
         <span className="max-w-40 truncate max-sm:sr-only">{name}</span>
         <span className="sr-only">메뉴</span>

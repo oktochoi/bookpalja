@@ -1,9 +1,9 @@
 "use client";
 
+import { Tabs } from "@/components/ui/choice";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogHead } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import { type AlbumPhoto, PhotoGrid } from "./photo-grid";
 
 export type AlbumWords = { memoryId: string; caption: string; day: string | null; /** YYYY-MM-DD */ date: string | null };
@@ -23,11 +23,7 @@ export function AlbumPicker({ photos, words, used, onPhoto, onWords, onClose }: 
     <Dialog kind="pick" label={words ? "앨범에서 가져오기" : "사진 바꾸기"} onClose={onClose}>
       <DialogHead onClose={onClose}>
         {words ? (
-          <div role="group" aria-label="앨범에서 가져올 것" className="-ml-3 flex gap-1">
-            {([["photos", "앨범 사진"], ["words", "앨범 글·날짜"]] as const).map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:ring-2 focus-visible:ring-primary", tab === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}>{label}</button>
-            ))}
-          </div>
+          <Tabs label="앨범에서 가져올 것" className="-ml-3" options={[["photos", "앨범 사진"], ["words", "앨범 글·날짜"]]} value={tab} onChange={setTab} />
         ) : <h2 className="text-lg font-bold">어떤 사진으로 바꿀까요?</h2>}
       </DialogHead>
       <div className="min-h-0 overflow-y-auto p-5">

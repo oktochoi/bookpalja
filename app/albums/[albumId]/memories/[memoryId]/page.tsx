@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -39,7 +40,7 @@ async function Detail({ params }: { params: Params }) {
   const words = memory.author_id === userId ? <OwnMemoryText key={memory.revision} memory={memory} gift={gift ? (gift.gift_consent ?? memory.digital_consent) : undefined} /> : <MemoryText memory={memory} />;
   return (
     <>
-      <Link href={`/albums/${albumId}`} className="mb-4 inline-flex min-h-11 items-center text-sm">← 앨범으로</Link>
+      <BackLink href={`/albums/${albumId}`}>앨범으로</BackLink>
       {memory.photos.length ? (
         <div className="grid gap-8 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:gap-14">
           <div className="space-y-4">

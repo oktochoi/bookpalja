@@ -1,4 +1,6 @@
-import { BookOpen, ImagePlus, Palette, UserPlus } from "lucide-react";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
+import { ArrowUpDown, BookOpen, ImagePlus, Palette, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,6 +11,7 @@ import { Avatars } from "@/components/avatars";
 import { Button } from "@/components/ui/button";
 import { ShareAllMine } from "@/features/friends/member-actions";
 import { BookCard, SharedCard, SHELF_COLUMNS } from "@/features/books/book-shelf";
+import { lastOrders } from "@/lib/orders";
 import { ShotLayer, Shutter } from "@/features/memories/camera";
 import { DayList } from "@/features/memories/day-list";
 import { PhotoViewer } from "@/features/memories/photo-viewer";
@@ -18,11 +21,10 @@ import { AlbumLoading, bookGrid } from "@/components/loading";
 import { albumCovers } from "@/features/albums/covers";
 import { photoAddresses } from "@/features/albums/photo-addresses";
 import { purposeName } from "@/lib/albums";
-import { PrintAsks } from "@/features/friends/consent-tools";
+import { Asks } from "@/features/friends/consent-tools";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
 import { requireUser } from "@/lib/auth/user";
-import { myDefaults } from "@/lib/consent";
-import { MEMORY_COLUMNS, formatDay, formatPeriod } from "@/lib/memories";
+import { MEMORY_COLUMNS, NOT_SHARED, formatDay, formatPeriod } from "@/lib/memories";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "앨범" };
@@ -38,7 +40,7 @@ async function Album({ params, searchParams }: Props) {
   const count = Math.min(Math.max(Math.trunc(Number(show)) || PAGE, PAGE), 600);
 
   const { supabase, userId } = await requireUser(`/albums/${albumId}`);
-  const [album, members, feed, books, shared, hidden, coverOf, answers, asks, all, photoCount, first, last] = await Promise.all([
+  const [album, members, feed, books, shared, hidden, coverOf, asks, giftAsks, orderOf, all, photoCount, first, last] = await Promise.all([
     supabase.from("albums").select("title,purpose,cover_color,closes_on,owner_id").eq("id", albumId).maybeSingle(),
     supabase.from("album_members").select("user_id,status").eq("album_id", albumId).in("status", ["pending", "approved"]).order("created_at", { ascending: true }),
     supabase
@@ -50,10 +52,11 @@ async function Album({ params, searchParams }: Props) {
       .limit(count + 1), // one extra tells whether there is more
     supabase.from("book_shelf").select(SHELF_COLUMNS).eq("album_id", albumId).order("created_at", { ascending: false }).limit(50),
     supabase.rpc("shared_shelf", { only_album: albumId }),
-    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).eq("digital_consent", false).limit(1000),
+    supabase.from("memories").select("id").eq("album_id", albumId).eq("author_id", userId).or(NOT_SHARED).limit(1000),
     albumCovers(supabase, albumId),
-    myDefaults(supabase, albumId, userId),
     supabase.rpc("asked_of_me", { target_album: albumId }),
+    supabase.rpc("gifts_asked_of_me", { target_album: albumId }),
+    lastOrders(supabase, userId),
     supabase.from("memories").select("id", { count: "exact", head: true }).eq("album_id", albumId),
     supabase.from("memory_assets").select("asset_id", { count: "exact", head: true }).eq("album_id", albumId),
     supabase.from("memories").select("occurred_on").eq("album_id", albumId).not("occurred_on", "is", null).order("occurred_on", { ascending: true }).limit(1),
@@ -93,6 +96,11 @@ async function Album({ params, searchParams }: Props) {
     { name: "추억 모음", count: all.count ?? 0, href: address(oldestFirst, count), on: !onBooks },
     { name: "우리의 책", count: bookCount, href: `/albums/${albumId}?tab=books`, on: onBooks },
   ];
+  // One thing to do in each state, the same on every width: from 1024px up here, below that at the bottom.
+  const empty = !memories.length && !all.count;
+  const main = empty ? { href: addHref, icon: <ImagePlus />, text: "첫 사진 추가하기" } : onBooks ? { href: bookHref, icon: <BookOpen />, text: "책 만들기" } : { href: addHref, icon: <ImagePlus />, text: "사진 추가" };
+  const primary = <Button asChild size="lg" className="px-6 max-lg:flex-1 max-lg:px-3"><Link href={main.href}>{main.icon}{main.text}</Link></Button>;
+  const secondary = !empty && !onBooks && <Button asChild variant="outline" size="lg" className="bg-card px-5 max-lg:flex-1 max-lg:px-3"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>;
   return (
     <>
       <NewsAboutPeople userId={userId} />
@@ -101,7 +109,7 @@ async function Album({ params, searchParams }: Props) {
         <div className="flex min-w-0 max-w-full items-center gap-5 md:gap-7">
           <div aria-hidden className="w-[76px] shrink-0 md:w-24"><BookCover title={title} color={cover_color} style={cover.style} layout={cover.layout} photos={photoAddresses(cover.photos)} /></div>
           <div className="min-w-0">
-            <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
+            <PageTitle own>{title}</PageTitle>
             {facts.length > 0 && <p className="mt-2 break-keep">{period && <>{period}<span className="max-md:hidden"> · </span></>}<span className="max-md:block">{facts.join(" · ")}</span></p>}
             <div className="mt-1 flex flex-wrap items-center gap-x-5">
               <div className="inline-flex min-h-11 min-w-0 items-center gap-3 text-sm">
@@ -109,17 +117,18 @@ async function Album({ params, searchParams }: Props) {
                 <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purposeName(purpose, cover.custom), closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
               </div>
               {requests > 0 && <Link href={friendsHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"><span aria-hidden className="size-2 rounded-full bg-primary" />참여 요청 {requests}개</Link>}
-              {isOwner && <Link href={`/albums/${albumId}/edit`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary"><Palette aria-hidden className="size-4" />앨범 꾸미기</Link>}
+              {isOwner && <Button asChild variant="ghost" className="-ml-2 px-2 font-bold text-primary"><Link href={`/albums/${albumId}/edit`}><Palette aria-hidden />앨범 꾸미기</Link></Button>}
             </div>
           </div>
         </div>
-        <div className="flex w-full gap-2 md:w-auto">
+        <div className="flex w-full gap-2 lg:w-auto">
           <Button asChild variant="outline" size="lg" className="bg-card px-5 max-md:w-full"><Link href={friendsHref}><UserPlus />{!isOwner ? "함께하는 사람" : alone ? "멤버 초대" : "멤버 초대·관리"}</Link></Button>
-          <Button asChild size="lg" className="px-6 max-md:hidden"><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
+          <div className="hidden gap-2 lg:flex">{(empty || !onBooks) && <Shutter picture className="w-12 bg-card px-0" />}{secondary}{primary}</div>
         </div>
       </div>
 
-      {!!asks.data?.length && <PrintAsks albumId={albumId} asks={asks.data} />}
+      {!!asks.data?.length && <Asks kind="print" albumId={albumId} asks={asks.data} />}
+      {!!giftAsks.data?.length && <Asks kind="gift" albumId={albumId} asks={giftAsks.data} />}
 
       <nav aria-label="앨범" className="mt-8 flex gap-6 border-b lg:mt-10">
         {tabs.map(({ name, count, href, on }) => (
@@ -134,22 +143,17 @@ async function Album({ params, searchParams }: Props) {
           {books.error ? <p className="text-muted-foreground">책을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p> : bookCount ? (
             <ul className={bookGrid}>
               {shared.data?.map((book) => <li key={book.id}><SharedCard book={book} /></li>)}
-              {books.data?.map((book) => <li key={book.id}><BookCard book={book} /></li>)}
+              {books.data?.map((book) => <li key={book.id}><BookCard book={book} order={orderOf(book.id)} /></li>)}
             </ul>
           ) : (
-            <div className="py-10 text-center">
-              <p className="text-muted-foreground">아직 만든 책이 없어요.</p>
-              <Button asChild size="lg" className="mt-5 px-6"><Link href={bookHref}><BookOpen />첫 책 만들기</Link></Button>
-            </div>
+            <p className="py-10 text-center text-muted-foreground">아직 만든 책이 없어요.</p>
           )}
         </section>
       ) : (
         <section aria-label="추억 모음">
-          {memories.length > 0 && (
+          {memories.length > 1 && (
             <div className="mt-4 flex min-h-12 flex-wrap items-center justify-end gap-x-5 gap-y-2">
-              {memories.length > 1 && <Link href={address(!oldestFirst, count)} replace scroll={false} className="mr-auto inline-flex min-h-11 items-center text-sm">{oldestFirst ? "오래된순" : "최신순"} ↕</Link>}
-              <Shutter className="bg-card px-5 max-md:[@media(pointer:coarse)]:hidden" />
-              <Button asChild variant="outline" size="lg" className="bg-card px-5 max-md:hidden"><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
+              <Button asChild variant="ghost" className="-ml-2 mr-auto px-2"><Link href={address(!oldestFirst, count)} replace scroll={false}><ArrowUpDown aria-hidden />{oldestFirst ? "오래된순" : "최신순"}</Link></Button>
             </div>
           )}
           {!!hidden.data?.length && (
@@ -167,26 +171,19 @@ async function Album({ params, searchParams }: Props) {
               <PhotoViewer memories={memories} userId={userId} />
             </>
           ) : (
-            <div className="py-10 text-center">
-              <p className="text-muted-foreground">아직 기록이 없어요.</p>
-              <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <Shutter className="bg-card px-6" />
-                <Button asChild size="lg" className="px-6"><Link href={addHref}><ImagePlus />첫 사진 추가하기</Link></Button>
-              </div>
-            </div>
+            <p className="py-10 text-center text-muted-foreground">아직 기록이 없어요.</p>
           )}
         </section>
       )}
 
-      {/* Empty tabs ask for the first one themselves. */}
-      {(onBooks ? bookCount : memories.length) > 0 && (
-        <div className="sticky bottom-0 z-10 -mx-5 mt-10 flex gap-2 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] md:hidden">
-          <Shutter picture className="w-12 shrink-0 bg-card px-0" />
-          <Button asChild variant={onBooks ? "outline" : "default"} size="lg" className={cn("flex-1 px-3", onBooks && "bg-card")}><Link href={addHref}><ImagePlus />사진 추가</Link></Button>
-          <Button asChild variant={onBooks ? "default" : "outline"} size="lg" className={cn("flex-1 px-3", !onBooks && "bg-card")}><Link href={bookHref}><BookOpen />책 만들기</Link></Button>
+      <div className="sticky bottom-0 z-10 -mx-5 mt-10 border-t bg-background px-5 pt-3 [padding-bottom:max(12px,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-[480px] gap-2">
+          {(empty || !onBooks) && <Shutter picture className="w-12 shrink-0 bg-card px-0" />}
+          {primary}
+          {secondary}
         </div>
-      )}
-      <ShotLayer key="shot" albumId={albumId} answers={answers} />
+      </div>
+      <ShotLayer key="shot" albumId={albumId} />
     </>
   );
 }
@@ -194,7 +191,7 @@ async function Album({ params, searchParams }: Props) {
 export default function AlbumPage(props: Props) {
   return (
     <AppShell path="/library">
-      <Link href="/library" className="mb-4 inline-flex min-h-11 items-center text-sm">← 내 책장</Link>
+      <BackLink href="/library">내 책장</BackLink>
       <Suspense fallback={<AlbumLoading />}><Album {...props} /></Suspense>
     </AppShell>
   );

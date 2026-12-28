@@ -478,3 +478,113 @@
 - 실기기 검사: 없음.
 - 미해결: 예시 책의 긴 글은 390px에서 여전히 작다. 봉투는 실제 인쇄본 사진으로 바꿔야 한다.
 - 다음: 사용자가 ADMIN.md 14, 15번 SQL을 적용한 뒤 운영 배포, 실기기 확인. LAUNCH_CHECKLIST.md의 결정.
+
+### 2026-12-28 | 편집기 안내 한 줄 삭제, 초대 링크 문구
+- 목표: 사용자 요청 두 가지.
+- 실제 변경 파일: features/editor/(book-editor, help), app/invite/[token]/page.tsx, app/albums/[albumId]/friends/page.tsx, features/friends/invite-link.tsx, lib/sharing.ts, e2e/, docs/DESIGN_SYSTEM.md. 새 SQL 없음.
+- 동작: 편집기를 처음 열 때 나오던 사용법 한 줄이 없다. 초대 링크의 미리보기가 "○○님이 ‘앨범’ 앨범에 초대했어요."라고 말한다.
+- 실기기 검사: 없음. 실제 카카오톡의 미리보기는 배포한 뒤 확인해야 한다.
+- 미해결: 아직 배포하지 않았다. 다음 수정과 함께 배포하기로 했다(사용자 결정).
+
+### 2026-12-28 | 2차 사용자 테스트와 디자인 감사 (보고서만)
+- 목표: AI 역할 여덟의 독립 테스트와 AI 전문가 역할 여섯의 독립 평가. 서비스 코드는 고치지 않았다.
+- 실제 변경 파일: docs/research/round-02/, docs/research/design-audit-02/, .user-test/personas-round-02.json.
+- 확인된 결과: 문제 45개. 1차 문제 37개 중 14개 해결 확인, 10개 일부 남음, 3개 사용자 결정 대기, 10개는 다시 확인하지 않음. 새로 찾은 가장 큰 문제는 R2-B1: 멤버를 내보내면 책에 빈 액자가 남는데 주문 화면이 알리지 않는다(lib/print/check.ts).
+- 방법: 가입, 수정, 삭제는 모두 시험용 사본(가짜 Supabase)에서 했다. 공개 사이트는 읽기만 했다. 보고서의 문서와 그림 링크를 검사해 깨진 것이 없었다. 코드 변경이 없어 lint와 테스트는 다시 돌리지 않았다.
+- 한계: 실제 고객의 의견이 아니다. 실제 휴대폰, Safari, 카카오톡, 인쇄물은 보지 않았다.
+- 다음: design-audit-02/DESIGN_IMPROVEMENT_PLAN.md 1단계(잘못된 책이 나가지 않게). 사용자가 고른 뒤 시작한다.
+
+### 2026-12-28 | 디자인 개선 1단계: 잘못된 책이 나가지 않게
+- 목표: design-audit-02/DESIGN_IMPROVEMENT_PLAN.md 1단계.
+- 실제 변경 파일: supabase/migrations·rollback/20270101020000_empty_frames.sql(신규), components/private-photo.tsx(신규), lib/print/(check, covers), features/editor/(use-shared-book, book-editor, element-view, photo-grid), features/orders/book-check.tsx, features/books/(actions, new-book-form), app/books/[bookId]/(edit, order, share), 문구를 바꾼 화면들, tests/, e2e/(safe-books 신규 외), docs/.
+- 동작: 멤버가 나가거나 사진이 지워지면 그 액자와 테이프도 책에서 빠진다. 전에 남은 빈 액자는 주문과 공유 화면이 알린다. 다시 연 편집기가 빠진 사진을 저장에도 반영해 주문이 막히지 않는다. 불러오지 못한 사진은 한 번 저절로 다시 받고, 그래도 안 되면 "다시 불러오기"가 나온다. 책을 만들면서 인쇄 허락을 부탁할 수 있다. 주문 화면은 누구의 허락이 몇 개 필요한지 센다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 370개, e2e 114개 통과.
+- 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전(ADMIN.md 16번).
+- 다음: 2단계 사진 추가 화면.
+
+### 2026-12-28 | 디자인 개선 2단계: 사진 추가 화면
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 2단계.
+- 실제 변경 파일: features/memories/(new-memory-form, memory-fields, sharing-fields, memory-owner-tools, actions, memory-photos 신규), components/(leave-guard 신규, ui/button, ui/dialog), features/friends/(join-form, consent-tools, member-actions), app/albums/[albumId]/(friends, memories/new), supabase/migrations·rollback/20270101030000_memory_photos.sql(신규), lib/, tests/, e2e/(adding 신규 외), docs/.
+- 동작: 여러 날에 찍은 사진은 날마다 기록 하나로 나눠 남기는 것이 기본이고 하나로 묶을 수도 있다(ADR-041). 찍은 날을 모르는 사진은 오늘로 정하지 않고 묻는다. 휴대폰에서는 저장 단추 위에 날짜와 허락이 한 줄로 보인다. 허락은 "다른 멤버가 만든 책에 내 기록 쓰기"로 묻는다. 기본값은 그대로 꺼짐. 쓰던 글이 있으면 나가기 전에 묻는다. 올린 기록의 사진을 더하고 뺄 수 있다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 373개 통과. e2e는 전체 실행에서 117개 중 116개 통과. 실패한 friends 1개는 주문 화면이 저절로 바뀌기를 5초 기다리는 곳이고, 따로 6번 돌려 모두 통과했다. 390px 화면을 눈으로 확인.
+- 한계: 브라우저의 뒤로 가기는 막지 않는다. 쓰던 내용은 앞으로 가면 남아 있다.
+- 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전(ADMIN.md 17번). 적용 전에는 사진을 바꾼 저장만 안 된다.
+- 다음: 3단계 책의 완성도.
+
+### 2026-12-28 | 디자인 개선 3단계: 책의 완성도
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 3단계.
+- 실제 변경 파일: lib/print/(page-layouts, draft, covers, new-book, themes, materials, book), features/editor/(book-editor, layout-picker, background), features/books/new-book-form.tsx, scripts/template-samples.ts, assets/templates/, tests/print/, e2e/templates.spec.ts, docs/. 새 SQL 없음.
+- 동작: 마주 보는 두 쪽의 사진이 윗선이나 아랫선을 함께 쓴다. 좁은 사진은 바깥 여백에 붙는다. 다이어리의 편지는 글이 줄 위에 앉는다. 매거진은 기록마다 첫 사진을 크게 놓는다. 꾸민 적 없는 앨범이면 책 표지가 스타일을 따르고(ADR-042), 표지는 작은 그림을 보고 고른다. 편집기에서 새로 넣는 쪽, 글, 편지가 책의 종이와 글꼴로 시작한다. 템플릿은 "다시 배치하기"와 "위에 더하기"로 나뉜다. 모두 새로 만드는 책과 새로 하는 편집에만 적용되고 이미 만든 책은 바뀌지 않는다.
+- 함께 고친 결함: 빈 책에 템플릿을 놓으면 표지 글꼴 때문에 매거진 글꼴이 나왔다. 종이색이 있는 빈 쪽은 뺄 수 없었다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 382개 통과. e2e는 전체 실행에서 117개 중 116개 통과. 실패한 covers 1개는 참여 요청이 저절로 뜨기를 5초 기다리는 곳이고, 따로 6번 돌려 모두 통과했다. 네 스타일을 PDF 렌더러로 그려 전과 후를 비교했다.
+- 알아 둘 것: 매거진은 큰 사진이 늘어 4쪽이 더 나오는 경우가 있다(11가지 구성 중 5가지). 빈 쪽은 늘지 않았다.
+- 남은 일: 시험 인쇄 한 권으로 글자 크기 정하기.
+- 다음: 4단계 휴대폰의 편집기와 미리보기.
+
+### 2026-12-28 | 디자인 개선 4단계: 휴대폰 편집기
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 4단계.
+- 실제 변경 파일: features/editor/(book-editor, on-paper, book-preview, book-reader).tsx, e2e/(lab, book-editor, free-editing, presence), docs/DESIGN_SYSTEM.md.
+- 확인된 결과: 768px 미만에서 편집기와 미리보기가 한 쪽으로 열리고 "한 쪽 | 펼침"으로 바꾼다. 고른 것의 도구 줄은 책 아래 쪽 넘김 자리에 놓여 책을 가리지 않는다. 도구를 고르거나 글을 쓰면 열린 시트가 닫힌다. 한 쪽 미리보기는 두드리면 두 배로 커지고, 펼친 미리보기는 밀어서 넘긴다. "두 쪽 가득"과 "양쪽 가득"은 펼침으로 바뀐다. 390px와 360px 화면을 눈으로 확인.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 382개, `npm run test:e2e` 117개 모두 통과.
+- 실기기/실물 검사: 없음. Chrome의 휴대폰 너비에서만 확인.
+- 미해결 및 다음 작업: 가로로 든 휴대폰(D-03)은 계획대로 뒤로 미룸. 다음은 5단계 흐름(가입, 초대, 앨범, 주문, 선물, 책장).
+- 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md.
+
+### 2026-12-28 | 디자인 개선 5단계: 가입, 초대, 앨범, 주문, 선물
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 5단계.
+- 실제 변경 파일: supabase/(migrations, rollback)/20270101040000_answers.sql, lib/orders.ts, features/(landing, friends, books, orders, sharing), app/(첫 화면, 소개, 초대, 앨범, 멤버, 책장, 주문, 공유, 선물, 읽기), components/loading.tsx, tests/db, e2e, docs/(ADMIN, DATABASE, DECISIONS, UX_FLOW).
+- 확인된 결과: 로그인한 사람은 첫 화면에서 바로 책장으로 간다. 참여 요청이 거절되거나 앨범에서 내보내지면 책장에 알림이 한 번 보인다. 앨범의 파란 단추는 상태마다 하나이고 1024px 미만에서는 아래에 붙는다. 주문은 책장의 "⋯" 메뉴에서 한다. 책을 만든 사람이 다른 멤버에게 선물 허락을 물을 수 있다. 390, 768, 1440px 화면을 눈으로 확인.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 119개 모두 통과. 그 전 e2e 실행에서는 개발 서버가 약 45초 멈춰 5개가 실패했고, 다시 돌려 통과했다.
+- 실기기/실물 검사: 없음.
+- 미해결 및 다음 작업: 새 migration은 실제 Supabase에 적용 전(ADMIN.md 18번). 배포 전에 16, 17, 18번을 먼저 실행해야 한다. 다음은 6단계 공통 모양.
+- 관련 결정 문서: DECISIONS.md ADR-043.
+
+### 2026-12-28 | 디자인 개선 6단계: 공통 모양
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 6단계. 화면은 크게 바꾸지 않고 같은 것을 한 곳에서 정한다.
+- 실제 변경 파일: components/ui/(choice, text-link, input, text-field, button, dialog).tsx, components/page-title.tsx, app/globals.css, tailwind.config.ts, lib/utils.ts, package.json과 lockfile, app과 features의 화면, docs/DESIGN_SYSTEM.md.
+- 확인된 결과: 입력칸 테두리가 #8C8679로 또렷해졌다. 키보드 포커스는 전역 하나(파란 선 2px)이고 입력칸은 파란 테두리로 보인다. 8개 화면을 Tab으로 돌며 실제 값을 쟀고, 이때 찾은 날짜 칸의 빠진 표시를 고쳤다. 칩, 탭, 글 링크, 돌아가기, 여러 줄 입력, 선택 상자, 페이지 제목이 각각 하나가 됐다. "새 링크로 바꾸기", "링크 끄기", "입금 확인"의 확인 단추는 파란색이다. 어두운 화면용 색과 차트 색을 지웠다.
+- 앞뒤 비교: 16개 화면을 390, 768, 1024, 1440px에서 앞뒤로 찍었다. 그중 로그인, 앨범, 멤버, 책 만들기, 공유, 주문, 책장, 계정, 편집기, 첫 화면 등을 390, 768, 1440px 일부에서 나란히 놓고 보았다. 1024px는 찍기만 했다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 119개 모두 통과.
+- 버전: tailwind-merge 3.3 → 2.6.2. 3.x는 Tailwind 4용이라 Tailwind 3.4의 포커스 클래스를 지웠다.
+- 실기기/실물 검사: 없음.
+- 미해결 및 다음 작업: 다음은 7단계 첫 화면.
+- 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md, DESIGN_SYSTEM.md.
+
+### 2026-12-28 | 휴대폰에서 사진 추가하기, 아이폰 터치, 종이책 선택 칸 없애기
+- 목표: 사용자 의견. 휴대폰에서 사진을 추가할 때 고르기와 확대가 어렵다, 아이폰에서 터치가 잘 안 된다, 종이책 허락 칸은 필요 없다.
+- 실제 변경 파일: features/memories/(photo-picks, zoomable 새로 만듦, new-memory-form, memory-photos, photo-viewer, sharing-fields, camera, memory-owner-tools), features/editor/book-canvas.tsx, features/friends/(join-form, consent-tools), app/globals.css, tailwind.config.ts, 처리방침과 약관 문구, e2e/iphone.spec.ts, .github/workflows/ci.yml.
+- 확인된 결과: 고른 사진이 한 화면에 모두 보이고, 누르면 크게 열려 확대(두 손가락, 두 번 두드리기, 단추), 순서, 빼기를 한다. 앨범의 크게 보기도 같다. 책에서 고른 것은 두 손가락으로 크기를 바꾼다. 새 기록은 종이책에 바로 쓸 수 있고 선택 칸이 없다(ADR-044).
+- 아이폰에서 고친 것: 책 위에서 사진을 잡은 동안 화면이 스크롤되지 않게 함, 손가락이 조금 떨려도 누르기로 봄, 터치에서 hover가 켜지지 않게 함, 사진 고르는 칸 전체가 바로 눌림, 두 번 두드려도 페이지가 확대되지 않음.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개 통과. 새 e2e 1개는 Playwright의 WebKit(사파리 엔진)에서 iPhone 13 크기로 통과했다. e2e 전체 실행은 120개 중 119개 통과, 1개는 새 기록도 인쇄 허락을 묻는다고 본 예전 테스트라 고쳐서 따로 통과했다.
+- 실기기/실물 검사: 없음. 아이폰에서 터치가 안 되던 원인은 코드와 사파리의 알려진 동작으로 추정한 것이다. 실제 아이폰에서 확인해야 한다.
+- 관련 결정 문서: DECISIONS.md ADR-044.
+
+### 2026-12-28 | 디자인 개선 7단계: 첫 화면
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 7단계(B-03, B-04, B-06, B-08, C-12)와 D-12.
+- 실제 변경 파일: app/page.tsx, features/landing/showcase.tsx, features/auth/auth-page.tsx, features/memories/day-list.tsx, scripts/landing-books.ts, lib/licenses.ts, assets/landing/(예시 책 그림, 새 사진 4장, CREDITS.md), e2e/safe-books.spec.ts.
+- 확인된 결과: 예시 책 세 권은 앱이 책을 만들 때 쓰는 코드로 만들고 스타일 이름을 적었다(여행 매거진, 모임 클래식, 둘이서 다이어리). 첫 그림과 "같이 모아" 구역의 펼침은 손으로 꾸민 예시다. 되풀이되던 사진 대신 CC0 사진 4장을 넣었다. 마지막 구역은 1440px에서 597px 높이다. 로그인 그림의 작은 책이 사람을 가리지 않는다. 앨범의 사진 묶음은 한 장은 원래 비율, 두 장은 같은 높이, 세 장부터는 첫 장을 크게 보여 주고 빈칸이 없다.
+- D-12: 1024×900에서 첫 제목이 네 줄이 되는 것을 확인하고 글자 크기를 화면 폭에도 맞췄다. 1024~1920px의 8개 크기에서 모두 세 줄이다.
+- 눈으로 본 화면: 첫 화면 390, 768, 1024, 1440px, 로그인 1440px, 앨범(사진 2, 6, 8장) 390, 1440px.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 120개 모두 통과.
+- 실기기/실물 검사: 없음.
+- 미해결 및 다음 작업: 배포 전에 사용자가 ADMIN.md 16, 17, 18번 SQL을 실행하고 main 병합을 승인해야 한다. 실제 아이폰 확인.
+- 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md.
+
+### 2026-12-28 | 앨범에 들어오면 모두 공유, 선택 칸 없애기
+- 목표: 사용자 요청. 앨범에 올린 사진은 무조건 공유이고 고르는 칸은 두지 않는다.
+- 실제 변경 파일: lib/(memories, sharing, books).ts, features/memories, features/friends, features/books, app/(앨범, 멤버, 기록 남기기, 초대, 처리방침, 약관), e2e, docs/(DECISIONS, PRODUCT, DATABASE). lib/consent.ts와 features/memories/sharing-fields.tsx는 지웠다.
+- 확인된 결과: 새 기록은 앨범, 책, 종이책, 선물에 모두 들어간다. 참여, 멤버, 기록 남기기, 기록 고치기, 책 만들기에 공유를 고르는 칸이 없다. 예전에 허락하지 않은 기록은 그대로이고 "모두 공유하기" 하나로 연다. 참여 화면과 멤버 화면을 390px에서 눈으로 확인.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 121개 모두 통과.
+- 실기기/실물 검사: 없음.
+- 테스트 간섭: 전체 e2e에서 한 번 실패한 materials 테스트는, 동시에 돌던 테스트가 가짜 서버의 실시간 신호를 모두에게서 껐기 때문이다. 이제 그 앨범의 사람에게만 끈다.
+- 미해결 및 다음 작업: DB 변경 없음. 배포 전 할 일은 위와 같다(ADMIN.md 16, 17, 18번, main 병합 승인).
+- 관련 결정 문서: DECISIONS.md ADR-045.
+
+### 2026-12-28 | 사진마다 날짜 정하기
+- 목표: 사용자 요청. 사진을 추가할 때 사진마다 날짜를 정한다.
+- 실제 변경 파일: features/memories/(photo-picks, new-memory-form).tsx, e2e/adding.spec.ts.
+- 확인된 결과: 고른 사진의 아래쪽(사진 위에 겹침, 10장이 한 화면에 들어오게)과 크게 보기 위쪽에 그 사진의 날짜가 있고, 누르면 기기의 달력이 열린다. 한 장을 바꿔도 다른 사진에 보이던 날짜는 그대로다. 날짜가 다르면 날짜별 기록으로 나뉘고, "하루의 기록으로 묶기"도 된다. 이미 올린 기록을 고칠 때는 전처럼 기록 전체의 날짜 하나를 바꾼다. 390px 화면을 눈으로 확인.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 121개 모두 통과.
+- 실기기/실물 검사: 없음. 실제 아이폰과 갤럭시에서 달력이 열리는지 확인해야 한다.
+- 미해결 및 다음 작업: DB 변경 없음.
+- 관련 결정 문서: 없음.

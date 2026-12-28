@@ -55,6 +55,19 @@ export async function takeBackGift(bookId: string): Promise<Result> {
   return {};
 }
 
+/** Asks the writers whose photos this gift leaves out. */
+export async function askForGift(bookId: string): Promise<Result> {
+  if (!isId(bookId)) return { error: FAILED };
+  const { supabase } = await requireUser(`/books/${bookId}/share`);
+  const { error } = await supabase.rpc("ask_for_gift", { target_book: bookId });
+  if (error) {
+    console.error("askForGift", error.code, error.message);
+    return { error: "부탁하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
+  revalidatePath(`/books/${bookId}/share`);
+  return {};
+}
+
 export async function openGift(token: string): Promise<Result> {
   if (!isGiftToken(token)) return { error: "선물 링크를 다시 확인해 주세요." };
   const { supabase } = await requireUser(`/gift/${token}`);

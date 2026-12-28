@@ -3,9 +3,14 @@ import { FAKE, PASSWORD, createAlbum, mailLink, newEmail, openMenu, signUp, some
 
 test("from the front page to a first album on the shelf", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("banner").getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login?next=/library");
   await page.getByRole("link", { name: "시작하기" }).first().click();
-  await expect(page).toHaveURL(/\/login\?next=%2Flibrary$/);
+  await expect(page).toHaveURL(/\/signup\?next=\/library$/);
   await signUp(page, "옥토", page.url());
+  await expect(page).toHaveURL(/\/library$/);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "시작하기" }).first()).toHaveAttribute("href", "/library");
+  await page.getByRole("banner").getByRole("link", { name: "내 책장" }).click();
   await expect(page).toHaveURL(/\/library$/);
   await expect(page.getByText("옥토")).toBeVisible();
   await page.getByRole("link", { name: "새 앨범 만들기" }).click();

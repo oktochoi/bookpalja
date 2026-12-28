@@ -21,6 +21,10 @@ export type Sharing = Pick<Memory, "visibility" | "digital_consent" | "print_con
   /** May people outside the album see it in a book given by link? Undefined while the database cannot keep it. */
   gift_consent?: boolean;
 };
+/** Whoever is in an album shares what they add: in the album, in books, on paper and in gifts. Nothing is asked. See ADR-045. */
+export const SHARED: Sharing = { visibility: "members", digital_consent: true, print_consent: true, gift_consent: true };
+/** From when that was asked, and not (all) allowed. Only the writer opens these. */
+export const NOT_SHARED = "digital_consent.eq.false,print_consent.eq.false,gift_consent.eq.false";
 const sharing = {
   visibility: z.enum(["private", "members"], "누가 볼 수 있는지 골라 주세요."),
   digital_consent: z.boolean(),
@@ -46,7 +50,7 @@ export const newMemorySchema = z
   .object({ id: z.uuid(), albumId: z.uuid(), ...text, ...sharing, assetIds: z.array(z.uuid()).max(PHOTOS_MAX) })
   .refine((memory) => memory.assetIds.length > 0 || memory.caption, "사진을 고르거나 글을 적어 주세요.")
   .transform(consistent);
-export const memoryEditSchema = z.object({ id: z.uuid(), albumId: z.uuid(), revision: z.number().int(), ...text, ...sharing }).transform(consistent);
+export const memoryEditSchema = z.object({ id: z.uuid(), albumId: z.uuid(), revision: z.number().int(), ...text, ...sharing, /** Only when the photos changed: all of them, in order. */ assetIds: z.array(z.uuid()).max(PHOTOS_MAX).optional() }).transform(consistent);
 
 export type NewMemory = z.input<typeof newMemorySchema>;
 export type MemoryEdit = z.input<typeof memoryEditSchema>;

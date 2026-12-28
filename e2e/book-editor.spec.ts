@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { bookToPages } from "../lib/print/book";
 import type { PageElement } from "../lib/print/page-schema";
 import { measureShift, photographPaper, rasterizePdf } from "./compare";
-import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
+import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, openBoth, photo, save, saved, setting, tool } from "./lab";
 
 test.beforeEach(() => rmSync(DATA, { recursive: true, force: true }));
 
@@ -50,7 +50,7 @@ test("the same edits give the same coordinates on a phone, tablet and PC", async
   for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     rmSync(DATA, { recursive: true, force: true });
     await page.setViewportSize({ width, height });
-    await open(page);
+    await openBoth(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await addText(page); // page 3: x 162, y 145, 120 x 10
     await drag(page, [[200, 150], [198, 120], [195, 100]]); // move by -5, -50
@@ -92,9 +92,9 @@ test("previews the bound book and the printed sheets", async ({ page }) => {
   for (const width of [390, 1440]) {
     rmSync(DATA, { recursive: true, force: true });
     await page.setViewportSize({ width, height: 844 });
-    await open(page);
+    await openBoth(page);
     const box = (await canvas(page).boundingBox())!;
-    expect(box.width / box.height).toBeCloseTo(296 / 210, 1); // the whole A4, on a phone too
+    expect(box.width / box.height).toBeCloseTo(296 / 210, 1); // the whole A4
     await expect(page.locator('[data-guide="fold"]')).toHaveCount(1);
     await addPhoto(page, await photo(2400, 1800));
     if (width < 768) await page.getByRole("button", { name: "설정", exact: true }).click();
@@ -102,6 +102,7 @@ test("previews the bound book and the printed sheets", async ({ page }) => {
 
     await page.getByRole("button", { name: "미리보기", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "책 미리보기" });
+    if (width < 768) await dialog.getByRole("button", { name: "펼쳐 보기" }).click();
     const shown = () => dialog.locator("[data-preview-page]").evaluateAll((all) => all.map((el) => [Number(el.getAttribute("data-preview-page")), el.querySelectorAll("image").length]));
     expect(await shown()).toEqual([[1, 0]]);
     await dialog.getByRole("button", { name: "다음 장" }).click();
@@ -124,7 +125,7 @@ test("words are typed on the paper, changed again and thrown away", async ({ pag
   for (const width of [1440, 390]) {
     rmSync(DATA, { recursive: true, force: true });
     await page.setViewportSize({ width, height: 900 });
-    await open(page);
+    await openBoth(page);
     const typing = page.getByLabel("글 내용");
     await tool(page, "텍스트");
     await expect(typing).toBeFocused();
@@ -190,16 +191,48 @@ test("a second text does not hide the first", async ({ page }) => {
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.h);
 });
 
-test("a phone can zoom in on one half", async ({ page }) => {
+test("a phone begins with one page and can show both", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  const before = (await canvas(page).boundingBox())!;
-  await page.getByRole("button", { name: "한쪽 크게 보기" }).click();
-  await expect(page.getByRole("main").getByText("3쪽", { exact: true })).toBeVisible();
-  const after = (await canvas(page).boundingBox())!;
-  expect(after.height).toBeGreaterThan(before.height * 1.5);
-  await page.getByRole("button", { name: "펼친 책 전체 보기" }).click();
+  await expect(page.getByRole("main").getByText("2쪽", { exact: true })).toBeVisible();
+  const one = (await canvas(page).boundingBox())!;
+  await page.getByRole("button", { name: "펼침", exact: true }).click();
   await expect(page.getByRole("main").getByText("2–3쪽")).toBeVisible();
+  const both = (await canvas(page).boundingBox())!;
+  expect(one.height).toBeGreaterThan(both.height * 1.5);
+  await page.getByRole("button", { name: "한 쪽", exact: true }).click();
+  // What is selected is handled below the book, never over it or beyond the screen.
+  await addText(page);
+  const bar = page.getByRole("group", { name: "선택한 것 고치기" });
+  for (const open of [false, true]) {
+    if (open) await bar.getByRole("button", { name: "설정" }).click();
+    const [box, paper] = [(await bar.boundingBox())!, (await canvas(page).boundingBox())!];
+    expect(box.y).toBeGreaterThanOrEqual(paper.y + paper.height);
+    expect([box.x >= 0, box.x + box.width <= 390]).toEqual([true, true]);
+  }
+  await expect(page.getByRole("region", { name: "설정" })).toBeVisible();
+  await tool(page, "펜");
+  await expect(page.getByRole("region", { name: "설정" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "미리보기" }).click();
+  const dialog = page.getByRole("dialog", { name: "책 미리보기" });
+  await expect(dialog.getByRole("button", { name: "한 쪽씩" })).toHaveAttribute("aria-pressed", "true");
+  const sheet = dialog.locator("[data-preview-page='1']");
+  const small = (await sheet.boundingBox())!.width;
+  expect(small).toBeGreaterThan(300);
+  await sheet.click();
+  await expect.poll(async () => Math.round((await sheet.boundingBox())!.width / small)).toBe(2);
+  await dialog.getByRole("button", { name: "작게 보기" }).click();
+  await dialog.getByRole("button", { name: "다음 쪽" }).click();
+  await expect(dialog.getByText("2쪽", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "펼쳐 보기" }).click();
+  await expect(dialog.getByText("앞표지", { exact: true })).toBeVisible();
+  await dialog.getByTestId("bound-book").evaluate((el) => {
+    const at = (x: number) => [new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 })];
+    el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: at(300), changedTouches: at(300) }));
+    el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: at(200) }));
+  });
+  await expect(dialog.getByText("2–3쪽", { exact: true })).toBeVisible();
 });
 
 test("undo, redo and the eraser work a stroke at a time", async ({ page }) => {
@@ -294,17 +327,11 @@ test("explains itself only when asked, and draws only the lines that are wanted"
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     if (width === 1440) {
-      const first = page.getByRole("region", { name: "처음 안내" });
-      await first.getByRole("button", { name: "알겠어요" }).click();
-      await expect(first).toHaveCount(0);
-      await page.reload();
-      await expect(canvas(page)).toBeVisible();
       await expect(page.locator('[data-guide="fold"]')).toHaveCount(1);
       await page.getByRole("button", { name: "도움말" }).filter({ visible: true }).hover();
       await expect(page.getByTestId("tooltip")).toHaveText("도움말");
       await expect(page.getByTestId("tooltip")).toBeVisible();
     }
-    await expect(page.getByRole("region", { name: "처음 안내" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "도움말" }).filter({ visible: true }).click();
     const help = page.getByRole("dialog", { name: "편집 도움말" });

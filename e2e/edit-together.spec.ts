@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { FAKE, befriend, createAlbum, signUp } from "./accounts";
+import { befriend, createAlbum, signUp, signals } from "./accounts";
 import { items, makeBook, put, saved, tool, visible, write } from "./book-steps";
 
 const canvas = (page: Page) => page.getByTestId("book-canvas");
@@ -132,7 +132,7 @@ test("work done without a connection is kept and put together later", async ({ p
   await expect(items(page)).toHaveCount(1);
 
   // Offline on one side, signals lost on the other.
-  await page.request.get(`${FAKE}/test/signals?lost=1`);
+  await signals(page, "lost", album);
   try {
     await friend.context().setOffline(true);
     await tool(friend, "텍스트");
@@ -146,7 +146,7 @@ test("work done without a connection is kept and put together later", async ({ p
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(part(page, "끊긴 동안 쓴 글")).toBeVisible();
   } finally {
-    await page.request.get(`${FAKE}/test/signals?lost=0`);
+    await signals(page, "heard", album);
   }
   // Leaving right after a change still saves it.
   await part(friend, "첫눈 온 날").focus();

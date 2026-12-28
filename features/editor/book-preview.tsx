@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
+import { Tabs } from "@/components/ui/choice";
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, type TouchEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { type BookDocument, pageName, pageOffset, printSheets, spreadOfPage } from "@/lib/print/book";
@@ -10,6 +11,7 @@ import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-sche
 import { cn } from "@/lib/utils";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 import { pageEdges } from "./open-book";
+import { WIDE, useMedia } from "./use-media";
 
 export type Shown = { book: BookDocument; photoUrl: PhotoUrl };
 
@@ -77,9 +79,22 @@ export function BoundBook({ book, photoUrl }: Shown) {
     if (event.key === "ArrowLeft") turnTo(at - 1);
   };
 
+  // One finger from side to side, as in the photo viewer; two make the page larger.
+  const fingerFrom = useRef<{ x: number; y: number } | null>(null);
+  const touch = ({ touches }: TouchEvent) => { fingerFrom.current = touches.length > 1 ? null : { x: touches[0].clientX, y: touches[0].clientY }; };
+  const lift = ({ changedTouches }: TouchEvent) => {
+    const finger = changedTouches[0];
+    const SWIPE_PX = 48;
+    const start = fingerFrom.current;
+    fingerFrom.current = null;
+    if (!start) return;
+    const across = finger.clientX - start.x;
+    if (Math.abs(across) > SWIPE_PX && Math.abs(across) > Math.abs(finger.clientY - start.y)) turnTo(at + (across < 0 ? 1 : -1));
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col" onKeyDown={onKey}>
-      <div className="grid min-h-0 flex-1 place-items-center p-4 [container-type:size] md:p-10">
+      <div onTouchStart={touch} onTouchEnd={lift} className="grid min-h-0 flex-1 touch-pan-y touch-pinch-zoom place-items-center p-4 [container-type:size] md:p-10">
         <div
           data-testid="bound-book"
           className="relative flex w-[min(92cqw,calc(92cqh*296/210))] transition-transform duration-500 [perspective:2400px] motion-reduce:transition-none"
@@ -117,6 +132,82 @@ export function BoundBook({ book, photoUrl }: Shown) {
         <span aria-live="polite" className="min-w-24 text-center">{name}</span>
         <IconButton label="다음 장" disabled={at === views.length - 1} onClick={() => turnTo(at + 1)}><ChevronRight /></IconButton>
       </div>
+    </div>
+  );
+}
+
+/** One page after another, for phones; swiping is the browser's own scrolling. A tap makes a page twice as large. */
+function PageStrip({ book, photoUrl }: Shown) {
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [scrolledTo, setAt] = useState(0);
+  /** Where the page was tapped, in parts of it. */
+  const [large, setLarge] = useState<{ x: number; y: number } | null>(null);
+  const at = Math.min(scrolledTo, book.pageCount - 1); // pages can be taken out while reading
+  const turnTo = (next: number) => {
+    setLarge(null);
+    const strip = stripRef.current!;
+    strip.scrollTo({ left: next * strip.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  useLayoutEffect(() => {
+    if (!large) return;
+    const cell = stripRef.current!.children[at];
+    cell.scrollTo(large.x * cell.scrollWidth - cell.clientWidth / 2, large.y * cell.scrollHeight - cell.clientHeight / 2);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it becomes large
+  }, [large]);
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div
+        ref={stripRef}
+        tabIndex={0}
+        role="group"
+        aria-label="책 쪽"
+        onScroll={(event) => { if (event.target === event.currentTarget) setAt(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth)); }}
+        className={cn("flex min-h-0 flex-1 snap-x snap-mandatory [scrollbar-width:none]", large ? "overflow-hidden" : "overflow-x-auto")}
+      >
+        {Array.from({ length: book.pageCount }, (_, i) => {
+          const grown = large && i === at;
+          return (
+            <div key={i} className={cn("grid h-full w-full shrink-0 snap-center snap-always p-4 [container-type:size] [place-content:safe_center]", grown ? "overflow-auto" : "overflow-hidden")}>
+              <div
+                className={cn("bg-white shadow-md", grown ? "cursor-zoom-out" : "cursor-zoom-in")}
+                style={{ aspectRatio: "148 / 210", width: `calc(min(100cqw, 100cqh * 148 / 210) * ${grown ? 2 : 1})` }}
+                onClick={(event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  setLarge(large ? null : { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height });
+                }}
+              >
+                {/* Far pages wait, so a phone does not fetch every photo at once. */}
+                {Math.abs(i - at) <= 2 && <PageView book={book} photoUrl={photoUrl} page={i + 1} />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex shrink-0 items-center justify-center gap-1 pb-3 text-sm">
+        <span className="w-11" />
+        <IconButton label="이전 쪽" disabled={at === 0} onClick={() => turnTo(at - 1)}><ChevronLeft /></IconButton>
+        <span aria-live="polite" className="min-w-24 text-center">{pageName(at + 1, book.pageCount)}</span>
+        <IconButton label="다음 쪽" disabled={at === book.pageCount - 1} onClick={() => turnTo(at + 1)}><ChevronRight /></IconButton>
+        <IconButton label={large ? "작게 보기" : "크게 보기"} onClick={() => setLarge(large ? null : { x: 0.5, y: 0.5 })}>{large ? <ZoomOut /> : <ZoomIn />}</IconButton>
+      </div>
+    </div>
+  );
+}
+
+const WAYS = [["spread", "펼쳐 보기"], ["page", "한 쪽씩"]] as const;
+
+/** Open like a real book, or page by page, which is how phones begin. `choice`: whether wide screens choose too. */
+export function LeafThrough({ choice, ...shown }: Shown & { choice: boolean }) {
+  const [chosen, setChosen] = useState<(typeof WAYS)[number][0] | null>(null);
+  const wide = useMedia(WIDE);
+  const offered = choice || !wide;
+  const way = (offered && chosen) || (wide ? "spread" : "page");
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {offered && (
+        <Tabs label="보는 방법" className="shrink-0 justify-center pt-2" options={WAYS} value={way} onChange={setChosen} />
+      )}
+      <div className="min-h-0 flex-1">{way === "spread" ? <BoundBook {...shown} /> : <PageStrip {...shown} />}</div>
     </div>
   );
 }
@@ -163,14 +254,10 @@ export function BookPreview({ book, photoUrl, onClose, action }: Shown & {
     <Dialog kind="full" label="책 미리보기" onClose={onClose}>
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-background p-2 md:px-4">
-          <div role="group" aria-label="미리보기 방법" className="flex gap-1">
-            {TABS.map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:ring-2 focus-visible:ring-primary", tab === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}>{label}</button>
-            ))}
-          </div>
+          <Tabs label="미리보기 방법" options={TABS} value={tab} onChange={setTab} />
           <IconButton label="닫기" onClick={onClose}><X /></IconButton>
         </header>
-        <div className="min-h-0 flex-1">{tab === "book" ? <BoundBook book={book} photoUrl={photoUrl} /> : <PrintedSheets book={book} photoUrl={photoUrl} />}</div>
+        <div className="min-h-0 flex-1">{tab === "book" ? <LeafThrough book={book} photoUrl={photoUrl} choice={false} /> : <PrintedSheets book={book} photoUrl={photoUrl} />}</div>
         {action && <footer className="flex shrink-0 justify-center border-t bg-background p-2 [padding-bottom:max(8px,env(safe-area-inset-bottom))]">{action}</footer>}
       </div>
     </Dialog>

@@ -1,3 +1,4 @@
+import { textLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,8 +15,8 @@ type Params = Promise<{ token: string }>;
 
 const Wrapped = () => (
   <div aria-hidden className="relative mx-auto mb-10 w-40 rounded-l-[2px] rounded-r-[4px] bg-primary shadow-[0_16px_32px_-14px_rgb(34_36_31/0.45)] [aspect-ratio:148/210]">
-    <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-[#f4c86b]" />
-    <span className="absolute inset-x-0 top-[38%] h-4 bg-[#f4c86b]" />
+    <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-butter" />
+    <span className="absolute inset-x-0 top-[38%] h-4 bg-butter" />
   </div>
 );
 
@@ -28,7 +29,7 @@ async function Gift({ params }: { params: Params }) {
     return (
       <>
         <h1 className="break-keep text-2xl font-bold leading-snug">{error ? "선물을 불러오지 못했어요." : "이 책을 열 수 없어요."}</h1>
-        <p className="mt-3 break-keep leading-relaxed text-muted-foreground">{error ? "잠시 후 링크를 다시 열어 주세요." : "보낸 사람에게 확인해 주세요. 이미 받은 책이라면 내 책장에 있어요."}</p>
+        <p className="mt-3 break-keep leading-relaxed text-muted-foreground">{error ? "잠시 후 링크를 다시 열어 주세요." : "기간이 지났거나 보낸 사람이 거둔 선물이에요. 기간이 지나기 전에 열어 본 책은 내 책장에 있어요."}</p>
         {!error && <Button asChild variant="outline" size="lg" className="mt-7"><Link href="/library">내 책장으로</Link></Button>}
       </>
     );
@@ -46,8 +47,8 @@ async function Gift({ params }: { params: Params }) {
           <>
             <p className="text-balance break-keep text-sm text-muted-foreground">가입하지 않아도 열 수 있어요. 계정으로 열면 다른 기기에서도 보여요.</p>
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>로그인하고 열기</Link>
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 열기</Link>
+              <Link className={textLink()} href={`/login?${next}`}>로그인하고 열기</Link>
+              <Link className={textLink()} href={`/signup?${next}`}>가입하고 열기</Link>
             </p>
           </>
         )}

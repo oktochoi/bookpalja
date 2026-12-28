@@ -44,7 +44,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
       materials={!!types.data?.includes("shape")}
       initialRevision={state.revision}
       initialAssets={{ ...state.assets, ...Object.fromEntries(photosOf(memories).map(({ id, width, height, printOk }) => [id, { width, height, printOk }])) }}
-      initialNotice={state.lost ? `앨범에서 지워졌거나 책에 담기 동의가 거두어진 부분 ${state.lost}개가 빠졌어요.` : undefined}
+      partsLeft={!!state.lost}
       album={{
         href: mine ? `/albums/${albumId}?tab=books` : `/books/${bookId}`,
         title, photos: photosOf(choices), words,

@@ -1,5 +1,6 @@
+import { PageTitle } from "@/components/page-title";
+import { BackLink, textLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
 import { AppShell, Notice } from "@/components/app-shell";
@@ -60,7 +61,7 @@ async function Order({ params }: { params: Params }) {
   return (
     <>
       <p className="font-bold text-primary">{ORDER_STATUS[order.status].label}</p>
-      <h1 className="mt-1 text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{order.book_title}</h1>
+      <PageTitle own className="mt-1">{order.book_title}</PageTitle>
       <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           {order.cancel_asked_at && !canceled && (
@@ -79,7 +80,7 @@ async function Order({ params }: { params: Params }) {
               <div className="flex flex-wrap items-start gap-3">
                 {owes(order) && !waiting && <ConfirmDeposit id={orderId} amount={won(order.price_won)} />}
                 {order.paid_at && !canceled && !waiting && <RefundOrder id={orderId} amount={won(order.price_won - order.refunded_won)} card={order.payment_way === "card"} />}
-                {payment?.receipt_url && <a href={payment.receipt_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">영수증 보기</a>}
+                {payment?.receipt_url && <a href={payment.receipt_url} target="_blank" rel="noreferrer" className={textLink()}>영수증 보기</a>}
               </div>
             </section>
           )}
@@ -119,7 +120,7 @@ async function Order({ params }: { params: Params }) {
 export default function AdminOrderPage({ params }: { params: Params }) {
   return (
     <AppShell path="/admin" footer={false}>
-      <Link href="/admin" className="mb-4 inline-flex min-h-11 items-center text-sm">← 주문 관리</Link>
+      <BackLink href="/admin">주문 관리</BackLink>
       <Suspense fallback={<ListLoading />}><Order params={params} /></Suspense>
     </AppShell>
   );

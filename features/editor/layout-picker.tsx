@@ -1,5 +1,6 @@
 "use client";
 
+import { chip } from "@/components/ui/choice";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogHead } from "@/components/ui/dialog";
@@ -39,16 +40,25 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
   photos: AlbumPhoto[];
   used: ReadonlySet<string>;
   /** The pages on screen. */
-  pages: { page: number; name: string; blank: boolean }[];
+  pages: { page: number; name: string; blank: boolean; /** Asset ids. */ photos: string[] }[];
   firstPage: number;
-  onPlace: (layout: PageLayout, page: number, photos: AlbumPhoto[]) => void;
+  onPlace: (layout: PageLayout, page: number, photos: AlbumPhoto[], /** Instead of what is on the page, not over it. */ again: boolean) => void;
   onClose: () => void;
 }) {
-  const [layout, setLayout] = useState<PageLayout>("one");
+  const onPage = (shown: number) => pages.find((option) => option.page === shown)?.photos.flatMap((id) => photos.find((photo) => photo.id === id) ?? []) ?? [];
+  const [layout, setLayout] = useState<PageLayout>(() => (["one", "one", "two", "three", "four"] as const)[Math.min(4, onPage(firstPage).length)]);
   const [page, setPage] = useState(firstPage);
-  const [chosen, setChosen] = useState<AlbumPhoto[]>([]);
+  const [adding, setAdding] = useState(false);
+  /** Null until someone chooses: then it is what the page has. */
+  const [picks, setChosen] = useState<AlbumPhoto[] | null>(null);
+  const shownPages = layout === "spread" ? pages : pages.filter((option) => option.page === page);
+  const filled = layout !== "letter" && shownPages.some(({ blank }) => !blank);
+  const again = filled && !adding;
+  const there = shownPages.flatMap((option) => onPage(option.page));
+  const chosen = picks ?? (again ? there : []);
   const { photos: room, least } = PAGE_LAYOUTS[layout];
   const picked = chosen.slice(0, room);
+  const lost = there.filter(({ id }) => !picked.some((photo) => photo.id === id)).length;
   const toggle = (photo: AlbumPhoto) =>
     setChosen(
       picked.some(({ id }) => id === photo.id) ? picked.filter(({ id }) => id !== photo.id)
@@ -56,7 +66,7 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
       : picked.length < room ? [...picked, photo]
       : picked,
     );
-  const choice = (active: boolean) => cn("cursor-pointer rounded-[10px] border p-3 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", active ? "border-primary bg-secondary font-bold text-primary" : "bg-card");
+  const choice = (active: boolean) => chip(active, "p-3 text-center text-base");
   return (
     <Dialog kind="pick" label="쪽 배치 고르기" onClose={onClose}>
       <DialogHead onClose={onClose}>
@@ -82,11 +92,21 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
               <label key={option.page} className={choice(page === option.page)}>
                 <input type="radio" name="page" className="sr-only" checked={page === option.page} onChange={() => setPage(option.page)} />
                 {option.name}
-                {!option.blank && <span className="block break-keep text-xs font-normal text-muted-foreground">이미 있는 것 위에 놓여요</span>}
               </label>
             ))}
           </div>
         </fieldset>
+        {filled && (
+          <fieldset>
+            <legend className="text-sm font-bold">이 쪽에 이미 있는 것은 어떻게 할까요?</legend>
+            {([[false, "다시 배치하기", "사진을 새로 놓고 글은 그 아래로 옮겨요."], [true, "위에 더하기", "있던 것은 그대로 두어요."]] as const).map(([value, name, text]) => (
+              <label key={name} className="flex min-h-11 w-fit cursor-pointer items-center gap-3 py-1">
+                <input type="radio" name="again" className="size-5 shrink-0 accent-primary" checked={adding === value} onChange={() => { setAdding(value); setChosen(null); }} />
+                <span className="break-keep">{name}<span className="block text-sm text-muted-foreground">{text}</span></span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         {room > 0 && (
           <section aria-label="사진 고르기">
             <h3 className="mb-2 text-sm font-bold">사진 고르기 ({picked.length}/{room}{least && least < room ? `, ${least}장부터` : ""})</h3>
@@ -94,8 +114,9 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
           </section>
         )}
       </div>
-      <footer className="flex shrink-0 justify-end border-t p-3">
-        <Button size="lg" className="w-full px-8 md:w-auto" disabled={picked.length < least} onClick={() => onPlace(layout, page, picked)}>{room ? "사진 놓기" : "편지 쓰기"}</Button>
+      <footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t p-3">
+        {again && lost > 0 && <p role="status" className="break-keep text-sm">사진 {lost}장은 이 쪽에서 빠져요.</p>}
+        <Button size="lg" className="w-full px-8 md:w-auto" disabled={picked.length < least} onClick={() => onPlace(layout, page, picked, again)}>{room ? again ? "다시 배치하기" : "사진 놓기" : "편지 쓰기"}</Button>
       </footer>
     </Dialog>
   );

@@ -92,9 +92,11 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 
 ## 허락과 선물 링크 (20270101000000_consent.sql)
 - `memories.gift_consent`: null이면 앨범과 선물을 한 안내로 묻던 때의 기록이다(그때의 답대로 다룬다). `private.giftable_*`가 선물용 판단이고, 앨범 안의 책은 전처럼 `private.usable_*`를 쓴다. 사진 파일도 `private.in_shared_book`에서 같은 판단을 거친다.
-- `album_members.print_default`, `gift_default`: 참여할 때의 답. 새 기록 양식의 처음 값일 뿐 기록의 허락이 아니다. `set_my_defaults`로만 바꾼다.
+- `album_members.print_default`, `gift_default`: 참여할 때의 답. 새 기록의 처음 값일 뿐 기록의 허락이 아니다. 이제 묻지 않아 참여할 때 항상 true를 보내고, 화면은 이 값을 읽지 않는다(ADR-045).
 - `gift_links.maker_id`, `ended_at`, `end_reason(maker/owner/left)`: 끝난 링크는 줄을 지우지 않고 연 사람만 지운다. 새 링크를 만들면 새 사람으로 덮어쓴다.
 - `print_asks(book_id, memory_id)`: 인쇄 허락 요청. `ask_to_print`, `asked_of_me`, `answer_print_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다.
+- `gift_asks(book_id, memory_id)`: 선물 허락 요청. `ask_for_gift`, `gifts_asked_of_me`, `answer_gift_ask`로만 바뀌고, 묻거나 받은 사람만 읽는다. 앨범을 나가면 지워진다.
+- `album_members.answer`: 방장이 거절했으면 `rejected`, 내보냈으면 `removed`. 스스로 나갔거나 다시 요청하면 비운다. 본인은 `my_answers`로 읽고 `forget_answer`로 닫는다.
 - `print_orders_consent` trigger: 책에 인쇄 허락이 없는 기록이 있으면 `PT409 no print consent`.
 
 ## 새 기록 알림 (20270101010000_album_news.sql)
@@ -102,3 +104,13 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - `private.album_visits`: 앨범을 마지막으로 본 때. 앱에서 직접 읽을 수 없고, 다른 멤버도 볼 수 없다.
 - `see_album(앨범)`은 본 때를 적고, `album_news()`는 그 뒤에 다른 멤버가 올린 기록 수를 앨범마다 돌려준다.
 - 되돌리기: `supabase/rollback/20270101010000_album_news.sql`. 기록은 바뀌지 않는다.
+
+## 빈 액자 (20270101020000_empty_frames.sql)
+- `private.without_empty_frames(전, 후)`: 사진이 빠진 묶음(`groupId`)에 도형만 남으면 그 도형도 뺀다. 글, 손글씨, 다른 사진이 남은 묶음은 그대로 둔다. `usable_elements`, `album_elements`, `giftable_elements`의 마지막에서 부르므로 편집, 멤버가 보는 책, 선물, 책장 표지에 모두 적용된다. 저장된 책은 다음 저장 때 바뀐다.
+- 전에 이미 남은 빈 액자는 바꾸지 않는다. 앱의 `emptyFrames`(`lib/print/check.ts`)가 찾아 주문과 공유 화면에서 알린다.
+- 되돌리기: `supabase/rollback/20270101020000_empty_frames.sql`. 이미 빠진 액자는 돌아오지 않는다.
+
+## 기록의 사진 바꾸기 (20270101030000_memory_photos.sql)
+- `change_memory(기록, 고치기 시작한 revision, 사진 목록, 글, 날짜, 공개, 허락 셋)`: 글과 사진을 한 번에 바꾸고 새 revision을 돌려준다. 그 사이 다른 곳에서 고쳤으면 아무것도 바꾸지 않고 null이다. 쓴 사람만 부를 수 있고, 사진은 그 앨범에 본인이 올려 끝난 것이며 다른 기록에 없는 것만 받는다(최대 10장).
+- 빠진 사진의 파일과 `assets` 행은 저장된 뒤에 앱이 지운다. 사진을 바꾸지 않은 수정은 예전처럼 `memories`를 직접 고치므로 이 SQL이 없어도 된다.
+- 되돌리기: `supabase/rollback/20270101030000_memory_photos.sql`. 이미 바꾼 기록은 그대로다.

@@ -1,14 +1,12 @@
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogHead } from "@/components/ui/dialog";
 import { BINDING_MARGIN_MM, SAFE_MARGIN_MM } from "@/lib/print/booklet";
 import { BLEED_MM } from "@/lib/print/page-schema";
-import { useKept } from "./use-kept";
 
 const Topic = ({ title, children }: { title: string; children: ReactNode }) => (
   <details name="help" className="group border-b">
-    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-bold [&::-webkit-details-marker]:hidden">
       {title}<Plus aria-hidden className="size-5 text-muted-foreground group-open:rotate-45" />
     </summary>
     <div className="space-y-3 break-keep pb-5 leading-relaxed text-muted-foreground">{children}</div>
@@ -52,17 +50,5 @@ export function HelpPanel({ oneSheet, onClose }: { /** The open pages are a sing
         </div>
       </div>
     </Dialog>
-  );
-}
-
-/** Said once in a browser, then never again. */
-export function FirstTime() {
-  const [seen, setSeen] = useKept("editor-seen");
-  if (seen !== null) return null;
-  return (
-    <section aria-label="처음 안내" className="flex shrink-0 items-center justify-center gap-3 border-b bg-background py-1.5 pl-4 pr-2 text-sm">
-      <p className="break-keep">넣은 것은 끌어서 옮기고, 두 번 눌러 고쳐요.</p>
-      <Button variant="ghost" className="px-3 font-bold text-primary" onClick={() => setSeen("yes")}>알겠어요</Button>
-    </section>
   );
 }

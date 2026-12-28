@@ -147,9 +147,11 @@ export function evenedOut(book: BookDocument): BookDocument {
   return { ...book, pageCount: even.length * 2, spreads: even };
 }
 
+/** Nothing on it but paper. */
+const isBare = ({ elements }: { elements: PageElement[] }) => elements.every((element) => element.type === "shape" && element.design.startsWith("paper-"));
 /** The last sheet can go while its two spreads are blank. */
 export const canRemoveSheet = (book: BookDocument) =>
-  book.pageCount - 4 >= MIN_PAGES && book.spreads.slice(-2).every((spread) => spread.elements.length === 0);
+  book.pageCount - 4 >= MIN_PAGES && book.spreads.slice(-2).every(isBare);
 export const removeSheet = (book: BookDocument): BookDocument => ({ ...book, pageCount: book.pageCount - 4, spreads: book.spreads.slice(0, -2) });
 
 /** Inside spreads can change places; the cover (0) stays outside. */
@@ -162,12 +164,12 @@ export function moveSpread(book: BookDocument, index: number, to: number): BookD
   return { ...book, spreads };
 }
 /** A copy goes right after; a blank spread at the end makes room for it, or another one fills up the sheet. */
-export const canCopySpread = (book: BookDocument) => !book.spreads.at(-1)!.elements.length || canAddSheet(book);
+export const canCopySpread = (book: BookDocument) => isBare(book.spreads.at(-1)!) || canAddSheet(book);
 export function copySpread(book: BookDocument, index: number, ids: { spread: string; blank: string; element: (id: string) => string }): BookDocument {
   if (!canCopySpread(book)) return book;
   const elements = book.spreads[index].elements.map((element) => ({ ...element, id: ids.element(element.id) }));
   const spreads = [...book.spreads.slice(0, index + 1), { id: ids.spread, elements }, ...book.spreads.slice(index + 1)];
-  if (!spreads.at(-1)!.elements.length && spreads.length > 2) spreads.pop();
+  if (isBare(spreads.at(-1)!) && index < book.spreads.length - 1 && spreads.length > 2) spreads.pop();
   else spreads.push(blankSpread(ids.blank));
   return { ...book, pageCount: spreads.length * 2, spreads };
 }

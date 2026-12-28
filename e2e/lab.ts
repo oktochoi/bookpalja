@@ -19,6 +19,11 @@ export async function open(page: Page) {
   await expect(canvas(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
+/** Both pages at once, which phones do not begin with. */
+export async function openBoth(page: Page) {
+  await open(page);
+  if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "펼침", exact: true }).click();
+}
 export async function addPhoto(page: Page, buffer: Buffer) {
   const count = await items(page).count();
   await page.locator('input[type="file"]').setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });

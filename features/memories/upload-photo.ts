@@ -1,5 +1,7 @@
 export class SignedOut extends Error {}
 export const SIGNED_OUT = "로그인이 풀렸어요. 새 탭에서 로그인한 다음 여기에서 다시 눌러 주세요.";
+/** The input lies over all of its label (which is `relative`), so that a finger presses the input itself. */
+export const FILE_OVER = "absolute inset-0 size-full cursor-pointer opacity-0 text-[0]";
 export const PHOTO_TYPES = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
 const UPLOAD_ERRORS: Record<string, string> = {

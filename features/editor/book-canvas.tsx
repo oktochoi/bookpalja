@@ -1,6 +1,6 @@
 "use client";
 
-import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { SPREAD_WIDTH_MM, type Sides, bounds, pageOffset } from "@/lib/print/book";
 import { BINDING_MARGIN_MM, safeArea } from "@/lib/print/booklet";
 import { type Handle, angleTo, panPhoto, resizeFrame, roundMm, trimPhoto } from "@/lib/print/frame";
@@ -32,12 +32,16 @@ type Drag = {
   /** Until it moves, it is a press: on a text that types, in a selection of several it picks one. */
   pressed: { x: number; y: number } | null;
   onPress: (now: number) => void;
+  /** Where on the screen the finger is; null for a mouse or a pen. */
+  touch: { x: number; y: number } | null;
 };
 
 const FOLD_SHADE_MM = 12;
 /** Same reach under the finger on every screen size. */
 const ERASER_PX = 6;
 const STILL_PX = 4;
+/** Safari tells of every wobble of a finger; Chrome waits for about as much by itself. */
+const STILL_FINGER_PX = 10;
 const SNAP_PX = 5;
 const TWICE_MS = 400;
 const TURN_AWAY_MM = 11;
@@ -150,6 +154,15 @@ export function BookCanvas({
   const [draft, setDraft] = useState<StrokeElement | null>(null);
   /** Lines that something being dragged holds on to right now. */
   const [guides, setGuides] = useState<{ x: number | null; y: number | null } | null>(null);
+  /** Two fingers on what is selected make it larger or smaller. */
+  const pinchRef = useRef<{ fingers: Map<number, Point>; apart: number; originals: PageElement[]; key: string } | null>(null);
+  // Safari does not follow `touch-action` on parts of a drawing, and would scroll the page under a finger that moves a photo.
+  useEffect(() => {
+    const svg = svgRef.current!;
+    const hold = (event: TouchEvent) => { if (event.cancelable && (dragRef.current || pinchRef.current || inkRef.current || eraseRef.current)) event.preventDefault(); };
+    svg.addEventListener("touchmove", hold, { passive: false });
+    return () => svg.removeEventListener("touchmove", hold);
+  }, []);
   const netRef = useRef<{ pointerId: number; start: Point; before: readonly string[] } | null>(null);
   const [net, setNet] = useState<Box | null>(null);
 
@@ -171,7 +184,7 @@ export function BookCanvas({
     const ids = originals.map((el) => el.id);
     dragRef.current = {
       pointerId: event.pointerId, key: `drag-${++actionRef.current}`, start: toMm(event), originals, grip: how, onPress,
-      lines: snapLines(elements.filter((el) => !ids.includes(el.id))), pressed: { x: event.clientX, y: event.clientY },
+      lines: snapLines(elements.filter((el) => !ids.includes(el.id))), pressed: { x: event.clientX, y: event.clientY }, touch: event.pointerType === "touch" ? { x: event.clientX, y: event.clientY } : null,
     };
   }
 
@@ -221,6 +234,20 @@ export function BookCanvas({
     // Out of a group, to the one thing itself.
     if (selectedIds.length !== 1) onSelect([element.id]);
     if (element.type === "image" || element.type === "text") onEdit(element.id);
+  }
+  /** The first finger holds something and a second one comes down, wherever that is. */
+  function pinch(event: PointerEvent) {
+    const drag = dragRef.current;
+    if (pinchRef.current) return event.stopPropagation();
+    if (event.pointerType !== "touch" || !drag || drag.touch === null || drag.pointerId === event.pointerId || cropping) return;
+    event.stopPropagation();
+    capture(event);
+    const second = { x: event.clientX, y: event.clientY };
+    const originals = elements.filter((el) => drag.originals.some(({ id }) => id === el.id));
+    pinchRef.current = { fingers: new Map([[drag.pointerId, drag.touch], [event.pointerId, second]]), apart: Math.max(20, Math.hypot(second.x - drag.touch.x, second.y - drag.touch.y)), originals, key: drag.key };
+    dragRef.current = null;
+    lastPress.current = { id: "", at: 0 };
+    setGuides(null);
   }
   const startHandle = (event: PointerEvent, how: Grip) => {
     if (event.button !== 0 || dragRef.current) return;
@@ -291,6 +318,14 @@ export function BookCanvas({
   }
 
   function onPointerMove(event: PointerEvent) {
+    const two = pinchRef.current;
+    if (two) {
+      if (!two.fingers.has(event.pointerId)) return;
+      two.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const [a, b] = [...two.fingers.values()];
+      const { left, right, top, bottom } = around(two.originals);
+      return onReplace(scaled(two.originals, Math.hypot(a.x - b.x, a.y - b.y) / two.apart, { x: (left + right) / 2, y: (top + bottom) / 2 }), two.key);
+    }
     if (inkRef.current?.pointerId === event.pointerId) return addInk(event);
     if (eraseRef.current?.pointerId === event.pointerId) return erase(event);
     if (netRef.current?.pointerId === event.pointerId) {
@@ -305,8 +340,9 @@ export function BookCanvas({
     }
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
+    if (drag.touch) drag.touch = { x: event.clientX, y: event.clientY };
     // A finger never stays perfectly still; small wobbles are not a move.
-    if (drag.pressed && Math.hypot(event.clientX - drag.pressed.x, event.clientY - drag.pressed.y) < STILL_PX) return;
+    if (drag.pressed && Math.hypot(event.clientX - drag.pressed.x, event.clientY - drag.pressed.y) < (event.pointerType === "touch" ? STILL_FINGER_PX : STILL_PX)) return;
     drag.pressed = null;
     onReplace(pulled(event, drag), drag.key);
   }
@@ -353,6 +389,8 @@ export function BookCanvas({
   }
 
   function onPointerEnd(event: PointerEvent) {
+    // The finger that stays does nothing more.
+    if (pinchRef.current?.fingers.has(event.pointerId)) pinchRef.current = null;
     const drag = dragRef.current;
     if (drag?.pointerId === event.pointerId) {
       dragRef.current = null;
@@ -385,8 +423,9 @@ export function BookCanvas({
       ref={svgRef}
       data-testid="book-canvas"
       viewBox={`${viewX} 0 ${viewWidth} ${PAGE_HEIGHT_MM}`}
-      className="absolute inset-0 h-full w-full overflow-visible"
+      className="absolute inset-0 h-full w-full select-none overflow-visible [-webkit-touch-callout:none]"
       style={{ touchAction: drawing ? "none" : scrolls ? "pan-x pan-y" : "pan-y", cursor: drawing ? "crosshair" : "default" }}
+      onPointerDownCapture={pinch}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}

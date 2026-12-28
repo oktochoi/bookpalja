@@ -66,8 +66,9 @@ function DeleteDialog({ book, dialogRef, leave }: DialogProps & { leave: boolean
 const item = "min-h-11 cursor-pointer text-base";
 
 /** The "⋯" of a book its maker takes care of: next to it on a shelf, and in the editor with `editor`. */
-export function BookMenu({ book, editor }: {
+export function BookMenu({ book, ordered = false, editor }: {
   book: Book;
+  ordered?: boolean;
   editor?: {
     /** Saves before going to another page. */
     onLeave: (event: MouseEvent, href: string) => void;
@@ -88,6 +89,7 @@ export function BookMenu({ book, editor }: {
         <DropdownMenuContent align="end" className="min-w-44 text-foreground">
           <DropdownMenuItem className={item} onSelect={() => renameRef.current?.showModal()}>제목 바꾸기</DropdownMenuItem>
           <DropdownMenuItem asChild className={item}><Link href={share} onClick={(event) => editor?.onLeave(event, share)}>공유하기</Link></DropdownMenuItem>
+          {!editor && <DropdownMenuItem asChild className={item}><Link href={`/books/${book.id}/order`}>{ordered ? "다시 주문하기" : "종이책 주문"}</Link></DropdownMenuItem>}
           <DropdownMenuItem className={`${item} text-destructive focus:text-destructive`} onSelect={() => deleteRef.current?.showModal()}>책 지우기</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

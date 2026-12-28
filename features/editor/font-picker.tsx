@@ -19,7 +19,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (font
   const now = familyOf(value);
   return (
     <div>
-      <button ref={buttonRef} type="button" aria-label={`글꼴 ${now.name}`} aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] border bg-card px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      <button ref={buttonRef} type="button" aria-label={`글꼴 ${now.name}`} aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] border bg-card px-3">
         <Name family={now} />
         <ChevronDown aria-hidden className={cn("size-5 shrink-0", open && "rotate-180")} />
       </button>
@@ -29,7 +29,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (font
             <div key={kind} role="group" aria-label={kind}>
               <p className="px-2 pt-2 text-xs text-muted-foreground">{kind}</p>
               {FAMILIES.filter((family) => family.kind === kind).map((family) => (
-                <button key={family.name} type="button" aria-label={family.name} aria-pressed={family === now} onClick={() => { onChange(inFamily(family, value)); setOpen(false); buttonRef.current?.focus(); }} className={cn("flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", family === now ? "bg-secondary text-primary" : "hover:bg-muted")}>
+                <button key={family.name} type="button" aria-label={family.name} aria-pressed={family === now} onClick={() => { onChange(inFamily(family, value)); setOpen(false); buttonRef.current?.focus(); }} className={cn("flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2", family === now ? "bg-secondary text-primary" : "hover:bg-muted")}>
                   <Name family={family} />
                   {family === now && <Check aria-hidden className="size-4 shrink-0" />}
                 </button>

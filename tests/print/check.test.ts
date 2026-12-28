@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { BookMemory } from "@/lib/books";
 import { newId } from "@/lib/new-id";
 import { type BookDocument, createBook } from "@/lib/print/book";
-import { canPrint, printProblems, worthALook } from "@/lib/print/check";
+import { canPrint, emptyFrames, printProblems, worthALook } from "@/lib/print/check";
 import { coverCrop } from "@/lib/print/image-fit";
-import { newBook } from "@/lib/print/new-book";
+import { firstBook, newBook } from "@/lib/print/new-book";
+import { THEME_IDS } from "@/lib/print/themes";
 import type { PageElement } from "@/lib/print/page-schema";
 
 const photo = { id: newId(), width: 3000, height: 2000 };
@@ -45,5 +46,19 @@ describe("what is checked before a book is printed", () => {
     expect(codes(withParts({ 1: [text("접는 선에 걸친 조금 긴 글이에요", { x: 120 })] }))).toEqual(["text-on-fold"]);
     expect(codes(withParts({ 1: [image(-3, { y: -3, w: 154, h: 216, crop: coverCrop(photo, { w: 154, h: 216 }) })] }))).toEqual(["low-resolution"]);
     expect(codes(withParts({ 1: [image(0)] }))).toEqual(["short-bleed"]);
+  });
+
+  it("finds frames whose photo is gone in books of every style, and none while it is there", () => {
+    const memories = [memory(), memory({ caption: "" , photos: [{ id: newId(), width: 2000, height: 3000 }] })];
+    const photos = memories.flatMap((one) => one.photos);
+    for (const theme of THEME_IDS) {
+      const { book } = firstBook({ title: "여름", cover: "theme", coverId: photos[0].id, template: { theme, photoIds: photos.map(({ id }) => id), memoryIds: [] } }, { color: "cobalt", style: "classic", layout: null }, photos,
+        memories.map(({ id, caption, photos }) => ({ id, caption, date: "2026-08-14", photos })));
+      expect(emptyFrames(book)).toEqual([]);
+      const without = { ...book, spreads: book.spreads.map((spread) => ({ ...spread, elements: spread.elements.filter((el) => el.type !== "image") })) };
+      const framed = theme === "diary" || theme === "classic";
+      expect(emptyFrames(without).length, theme).toBe(framed ? 3 : 0);
+      expect(codes(without, memories).filter((code) => code === "empty-frame")).toHaveLength(framed ? 3 : 0);
+    }
   });
 });

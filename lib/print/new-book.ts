@@ -2,7 +2,7 @@ import { newId } from "@/lib/new-id";
 import type { NewBook } from "@/lib/books";
 import { type BookDocument, createBook } from "./book";
 import { safeArea } from "./booklet";
-import { type AlbumLook, type Cover, albumCover, coverPlaces, themeCover } from "./covers";
+import { type AlbumLook, type Cover, THEME_COLORS, albumCover, coverPlaces, themeCover } from "./covers";
 import { type Draft, type DraftMemory, draftBook, withCover } from "./draft";
 import { coverCrop } from "./image-fit";
 import type { PagePhoto } from "./page-layouts";
@@ -32,12 +32,15 @@ export const newBook = (title: string, photo?: PagePhoto): BookDocument => withC
  * and the server makes it again from what it reads itself.
  */
 export function firstBook({ title, cover, coverId, template }: Pick<NewBook, "title" | "cover" | "coverId" | "template">, look: AlbumLook, photos: PagePhoto[], memories: DraftMemory[]): Draft {
+  const front = frontCover({ title, cover, coverId, template }, look, photos, memories);
+  return template ? draftBook({ theme: themeOf(template.theme), cover: front, memories }) : { book: withCover(createBook(NEW_BOOK_PAGES), front), left: [] };
+}
+export function frontCover({ title, cover, coverId, template }: Pick<NewBook, "title" | "cover" | "coverId" | "template">, look: AlbumLook, photos: PagePhoto[], memories: DraftMemory[]): Cover {
   const inside = memories.flatMap((memory) => memory.photos);
   const first = photos.find(({ id }) => id === coverId);
   const rest = inside.filter(({ id }) => id !== coverId);
-  const front = cover === "theme" && template ? themeCover(template.theme, title, look.color, first)
+  return cover === "theme" && template ? themeCover(template.theme, title, THEME_COLORS[template.theme], first)
     : cover === "plain" ? plainCover(title, first)
     // An album design with several places takes the others from the book.
-    : albumCover(title, look, first ? [first, ...rest].slice(0, coverPlaces(look)) : []);
-  return template ? draftBook({ theme: themeOf(template.theme), cover: front, memories }) : { book: withCover(createBook(NEW_BOOK_PAGES), front), left: [] };
+    : albumCover(title, look, first ? [first, ...rest].slice(0, coverPlaces(look)) : [], template ? themeOf(template.theme).title : undefined);
 }

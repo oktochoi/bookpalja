@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { FAKE, befriend, createAlbum, signUp } from "./accounts";
+import { befriend, createAlbum, signUp, signals } from "./accounts";
 import { makeBook, put, saved, visible, write, old } from "./book-steps";
 
 const reader = (page: Page) => page.getByRole("region", { name: "책 보기" });
@@ -27,7 +27,7 @@ test("an open book follows its maker without reloading", async ({ page, browser 
   console.log(`seen after ${Date.now() - start}ms, including the 0.6s pause before saving`);
 
   // A lost signal is made up for when looking again, and after a lost connection.
-  await page.request.get(`${FAKE}/test/signals?lost=1`);
+  await signals(page, "lost", album);
   try {
     await put(page, { words: "떡볶이 먹은 날" });
     await saved(page);
@@ -37,10 +37,10 @@ test("an open book follows its maker without reloading", async ({ page, browser 
     await expect(reader(friend).getByText("떡볶이 먹은 날").first()).toBeVisible();
     await put(page, { words: "도서관 앞" });
     await saved(page);
-    await page.request.get(`${FAKE}/test/signals?lost=1&drop=1`);
+    await signals(page, "lost", album, true);
     await expect(reader(friend).getByText("도서관 앞").first()).toBeVisible({ timeout: 20_000 });
   } finally {
-    await page.request.get(`${FAKE}/test/signals?lost=0`);
+    await signals(page, "heard", album);
   }
   // Still the same page, at the same place in the book.
   expect(await friend.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);

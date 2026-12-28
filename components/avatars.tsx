@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-const COLORS = ["bg-[#F4C86B]", "bg-[#EBA89C]", "bg-[#9CAB91]", "bg-[#C9D1F4]"];
+const COLORS = ["bg-butter", "bg-coral", "bg-sage", "bg-[#C9D1F4]"];
 
 /** First letters of the people in an album; decoration next to words. `first` is the place of the first one among all. */
 export function Avatars({ names, first = 0 }: { names: string[]; first?: number }) {

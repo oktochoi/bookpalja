@@ -90,7 +90,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await write(page, album, [], "옥토의 글", "2026-08-01");
   await page.getByRole("link", { name: "멤버 초대" }).click();
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
-  const invite = await page.getByLabel("초대 링크").inputValue();
+  const invite = await page.getByLabel("초대 링크", { exact: true }).inputValue();
 
   // Someone who first opened a gift gives a name when joining.
   await makeBook(page, album, "첫 책");
@@ -103,7 +103,7 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await expect(friend.getByRole("heading", { level: 1, name: "첫 책", exact: true })).toBeVisible();
   await friend.goto(invite);
   await friend.getByLabel("이름").fill("하린");
-  await friend.getByRole("button", { name: "이름만 적고 참여하기" }).click();
+  await friend.getByRole("button", { name: "참여 요청하기" }).click();
   await expect(friend.getByRole("heading", { name: "참여를 요청했어요." })).toBeVisible();
   await page.goto(`${album}/friends`);
   await page.getByRole("button", { name: "하린 승인" }).click();
@@ -134,13 +134,13 @@ test("friends see a book at once, and what they take back leaves it", async ({ p
   await expect(reader(friend).getByText("하린의 글")).toHaveCount(0);
   // The maker goes straight to the editor; a friend may go there, without what only the maker does.
   await page.goto(address);
-  await expect(page.getByText("부분 1개가 빠졌어요.", { exact: false })).toBeVisible();
+  await expect(page.getByText("사진과 글이 빠졌어요.", { exact: false })).toBeVisible();
   await friend.getByRole("link", { name: "함께 꾸미기" }).click();
   await expect(friend).toHaveURL(book);
   await expect(friend.getByTestId("book-canvas")).toBeVisible();
   await friend.getByRole("button", { name: "미리보기" }).click();
   for (const name of ["공유하기", "종이책 주문"]) await expect(friend.getByRole("link", { name })).toHaveCount(0);
-  await friend.getByRole("button", { name: "닫기" }).click();
+  await friend.getByRole("button", { name: "닫기", exact: true }).click();
   for (const name of ["더보기", /PDF/, "우리의 겨울"]) await expect(friend.getByRole("button", { name })).toHaveCount(0);
 
   await page.goto(`${album}/friends`);

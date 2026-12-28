@@ -4,16 +4,15 @@ import { type ButtonHTMLAttributes, type ReactNode, forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-medium transition-colors disabled:pointer-events-none [&:disabled:not([data-busy])]:opacity-40 data-[busy]:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "bg-primary font-bold text-primary-foreground hover:bg-primary-strong active:bg-primary-strong",
         destructive: "bg-destructive font-bold text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
-        outline: "border border-input bg-background hover:border-foreground/30 hover:bg-muted active:bg-border",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        outline: "border border-foreground/20 bg-background hover:border-foreground/30 hover:bg-muted active:bg-border",
         ghost: "hover:bg-muted active:bg-border",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary",
       },
       /** 44, 48 and 56 px high; nothing a finger presses is smaller. */
       size: {
@@ -31,11 +30,13 @@ const buttonVariants = cva(
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** At work: cannot be pressed, but says how far it is, so its words stay as clear as they were. */
+  busy?: boolean;
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild = false, ...props }, ref) => {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild = false, busy, disabled, ...props }, ref) => {
   const Comp = asChild ? Slot : "button";
-  return <Comp className={cn(buttonVariants({ variant, size }), className)} ref={ref} {...props} />;
+  return <Comp className={cn(buttonVariants({ variant, size }), className)} ref={ref} data-busy={busy || undefined} {...(!asChild && { disabled: disabled || busy })} {...props} />;
 });
 Button.displayName = "Button";
 

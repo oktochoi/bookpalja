@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { DrawnPhoto } from "@/components/private-photo";
 import { paint } from "@/lib/print/materials";
 import { type ImageElement, type PageElement, photoEdge } from "@/lib/print/page-schema";
 import { strokeToPath } from "@/lib/print/stroke-path";
@@ -25,9 +26,7 @@ function Photo({ element, photoUrl }: { element: ImageElement; photoUrl: PhotoUr
     <>
       {radius > 0 && <clipPath id={clip}><rect width={w} height={h} rx={radius} /></clipPath>}
       <g clipPath={radius > 0 ? `url(#${clip})` : undefined}>
-        <svg width={w} height={h} viewBox={[crop.x, crop.y, crop.w, crop.h].map((v) => v * 1000).join(" ")} preserveAspectRatio="none">
-          <image href={photoUrl(element.assetId)} width={1000} height={1000} preserveAspectRatio="none" opacity={opacity} />
-        </svg>
+        <DrawnPhoto href={photoUrl(element.assetId)} {...{ w, h, crop, opacity }} />
       </g>
       {/* See-through on its own, as in the PDF, so the photo shows under its edge there too. */}
       {ring && <path d={ring} fillRule="evenodd" fill={color} opacity={opacity} />}

@@ -41,6 +41,9 @@ test("a style and chosen memories become a book, which is made only when it is c
   await page.getByRole("button", { name: /클래식/ }).click();
   await page.getByRole("button", { name: "미리보기" }).click();
   await expect(page.getByRole("heading", { name: /클래식, \d+쪽/ })).toBeVisible();
+  // The album has the cover every new one has, so the book gets that of its style.
+  await expect(page.getByLabel("스타일에 맞춰")).toBeChecked();
+  await page.getByText("앨범 표지처럼").click();
   await page.getByText("스타일에 맞춰").click();
   await page.getByLabel("책 제목").fill("여름 책");
   for (const width of [390, 768, 1024, 1440]) {
@@ -100,5 +103,12 @@ test("a ready-made page brings the words of its photo", async ({ page }) => {
   await dialog.getByText("사진 두 장").click();
   await dialog.getByRole("button", { name: "사진 1 고르기" }).click();
   await expect(dialog.getByRole("button", { name: "사진 놓기" })).toBeDisabled(); // it takes two
+  // On the page that has something: the same photo in another layout, with its words.
+  await dialog.getByText("3쪽", { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: /다시 배치하기/ })).toBeChecked();
+  await dialog.getByText("사진 한 장", { exact: true }).click();
+  await dialog.getByRole("button", { name: "다시 배치하기" }).click();
+  await expect(items(page)).toHaveCount(3);
+  await expect(page.getByTestId("book-canvas").getByText("빨간 등대 앞")).toBeVisible();
   await saved(page);
 });

@@ -1,4 +1,4 @@
-import type { Design } from "./materials";
+import { type Design, LINES_MM } from "./materials";
 import type { FontId } from "./fonts";
 
 export type Letters = { fontId: FontId; sizePt: number; lineHeight: number; letterSpacing?: number };
@@ -41,7 +41,8 @@ export const THEMES = {
     name: "다이어리", hint: "손글씨와 폴라로이드, 테이프", paper: { design: "paper-grid", color: "#f8f1e2" }, letterPaper: { design: "paper-lines", color: "#f8f1e2" }, ink: "#3a332c", soft: "#8a6f55",
     title: { fontId: "nanum-pen", sizePt: 44, lineHeight: 1.1 },
     note: { fontId: "nanum-pen", sizePt: 17, lineHeight: 1.25 },
-    body: { fontId: "gaegu", sizePt: 13, lineHeight: 1.55 },
+    // As far apart as the lines of its letter paper.
+    body: { fontId: "gaegu", sizePt: 13, lineHeight: (LINES_MM * 72) / (13 * 25.4) },
     date: { fontId: "gaegu-bold", sizePt: 12, lineHeight: 1.4, as: "day" },
     align: "left", side: 13, top: 14, gap: 7, photo: "polaroid", perPage: 3,
   },

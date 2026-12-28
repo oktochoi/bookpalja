@@ -5,13 +5,13 @@ import { type ChangeEvent, useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { todayInKorea } from "@/lib/albums";
-import type { Defaults } from "@/lib/consent";
+import { SHARED } from "@/lib/memories";
 import { newId } from "@/lib/new-id";
+import { WHERE_IT_GOES } from "@/lib/sharing";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
 import { preparePhoto } from "./prepare-photo";
-import { shared } from "./sharing-fields";
-import { SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
+import { FILE_OVER, SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 const EVENT = "moa-shot";
 type Look = { variant?: "default" | "outline"; size?: "default" | "lg"; className?: string };
@@ -27,10 +27,10 @@ export function Shutter({ label = "사진 찍기", picture = false, onChange, va
     if (file) window.dispatchEvent(new CustomEvent(EVENT, { detail: file }));
   };
   return (
-    <Button asChild variant={variant} size={size} className={cn("hidden focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 [@media(pointer:coarse)]:inline-flex", className)}>
+    <Button asChild variant={variant} size={size} className={cn("relative hidden [@media(pointer:coarse)]:inline-flex", className)}>
       <label>
         <Camera aria-hidden /><span className={cn(picture && "sr-only")}>{label}</span>
-        <input type="file" accept="image/*" capture="environment" onChange={onChange ?? send} className="sr-only" />
+        <input type="file" accept="image/*" capture="environment" onChange={onChange ?? send} className={FILE_OVER} />
       </label>
     </Button>
   );
@@ -39,7 +39,7 @@ export function Shutter({ label = "사진 찍기", picture = false, onChange, va
 type Shot = { id: string; day: string; blob: Blob; url: string; assetId?: string };
 
 /** Puts what a Shutter took straight into the album. One per page, where it stays while the page around it changes. */
-export function ShotLayer({ albumId, answers }: { albumId: string; answers: Defaults | null }) {
+export function ShotLayer({ albumId }: { albumId: string }) {
   const [shot, setShot] = useState<Shot | null>(null);
   const [state, setState] = useState<"sending" | "done" | { error: string }>("sending");
   const waiting = !!shot && state !== "done";
@@ -51,7 +51,7 @@ export function ShotLayer({ albumId, answers }: { albumId: string; answers: Defa
       const sent = taken.assetId ? { assetId: taken.assetId } : await uploadPhoto(albumId, taken.blob);
       if (!sent.assetId) return setState({ error: `${"error" in sent && sent.error ? sent.error : "올리지 못했어요"}.` });
       setShot({ ...taken, assetId: sent.assetId });
-      const saved = await saveMemory({ id: taken.id, albumId, caption: "", occurred_on: taken.day, ...shared(answers), assetIds: [sent.assetId] });
+      const saved = await saveMemory({ id: taken.id, albumId, caption: "", occurred_on: taken.day, ...SHARED, assetIds: [sent.assetId] });
       setState(saved.error ? { error: "사진을 앨범에 넣지 못했어요." } : "done");
     } catch (problem) {
       setState({ error: problem instanceof SignedOut ? SIGNED_OUT : "연결이 끊겼어요." });
@@ -91,6 +91,7 @@ export function ShotLayer({ albumId, answers }: { albumId: string; answers: Defa
       {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
       <img src={shot.url} alt="찍은 사진" className={cn("max-h-[50dvh] w-full rounded-[2px] object-contain", state === "sending" && "opacity-60")} />
       <p role={failed ? "alert" : "status"} className={cn("mt-4 break-keep text-center font-bold", failed && "text-destructive")}>{failed ? state.error : state === "done" ? "앨범에 넣었어요." : "앨범에 넣는 중…"}</p>
+      <p className="mt-1 break-keep text-center text-sm text-muted-foreground">{WHERE_IT_GOES}</p>
       {state !== "sending" && (
         <div className="mt-5 flex gap-2">
           <Button type="button" variant="outline" size="lg" className="flex-1 px-3" onClick={close}>{failed ? "사진 버리기" : "완료"}</Button>

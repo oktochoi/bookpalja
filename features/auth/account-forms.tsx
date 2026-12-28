@@ -1,5 +1,6 @@
 "use client";
 
+import { textLink } from "@/components/ui/text-link";
 import Link from "next/link";
 import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export function DeleteAccount({ guest }: { guest: boolean }) {
   }
   return (
     <details>
-      <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">{guest ? "내 기록 모두 지우기" : "회원 탈퇴"}</summary>
+      <summary className={textLink()}>{guest ? "내 기록 모두 지우기" : "회원 탈퇴"}</summary>
       <ul className="mt-3 list-disc space-y-1.5 break-keep pl-5 text-sm leading-relaxed text-muted-foreground">
         <li>내가 올린 사진과 글을 모두 지워요. 다른 멤버가 만든 책에서도 빠져요.</li>
         <li>나만 쓰던 앨범과 그 안의 책은 지워져요. 선물한 책도 받은 사람이 볼 수 없어요.</li>
@@ -53,7 +54,7 @@ export function DeleteAccount({ guest }: { guest: boolean }) {
         {!guest && <PasswordField label="비밀번호" name="password" autoComplete="current-password" error={password} />}
         <label className="flex min-h-11 cursor-pointer items-center gap-3 font-bold"><input type="checkbox" name="sure" className="size-5 accent-primary" />위 내용을 확인했어요.</label>
         {error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{error}</p>}
-        {orders && <Link href="/orders" className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">내 주문 보기</Link>}
+        {orders && <Link href="/orders" className={textLink("strong")}>내 주문 보기</Link>}
         <Button variant="destructive" size="lg" disabled={pending}>{pending ? "지우는 중…" : guest ? "모두 지우고 나가기" : "탈퇴하기"}</Button>
       </form>
     </details>

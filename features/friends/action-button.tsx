@@ -17,7 +17,7 @@ type Props = {
   size?: ComponentProps<typeof Button>["size"];
   className?: string;
   /** Asks first, for things that are hard to take back. */
-  confirm?: { title: string; text: string; label: string };
+  confirm?: { title: string; text: string; label: string; tone?: "default" | "danger" };
 };
 
 export function ActionButton({ label, name, run, done, variant = "outline", size, className, confirm }: Props) {
@@ -36,7 +36,7 @@ export function ActionButton({ label, name, run, done, variant = "outline", size
   return (
     <>
       <Button type="button" variant={variant} size={size} className={className} aria-label={name} onClick={() => dialogRef.current?.showModal()}>{label}</Button>
-      <ConfirmDialog dialogRef={dialogRef} title={confirm.title} text={confirm.text} label={confirm.label} busy={pending} error={error} onConfirm={go} />
+      <ConfirmDialog dialogRef={dialogRef} title={confirm.title} text={confirm.text} label={confirm.label} tone={confirm.tone} busy={pending} error={error} onConfirm={go} />
     </>
   );
 }

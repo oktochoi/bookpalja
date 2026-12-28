@@ -53,7 +53,7 @@ export function SpreadStrip({ spreads, peers = [], current, photoUrl, sheet, onS
             onDragEnd={() => { setDragged(null); setOver(null); }}
             className={cn(!sheet && "w-[104px] shrink-0", index === dragged && "opacity-40", index === over && index !== dragged && "rounded-sm outline outline-2 outline-offset-2 outline-primary")}
           >
-            <button type="button" aria-current={index === current ? "true" : undefined} onClick={() => onSelect(index)} className="w-full cursor-pointer rounded-sm text-left text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <button type="button" aria-current={index === current ? "true" : undefined} onClick={() => onSelect(index)} className="w-full cursor-pointer rounded-sm text-left text-xs">
               <span className={cn("block border", index === current ? "border-primary ring-1 ring-primary" : "border-border")}>
                 <SpreadPicture elements={spreads[index].elements} photoUrl={photoUrl} />
               </span>

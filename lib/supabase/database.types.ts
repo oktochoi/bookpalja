@@ -229,6 +229,12 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      gift_asks: {
+        Row: { book_id: string; memory_id: string; album_id: string; author_id: string; asked_by: string; declined: boolean; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       memory_feed: { Row: MemoryFeedRow; Relationships: [] };
@@ -241,6 +247,11 @@ export type Database = {
       create_memory: {
         Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[]; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean; gift_consent?: boolean };
         Returns: undefined;
+      };
+      /** The new revision, or null when `seen` is not the latest any more. */
+      change_memory: {
+        Args: { target_memory: string; seen: number; asset_ids: string[]; caption: string; occurred_on: string | null; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean; gift_consent?: boolean };
+        Returns: number | null;
       };
       create_invite: { Args: { target_album: string }; Returns: string };
       invite_info: { Args: { token: string }; Returns: InviteInfo | null };
@@ -256,6 +267,12 @@ export type Database = {
       ask_to_print: { Args: { target_book: string }; Returns: number };
       asked_of_me: { Args: { target_album: string }; Returns: PrintAsk[] };
       answer_print_ask: { Args: { target_book: string; allow: boolean }; Returns: undefined };
+      ask_for_gift: { Args: { target_book: string }; Returns: number };
+      gifts_asked_of_me: { Args: { target_album: string }; Returns: PrintAsk[] };
+      answer_gift_ask: { Args: { target_book: string; allow: boolean }; Returns: undefined };
+      /** Albums that said no, or that the person was taken out of. */
+      my_answers: { Args: Record<never, never>; Returns: { album_id: string; title: string; answer: "rejected" | "removed" }[] };
+      forget_answer: { Args: { target_album: string }; Returns: undefined };
       decide_member: { Args: { target_album: string; target_user: string; decision: "approved" | "rejected" | "revoked" }; Returns: boolean };
       leave_album: { Args: { target_album: string }; Returns: boolean };
       am_i_admin: { Args: Record<never, never>; Returns: boolean };

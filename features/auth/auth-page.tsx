@@ -1,6 +1,6 @@
+import { PageTitle } from "@/components/page-title";
 import travelCover from "@/assets/landing/travel-cover.webp";
 import travelOpen from "@/assets/landing/travel-open.webp";
-import { displayFont } from "@/components/display-font";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -44,10 +44,10 @@ export function AuthPage({ title, children }: { title: string; children: ReactNo
             <OpenSample src={travelOpen} alt="" sizes="(min-width: 1120px) 600px, 50vw" />
             <CoverSample src={travelCover} alt="" sizes="180px" className="absolute bottom-0 right-[6%] w-[28%] rotate-3" />
           </div>
-          <figcaption className="mt-6 text-sm text-muted-foreground">예시 책</figcaption>
+          <figcaption className="mt-4 text-sm text-muted-foreground">예시 책</figcaption>
         </figure>
         <div className="w-full max-w-[400px]">
-          <h1 className={`${displayFont.className} mb-8 break-keep text-[28px] leading-snug lg:text-4xl`}>{title}</h1>
+          <PageTitle className="mb-8">{title}</PageTitle>
           {children}
         </div>
       </main>

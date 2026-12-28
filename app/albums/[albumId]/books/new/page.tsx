@@ -1,6 +1,6 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden } from "@/components/album-hidden";
@@ -21,11 +21,11 @@ async function Form({ params }: { params: Params }) {
   const { data: album } = await supabase.from("albums").select("*").eq("id", albumId).maybeSingle();
   if (!album) return <AlbumHidden />;
   const [memories, types] = await Promise.all([bookMemories(supabase, albumId), supabase.rpc("book_part_types")]);
-  const choices = offered(memories ?? []).map((memory) => ({ id: memory.id, from: photoFrom(memory), caption: memory.caption, date: memory.occurred_on, photos: memory.photos, printOk: memory.print_ok }));
+  const choices = offered(memories ?? []).map((memory) => ({ id: memory.id, from: photoFrom(memory), author: memory.author_name ?? "알 수 없음", caption: memory.caption, date: memory.occurred_on, photos: memory.photos, printOk: memory.print_ok }));
   return (
     <>
-      <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
-      <h1 className={`${displayFont.className} mb-8 mt-2 break-keep text-[28px] leading-snug lg:text-4xl`}>어떤 책을 만들까요?</h1>
+      <BackLink href={`/albums/${albumId}`}>{album.title}</BackLink>
+      <PageTitle className="mb-8">어떤 책을 만들까요?</PageTitle>
       <NewBookForm albumId={albumId} albumTitle={album.title} look={albumLook(album)} memories={choices} decorated={!!types.data?.includes("shape")} />
     </>
   );

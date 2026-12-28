@@ -1,13 +1,16 @@
 "use client";
 
+import { TextArea } from "@/components/ui/text-field";
 import { useState, useTransition } from "react";
 import { ShareLink } from "@/components/share-link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/features/friends/action-button";
 import { GIFT_MESSAGE_MAX } from "@/lib/sharing";
-import { createGift, sendAgain, takeBackGift } from "./actions";
+import { askForGift, createGift, sendAgain, takeBackGift } from "./actions";
 
 export const SendAgain = ({ bookId }: { bookId: string }) => <ActionButton label="바뀐 내용 보내기" variant="default" className="px-5" run={() => sendAgain(bookId)} />;
+
+export const AskForGift = ({ bookId }: { bookId: string }) => <ActionButton label="선물 허락 부탁하기" className="mt-4 bg-card" run={() => askForGift(bookId)} />;
 
 type GiftProps = { bookId: string; title: string; /** Null when no link works now. */ until: string | null; readers: number; given: boolean };
 
@@ -29,7 +32,7 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
       <h2 id="gift" className="text-lg font-bold">링크로 선물하기</h2>
       {shown ? (
         <>
-          <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">이 링크는 지금만 보여요. {until}까지 열 수 있고, 링크를 가진 사람은 누구나 책을 볼 수 있어요.</p>
+          <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">이 화면을 나가면 링크를 다시 볼 수 없으니 지금 복사해 두세요. {until}까지 열 수 있고, 링크를 가진 사람은 누구나 책을 볼 수 있어요.</p>
           <ShareLink link={shown} label="선물 링크" title={title} text={`'${title}' 책을 선물할게요.`} />
         </>
       ) : (
@@ -37,10 +40,7 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
           <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
             {until ? `보낸 링크를 ${until}까지 열 수 있어요. 새로 만들면 이전 링크는 멈추지만, 이미 연 사람은 계속 볼 수 있어요.` : "링크를 받은 사람은 가입하지 않아도 책을 볼 수 있어요. 앨범은 보이지 않아요."}
           </p>
-          <label className="mt-4 block text-sm font-bold">
-            함께 보낼 한마디 <span className="font-normal text-muted-foreground">(선택)</span>
-            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={GIFT_MESSAGE_MAX} rows={2} disabled={pending} className="mt-2 block w-full rounded-[10px] border bg-card p-3 text-base font-normal" />
-          </label>
+          <TextArea className="mt-4" label={<>함께 보낼 한마디 <span className="font-normal text-muted-foreground">(선택)</span></>} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={GIFT_MESSAGE_MAX} rows={2} disabled={pending} />
           <Button type="button" size="lg" className="mt-3" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 선물 링크 만들기" : "선물 링크 만들기"}</Button>
         </>
       )}

@@ -1,8 +1,7 @@
+import { textLink } from "@/components/ui/text-link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import { Package } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { Button } from "@/components/ui/button";
 import { bookFonts } from "@/features/editor/fonts";
 import { ElementView, albumThumb, elementTransform } from "@/features/editor/element-view";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
@@ -30,7 +29,8 @@ export function FrontCover({ cover, className }: { cover: ShelfBook["cover"]; cl
   );
 }
 
-export function BookCard({ book }: { book: ShelfBook }) {
+/** `album`: whose book it is, where books of several albums stand together. */
+export function BookCard({ book, album, order }: { book: ShelfBook; album?: string; order?: { id: string; says: string | null } }) {
   const address = `/books/${book.id}/edit`;
   return (
     <div className="group">
@@ -38,20 +38,20 @@ export function BookCard({ book }: { book: ShelfBook }) {
         <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
       </Link>
       <div className="mt-3 flex items-start justify-between gap-1">
-        <Link href={address} className="min-w-0 flex-1 rounded-md pt-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+        <Link href={address} className="min-w-0 flex-1 rounded-md pt-1">
           <span className="block truncate font-bold">{book.title}</span>
-          <span className="text-sm text-muted-foreground">{book.page_count}쪽</span>
+          <span className="block truncate text-sm text-muted-foreground">{book.page_count}쪽{album && ` · ${album} 앨범`}</span>
         </Link>
-        <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} />
+        <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} ordered={!!order} />
       </div>
-      <Button asChild variant="outline" className="mt-2 w-full bg-card px-3"><Link href={`/books/${book.id}/order`} aria-label={`${book.title} 종이책 주문`}><Package aria-hidden />종이책 주문</Link></Button>
+      {order?.says && <Link href={`/orders/${order.id}`} aria-label={`${book.title} 주문 보기: ${order.says}`} className={cn(textLink("strong"), "break-keep text-sm")}>{order.says}</Link>}
     </div>
   );
 }
 
 export function SharedCard({ book }: { book: SharedCover }) {
   return (
-    <Link href={book.in_album ? `/books/${book.id}` : `/read/${book.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
+    <Link href={book.in_album ? `/books/${book.id}` : `/read/${book.id}`} className="group block rounded-md">
       <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
       <span className="mt-4 block truncate font-bold">{book.title}</span>
       <span className="block break-keep text-sm text-muted-foreground">{book.creator_name ? `${book.creator_name}님이 ${book.in_album ? "만드는" : "선물한"} 책` : "선물받은 책"}</span>

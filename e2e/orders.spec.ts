@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 import { FAKE, createAlbum, openMenu, signUp, someoneElse } from "./accounts";
-import { fillOrder, makeBook, menu, put, saved, submit, visible, write } from "./book-steps";
+import { fillOrder, makeBook, menu, orderFromShelf, put, saved, submit, visible, write } from "./book-steps";
 
 test("a book is ordered, handled by an admin, and survives its book", async ({ page, browser }) => {
   test.slow();
@@ -24,17 +24,28 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await expect(page.getByRole("region", { name: "선택한 항목" }).filter({ visible: true }).getByText("바꾸기")).toBeVisible();
   // From the album it is the same.
   await page.goto(`${album}?tab=books`);
-  await page.getByRole("link", { name: "우리 바다 종이책 주문" }).click();
+  await orderFromShelf(page, "우리 바다");
   await expect(page.getByRole("heading", { name: "종이책으로 받아 볼까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "이대로 주문하기" }).click();
+  // The inside can be looked at before anything is typed.
+  await page.getByRole("button", { name: "책 넘겨 보기" }).click();
+  const inside = page.getByRole("dialog", { name: "책 미리보기" });
+  await inside.getByRole("button", { name: "다음 장" }).click();
+  await expect(inside.locator("image").first()).toBeVisible();
+  await inside.getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("button", { name: "주소 적기" }).click();
+  await expect(page.getByText("신청한 뒤에 고친 내용은 들어가지 않아요.")).toBeVisible();
 
   await submit(page);
   await expect(page.getByText("받는 사람을 적어 주세요.")).toBeVisible();
   await expect(page.getByText("동의해야 주문할 수 있어요.")).toBeVisible();
   await fillOrder(page);
   await submit(page);
-  await expect(page.getByText("주문을 신청했어요.", { exact: false })).toBeVisible();
-  await expect(page.getByText("신청을 받았어요. 확인하고 안내할게요.")).toBeVisible();
+  await expect(page.getByText("신청을 받았어요. 금액과 입금 방법은 여기에서 알려 드릴게요.")).toHaveCount(1);
+  // The shelf says so as well, and leads back here.
+  const order = page.url().replace(/\?.*/, "");
+  await page.getByRole("link", { name: "내 책장으로" }).click();
+  await page.getByRole("link", { name: /^우리 바다 주문 보기: 주문 신청함 · \d+월 \d+일$/ }).click();
+  await expect(page).toHaveURL(order);
 
   const admin = await someoneElse(browser);
   const email = await signUp(admin, "관리자");
@@ -107,7 +118,7 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   const album = await createAlbum(page, "취소 앨범");
   const book = await makeBook(page, album, "취소할 책");
   await page.goto("/library");
-  await page.getByRole("link", { name: "취소할 책 종이책 주문" }).click();
+  await orderFromShelf(page, "취소할 책");
   await expect(page).toHaveURL(book.replace("/edit", "/order"));
   await fillOrder(page, "1");
   await submit(page);

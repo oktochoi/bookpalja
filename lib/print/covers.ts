@@ -32,7 +32,10 @@ function titled(title: string, letters: Letters, color: string, box: Box, align:
 const stacked = (elements: PageElement[]) => elements.map((element, i) => ({ ...element, zIndex: i + 1 }));
 const plain = (color: string): Paper => ({ design: "paper-plain", color });
 
-/** The front cover of a theme, in the colour of the album. */
+/** The colour each style is shown with where it is chosen. */
+export const THEME_COLORS: Record<ThemeId, CoverColor> = { minimal: "cobalt", diary: "coral", magazine: "butter", classic: "forest" };
+
+/** The front cover of a theme. */
 export function themeCover(id: ThemeId, title: string, color: CoverColor, photo?: PagePhoto): Cover {
   const theme = THEMES[id];
   const { paper, ink } = COVER_COLORS[color];
@@ -66,12 +69,17 @@ export function themeCover(id: ThemeId, title: string, color: CoverColor, photo?
   }
   const EDGE_MM = 10;
   const frames = photo ? inRows([photo], { x: FRONT + 34, y: 92, w: PAGE_WIDTH_MM - 68, h: 84 }, 0) : [];
+  // Without its photo the white under it goes too.
+  const groupId = newId();
   return { paper: plain(paper), elements: stacked([
     shapePart("rect", ink, { x: FRONT + EDGE_MM, y: EDGE_MM, w: PAGE_WIDTH_MM - EDGE_MM * 2, h: PAGE_HEIGHT_MM - EDGE_MM * 2 }, { lineMm: 0.4 }),
     titled(title, theme.title, ink, { x: FRONT + 24, y: photo ? 30 : 60, w: PAGE_WIDTH_MM - 48, h: 50 }, "center", "middle"),
-    ...frames.flatMap((frame) => [shapePart("rect", "#ffffff", { x: frame.x - 2.5, y: frame.y - 2.5, w: frame.w + 5, h: frame.h + 5 }), picture(photo!, frame)]),
+    ...frames.flatMap((frame) => [shapePart("rect", "#ffffff", { x: frame.x - 2.5, y: frame.y - 2.5, w: frame.w + 5, h: frame.h + 5 }, { groupId }), picture(photo!, frame, { groupId })]),
   ]) };
 }
+
+/** Whether somebody made the cover of the album their own; a new album has this one. */
+export const isOwnLook = ({ color, style }: AlbumLook) => style !== "classic" || color !== "cobalt";
 
 /** How many photos the look of an album has places for. */
 export const coverPlaces = ({ style, layout }: AlbumLook) => (style === "classic" || (style === "custom" && layout?.photo === "none") ? 0 : style === "collage" ? 4 : 1);
@@ -80,13 +88,16 @@ export const coverPlaces = ({ style, layout }: AlbumLook) => (style === "classic
  * The cover of the album as a first cover of a book: the same colour, title and design,
  * drawn with ordinary parts. From here on the two have nothing to do with each other.
  */
-export function albumCover(title: string, look: AlbumLook, chosen: PagePhoto[]): Cover {
+export function albumCover(title: string, look: AlbumLook, chosen: PagePhoto[], /** The letters of the pages inside. */ inside?: Letters): Cover {
   const { paper, ink } = COVER_COLORS[look.color];
   const photos = chosen.slice(0, coverPlaces(look));
   const unit = PAGE_WIDTH_MM / 100;
   const length = [...title].length;
   // Sizes as in components/book-cover, where they are parts of the width.
-  const letters: Letters = { fontId: "pretendard-bold", sizePt: Math.round((length <= 12 ? 12 : length <= 24 ? 10 : 8) * unit * 2.8346 * 10) / 10, lineHeight: 1.22 };
+  const fontId = inside?.fontId ?? "pretendard-bold";
+  // Handwriting is small for its size.
+  const share = fontId === "nanum-pen" ? 1.35 : 1;
+  const letters: Letters = { fontId, sizePt: Math.round((length <= 12 ? 12 : length <= 24 ? 10 : 8) * unit * share * 2.8346 * 10) / 10, lineHeight: 1.22 };
   const area = { x: FRONT + 12 * unit, y: 12.5 * unit, w: 76 * unit, h: PAGE_HEIGHT_MM - 25 * unit };
   const align = look.style === "polaroid" || look.layout?.align === "center" ? "center" : "left";
   const style = photos.length ? look.style : "classic";

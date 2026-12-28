@@ -1,5 +1,7 @@
 "use client";
 
+import { Tabs } from "@/components/ui/choice";
+import { field } from "@/components/ui/input";
 import { type ReactNode, useState } from "react";
 import { Dialog, DialogHead } from "@/components/ui/dialog";
 import { DESIGNS, type Design, LINES, SHAPES, STICKERS, TAPES, paint } from "@/lib/print/materials";
@@ -47,7 +49,7 @@ export function Drawing({ look, className }: { look: Material; className?: strin
   );
 }
 const Choice = ({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) => (
-  <button type="button" onClick={onClick} className="flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[10px] border bg-card p-3 text-xs hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+  <button type="button" onClick={onClick} className="flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[10px] border bg-card p-3 text-xs hover:border-primary">
     <span className="grid h-16 w-full place-items-center">{children}</span>{label}
   </button>
 );
@@ -60,16 +62,12 @@ export function MaterialPicker({ onAdd, onStamp, onClose }: { onAdd: (material: 
   return (
     <Dialog kind="pick" label="꾸미기" onClose={onClose}>
       <DialogHead onClose={onClose}>
-        <div role="group" aria-label="소재 종류" className="-ml-3 flex min-w-0 gap-0.5 overflow-x-auto">
-          {TABS.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cn("min-h-11 shrink-0 cursor-pointer rounded-lg px-3 text-sm focus-visible:ring-2 focus-visible:ring-primary sm:px-4", tab === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}>{label}</button>
-          ))}
-        </div>
+        <Tabs label="소재 종류" className="-ml-3 min-w-0 overflow-x-auto" options={TABS.map(([value, name]) => [value, name] as const)} value={tab} onChange={setTab} />
       </DialogHead>
       <div className="min-h-0 overflow-y-auto p-4 sm:p-5">
         {tab === "dates" ? (
           <>
-            <label className="mb-4 flex items-center gap-3 text-sm">날짜<input type="date" value={day} max="9999-12-31" onChange={(event) => event.target.value && setDay(event.target.value)} className="h-11 rounded-[10px] border bg-card px-3 text-base" /></label>
+            <label className="mb-4 flex items-center gap-3 text-sm">날짜<input type="date" value={day} max="9999-12-31" onChange={(event) => event.target.value && setDay(event.target.value)} className={cn(field, "h-11 w-auto")} /></label>
             <div className="grid grid-cols-3 gap-3">
               {stamps(day).map((stamp, i) => (
                 <Choice key={i} label={["글자만", "네모 도장", "동그란 도장"][i]} onClick={() => onStamp(stamp)}>

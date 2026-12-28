@@ -2,7 +2,8 @@ import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
-  darkMode: ["class"],
+  // Fingers do not hover: on an iPhone the first tap would only light the button.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -45,22 +46,25 @@ export default {
           foreground: "hsl(var(--destructive-foreground))",
         },
         peach: "hsl(var(--peach))",
-        footer: {
-          DEFAULT: "hsl(var(--footer))",
-          muted: "hsl(var(--footer-muted))",
-          line: "hsl(var(--footer-line))",
+        sand: {
+          DEFAULT: "hsl(var(--sand))",
+          muted: "hsl(var(--sand-muted))",
+          line: "hsl(var(--sand-line))",
         },
+        coral: "hsl(var(--coral))",
+        butter: "hsl(var(--butter))",
+        sage: "hsl(var(--sage))",
         desk: "hsl(var(--desk))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
-        chart: {
-          "1": "hsl(var(--chart-1))",
-          "2": "hsl(var(--chart-2))",
-          "3": "hsl(var(--chart-3))",
-          "4": "hsl(var(--chart-4))",
-          "5": "hsl(var(--chart-5))",
-        },
+      },
+      /** Headings only; lib/utils.ts knows these names too. Everything else is text-xs, sm, base, lg, xl or 2xl. */
+      fontSize: {
+        title: ["28px", "36px"],
+        "title-lg": ["36px", "46px"],
+        display: ["34px", "42px"],
+        "display-lg": ["56px", "70px"],
       },
       borderRadius: {
         lg: "var(--radius)",
