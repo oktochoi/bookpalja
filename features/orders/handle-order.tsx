@@ -4,13 +4,13 @@ import { type FormEvent, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { TextField } from "@/components/ui/text-field";
-import { ORDER_STATUS, STATUSES } from "@/lib/orders";
+import { ORDER_STATUS } from "@/lib/orders";
 import type { OrderStatus } from "@/lib/supabase/database.types";
 import { type HandleState, handleOrder } from "./actions";
 
-type Props = { id: string; status: OrderStatus; price: number | null; tracking: string; message: string };
+type Props = { id: string; status: OrderStatus; /** What it may become now. */ next: OrderStatus[]; /** False once the amount is settled. */ priced: boolean; price: number | null; tracking: string; message: string };
 
-export function HandleOrder({ id, status, price, tracking, message }: Props) {
+export function HandleOrder({ id, status, next, priced, price, tracking, message }: Props) {
   const [state, setState] = useState<HandleState>({});
   const [pending, start] = useTransition();
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -27,10 +27,10 @@ export function HandleOrder({ id, status, price, tracking, message }: Props) {
       <div>
         <label htmlFor="status" className="text-sm font-bold">진행 상태</label>
         <select id="status" name="status" defaultValue={status} className="mt-2 h-12 w-full rounded-[10px] border bg-card px-3 text-base">
-          {STATUSES.map((value) => <option key={value} value={value}>{ORDER_STATUS[value].label}</option>)}
+          {next.map((value) => <option key={value} value={value}>{ORDER_STATUS[value].label}</option>)}
         </select>
       </div>
-      <TextField label="금액 (원)" name="price_won" inputMode="numeric" defaultValue={price?.toLocaleString("ko-KR") ?? ""} placeholder="19,900" />
+      {priced && <TextField label="금액 (원)" name="price_won" inputMode="numeric" defaultValue={price?.toLocaleString("ko-KR") ?? ""} placeholder="19,900" />}
       <TextField label="택배사와 송장번호" name="tracking" maxLength={60} defaultValue={tracking} />
       <div>
         <label htmlFor="message" className="text-sm font-bold">주문한 사람에게 보일 안내</label>

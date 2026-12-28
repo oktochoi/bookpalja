@@ -77,6 +77,9 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - 화면은 `album_cover_styles()`를 물어보고, 없으면 예전 4색·4분류만 보여 준다.
 - 표지를 저장하면 앞 표지에만 있던 사진과, 올렸지만 쓰지 않은 사진을 지운다. 기록이나 표지에 쓰는 사진은 Storage 정책이 거절하므로 남는다.
 
+## 판매와 결제 (20261230000000)
+- `shop_settings`(한 줄, 가격표), `print_payments`(토스 결제, 함수만 씀), `print_order_events`(처리 기록, trigger만 씀), `private.server_keys`(서버 열쇠의 해시). 돈의 규칙은 `private.guard_order`, `begin_payment`, `record_payment`, `begin_refund`에 있고 어기면 `PT409`. PAYMENTS.md 4장.
+
 ## 하루 제한 (20261229000000)
 - assets 500, memories 500, albums 30, books 50, print_orders 20. 24시간 안에 만든 줄을 `private.limit_per_day` trigger가 세고, 넘으면 `PT429`로 거절한다(PostgREST가 HTTP 429로 답함). 지운 줄은 세지 않는다. 동시에 보낸 요청은 몇 개 더 들어갈 수 있다.
 - 주문하지 않은 인쇄 파일도 쌓일 수 있어 `orders` 저장소에 하루 30개 제한을 restrictive 정책으로 더했다.

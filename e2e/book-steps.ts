@@ -24,8 +24,10 @@ export async function fillOrder(page: Page, quantity = "2") {
   await page.getByLabel("우편번호").fill("37554");
   await page.getByLabel("주소", { exact: true }).fill("포항시 북구 어딘가로 1");
   await page.getByLabel("위 내용에 동의해요.").check();
+  const priced = page.getByLabel(/제작을 시작한 뒤에는 취소할 수 없는/);
+  if (await priced.count()) await priced.check();
 }
-export const submit = (page: Page) => page.getByRole("button", { name: "주문 신청하기" }).click();
+export const submit = (page: Page) => page.getByRole("button", { name: /^주문 신청하기$|원 주문하기$/ }).click();
 /** Closes the editor's own menu as well, once something in it is pressed. */
 export async function menu(page: Page, name: string) {
   await page.getByRole("button", { name: "더보기" }).click();

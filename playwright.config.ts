@@ -23,6 +23,11 @@ export default defineConfig({
         NEXT_TELEMETRY_DISABLED: "1",
         NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${SUPABASE_PORT}`,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+        // Toss is imitated too; see the same file.
+        TOSS_CLIENT_KEY: "test_ck_e2e",
+        TOSS_SECRET_KEY: "test_sk_e2e",
+        PAYMENT_SERVER_KEY: "e2e-server-key-e2e-server-key-e2e",
+        TOSS_API_URL: `http://127.0.0.1:${SUPABASE_PORT}/toss`,
       },
       timeout: 60_000,
     },

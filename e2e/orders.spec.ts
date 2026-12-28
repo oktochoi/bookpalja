@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 import { FAKE, createAlbum, openMenu, signUp, someoneElse } from "./accounts";
-import { fillOrder, makeBook, menu, put, submit, visible, write } from "./book-steps";
+import { fillOrder, makeBook, menu, put, saved, submit, visible, write } from "./book-steps";
 
 test("a book is ordered, handled by an admin, and survives its book", async ({ page, browser }) => {
   test.slow();
@@ -29,7 +29,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
 
   await submit(page);
   await expect(page.getByText("받는 사람을 적어 주세요.")).toBeVisible();
-  await expect(page.getByText("동의해야 주문을 신청할 수 있어요.")).toBeVisible();
+  await expect(page.getByText("동의해야 주문할 수 있어요.")).toBeVisible();
   await fillOrder(page);
   await submit(page);
   await expect(page.getByText("주문을 신청했어요.", { exact: false })).toBeVisible();
@@ -46,7 +46,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await admin.goto("/library");
   await openMenu(admin);
   await admin.getByRole("menuitem", { name: "주문 관리" }).click();
-  await admin.getByRole("link", { name: /새 신청/ }).filter({ hasText: "우리 바다" }).click();
+  await admin.getByRole("link", { name: /새 주문/ }).filter({ hasText: "우리 바다" }).click();
   await expect(visible(admin, "010-1234-5678")).toBeVisible();
   await expect(visible(admin, "(37554) 포항시 북구 어딘가로 1")).toBeVisible();
 
@@ -71,10 +71,11 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await admin.getByRole("button", { name: "저장" }).click();
   await expect(admin.getByText("저장했어요.", { exact: false })).toBeVisible();
   await page.goto("/orders");
+  await page.getByRole("link", { name: /우리 바다/ }).click();
   await expect(page.getByText("책을 만들고 있어요.")).toBeVisible();
-  await expect(page.getByText("39,800원")).toBeVisible();
+  await expect(page.getByText("39,800원").first()).toBeVisible();
   await expect(page.getByText("다음 주에 보낼게요.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /신청 취소/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "주문 취소" })).toHaveCount(0);
 
   // Nobody else reaches the file: not even the one who ordered it.
   const file = (await link.getAttribute("href"))!;
@@ -87,7 +88,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await expect(stranger.getByText("아직 주문한 책이 없어요.")).toBeVisible();
 
   for (const width of [360, 768, 1440]) {
-    for (const [who, path] of [[page, "/orders"], [admin, "/admin"], [admin, admin.url()]] as const) {
+    for (const [who, path] of [[page, "/orders"], [page, page.url()], [admin, "/admin"], [admin, "/admin/settings"], [admin, admin.url()]] as const) {
       await who.setViewportSize({ width, height: 844 });
       await who.goto(path);
       await expect(who.getByRole("heading", { level: 1 })).toBeVisible();
@@ -110,7 +111,7 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   await expect(page).toHaveURL(book.replace("/edit", "/order"));
   await fillOrder(page, "1");
   await submit(page);
-  await expect(page).toHaveURL(/\/orders\?new=/);
+  await expect(page).toHaveURL(/\/orders\/.+\?new=1/);
 
   const admin = await someoneElse(browser);
   await admin.request.get(`${FAKE}/test/admin?email=${await signUp(admin, "관리자 둘")}`);
@@ -119,7 +120,7 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   await expect(admin.getByLabel("진행 상태")).toBeVisible();
   const file = (await admin.getByRole("link", { name: "인쇄용 PDF 받기" }).getAttribute("href"))!;
 
-  await page.getByRole("button", { name: "취소할 책 신청 취소" }).click();
+  await page.getByRole("button", { name: "주문 취소", exact: true }).click();
   await page.getByRole("button", { name: "주문 취소하기" }).click();
   await expect(page.getByText("취소된 주문이에요.")).toBeVisible();
   // The admin still has the old page open.
@@ -130,4 +131,128 @@ test("an order can be canceled until it is confirmed", async ({ page, browser })
   await admin.reload();
   await expect(admin.getByText("취소된 주문이라 책 파일을 받을 수 없어요.")).toBeVisible();
   await admin.context().close();
+});
+
+test.describe("selling", () => {
+  test.describe.configure({ mode: "serial" });
+  /** Instead of the window of Toss: it comes back at once, as after choosing a card. */
+  async function tossWindow(page: Page) {
+    await page.route("https://js.tosspayments.com/**", (route) => route.fulfill({ contentType: "text/javascript", body: `
+      window.TossPayments = (key) => ({ payment: ({ customerKey }) => ({ requestPayment: async (r) => {
+        if (key !== "test_ck_e2e" || customerKey !== "ANONYMOUS" || !/^모아 포토북/.test(r.orderName)) throw new Error("bad request");
+        if (window.closes) throw Object.assign(new Error("closed"), { code: "USER_CANCEL" });
+        const { paymentKey } = await (await fetch("${FAKE}/test/toss/pay?order=" + r.orderId + "&amount=" + r.amount.value)).json();
+        location.href = r.successUrl + "?paymentType=NORMAL&orderId=" + r.orderId + "&paymentKey=" + paymentKey + "&amount=" + r.amount.value;
+      } }) });
+      window.TossPayments.ANONYMOUS = "ANONYMOUS";` }));
+  }
+  const does = (page: Page, what: string) => page.request.get(`${FAKE}/test/toss?does=${what}`);
+  async function shopkeeper(admin: Page, name: string) {
+    await admin.request.get(`${FAKE}/test/admin?email=${await signUp(admin, name)}`);
+    await admin.goto("/admin/settings");
+  }
+  async function sell(admin: Page, on: boolean, book = "19,900") {
+    await admin.goto("/admin/settings");
+    await admin.getByLabel("책 한 권 (원)").fill(book);
+    await admin.getByLabel("배송비 (원)").fill("3,000");
+    await admin.getByLabel("이 가격으로 판매하기").setChecked(on);
+    await admin.getByRole("button", { name: "저장" }).click();
+    await expect(admin.getByText(on ? "카드로 결제받고 있어요." : "금액 없이 신청만 받고 있어요.")).toBeVisible();
+  }
+
+  test("a book is bought by card, refused once, confirmed after a lost answer, and refunded", async ({ page, browser }) => {
+    test.setTimeout(150_000);
+    const admin = await someoneElse(browser);
+    try {
+      await shopkeeper(admin, "주인");
+      await expect(admin.getByText("카드 결제 (테스트 키)")).toBeVisible();
+      await expect(admin.getByText("테스트 결제라 실제로 돈을 받지 않아요.", { exact: false })).toBeVisible();
+      await admin.getByLabel("이 가격으로 판매하기").check();
+      await admin.getByRole("button", { name: "저장" }).click();
+      await expect(admin.getByText("판매하려면 책값을 적어 주세요.")).toBeVisible();
+      await sell(admin, true);
+
+      await tossWindow(page);
+      await signUp(page, "손님");
+      const album = await createAlbum(page, "사는 앨범");
+      await write(page, album, ["#3248be"], "바다", "2026-12-18");
+      const book = await makeBook(page, album, "살 책");
+      await put(page, { photo: 1 });
+      await saved(page);
+      await page.goto(book.replace("/edit", "/order"));
+      await fillOrder(page, "2");
+      await expect(page.getByLabel("금액").getByText("42,800원")).toBeVisible();
+      // The price moves while the form is open: nothing is ordered at a price nobody saw.
+      await sell(admin, true, "20,900");
+      await page.getByRole("button", { name: "42,800원 주문하기" }).click();
+      await expect(page.getByText("그사이 금액이나 결제 방법이 바뀌었어요.", { exact: false })).toBeVisible();
+      await page.getByRole("button", { name: "44,800원 주문하기" }).click();
+      await expect(page.getByText("아직 결제하지 않은 주문이에요.")).toBeVisible();
+      const order = page.url().split("?")[0];
+      const pay = page.getByRole("button", { name: "44,800원 결제하기" });
+
+      await page.evaluate("window.closes = true");
+      await pay.click();
+      await expect(pay).toBeEnabled();
+      await page.evaluate("window.closes = false");
+      await does(page, "reject");
+      await pay.click();
+      await expect(page.getByText("결제하지 못했어요.", { exact: false })).toBeVisible();
+
+      // A smaller amount in the address buys nothing.
+      const id = order.split("/").at(-1)!;
+      await does(page, "");
+      const { paymentKey } = await (await page.request.get(`${FAKE}/test/toss/pay?order=${id}&amount=100`)).json();
+      await page.goto(`${order}/paid?paymentKey=${paymentKey}&orderId=${id}&amount=100`);
+      await expect(page.getByText("아직 결제하지 않은 주문이에요.")).toBeVisible();
+
+      // Taken, but the answer is lost: it is not asked for twice.
+      await does(page, "lost");
+      await pay.click();
+      await expect(page.getByText("결제 결과를 아직 받지 못했어요.")).toBeVisible();
+      await expect(pay).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "주문 취소" })).toHaveCount(0);
+      await does(page, "");
+      await page.getByRole("button", { name: "다시 확인" }).click();
+      await expect(page.getByText("결제했어요. 확인한 다음 제작을 시작할게요.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "영수증 보기" })).toBeVisible();
+
+      await admin.goto("/admin");
+      await admin.getByRole("link", { name: /새 주문.*살 책/ }).click();
+      await expect(admin.getByText("카드 결제 (카드)", { exact: false })).toBeVisible();
+      await expect(admin.getByLabel("진행 상태").getByRole("option", { name: "취소" })).toHaveCount(0);
+      await expect(admin.getByLabel("금액 (원)")).toHaveCount(0);
+      await admin.getByLabel("진행 상태").selectOption("confirmed");
+      await admin.getByRole("button", { name: "저장" }).click();
+      await expect(admin.getByRole("region", { name: "처리 기록" }).getByRole("listitem").first()).toHaveText(/^확인함 · 주인/);
+
+      await page.reload();
+      await page.getByText("취소 요청하기").click();
+      await page.getByLabel("취소하는 이유").fill("날짜를 잘못 적었어요.");
+      await page.getByRole("button", { name: "요청 보내기" }).click();
+      await expect(page.getByText("취소 요청을 받았어요.", { exact: false })).toBeVisible();
+      await admin.goto("/admin");
+      await admin.getByRole("navigation", { name: "상태별로 보기" }).getByRole("link", { name: /취소 요청/ }).click();
+      await admin.getByRole("link", { name: /살 책/ }).click();
+      await expect(admin.getByText("날짜를 잘못 적었어요.")).toBeVisible();
+      await admin.getByRole("button", { name: "환불하고 취소" }).click();
+      await admin.getByRole("dialog").getByRole("button", { name: "환불하고 취소" }).click();
+      await expect(admin.getByText("-44,800원")).toBeVisible();
+      await page.goto(order);
+      await expect(page.getByText("취소하고 환불한 주문이에요.")).toBeVisible();
+    } finally {
+      await does(page, "");
+      await sell(admin, false);
+      await admin.context().close();
+    }
+  });
+
+  test("messages from Toss are looked up, not believed", async ({ request }) => {
+    const send = (data: unknown) => request.post("/api/payments/toss", { data }).then((answer) => answer.status());
+    expect(await send({ eventType: "PAYMENT_STATUS_CHANGED", data: { paymentKey: "made-up", status: "DONE" } })).toBe(200);
+    expect(await send("nonsense")).toBe(200);
+    await request.get(`${FAKE}/test/toss?does=down`);
+    expect(await send({ eventType: "PAYMENT_STATUS_CHANGED", data: { paymentKey: "made-up" } })).toBe(502);
+    await request.get(`${FAKE}/test/toss?does=`);
+  });
 });
