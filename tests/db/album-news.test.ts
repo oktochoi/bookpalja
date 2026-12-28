@@ -12,6 +12,8 @@ describe("news of memories", () => {
   const as = <T = Record<string, unknown>>(who: Who, sql: string, params: unknown[] = []) => queryAs<T>(db, { sub: user[who] }, sql, params);
   const write = async (who: Who, visibility = "members") => {
     const id = randomUUID();
+    // The clock of this database counts milliseconds; one written in the same one as a look is not new.
+    await new Promise((resolve) => setTimeout(resolve, 3));
     await as(who, "select create_memory($1, $2, '글', null, '{}', $3, $4, false)", [id, album, visibility, visibility === "members"]);
     return id;
   };

@@ -49,7 +49,7 @@ const PRINTED = [["크기", "A5"], ["쪽수", `최대 ${MAX_PAGES}쪽`], ["수�
 /** Where friends are on the page being made, in percent of the opening. */
 const FRIENDS = [
   { name: "민서", color: "#2f7a4f", box: "left-[58.6%] top-[10.4%] h-[36.4%] w-[32.6%] rotate-[2.5deg]" },
-  { name: "하린", color: "#b4541c", box: "left-[5.8%] top-[54.6%] h-[12.5%] w-[34%]" },
+  { name: "하린", color: "#b4541c", box: "left-[5.4%] top-[54.4%] h-[14.6%] w-[34%]" },
 ];
 
 export default function LandingPage() {
@@ -62,7 +62,7 @@ export default function LandingPage() {
 
       <main>
         {/* The first screen: everything up to the button and the book, and nothing of the next part. */}
-        <section className={cn(container, "flex h-svh min-h-[600px] flex-col overflow-hidden pb-6 pt-[72px] lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:grid-rows-1 lg:gap-6 lg:pb-14 lg:pt-20")}>
+        <section className={cn(container, "flex h-svh min-h-[600px] flex-col overflow-hidden pb-6 pt-20 md:pt-28 lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:grid-rows-1 lg:gap-6 lg:pb-14 lg:pt-20")}>
           <div className="relative z-10 shrink-0">
             <h1 className={cn(displayFont.className, enter, "slide-in-from-bottom-6 break-keep text-[clamp(36px,5.4svh,44px)] leading-[1.18] lg:text-[clamp(52px,8.6svh,84px)]")}>우리의<br />순간들을<br />하나로 모아.</h1>
             <p className={cn(lead, enter, "slide-in-from-bottom-6 mt-3 delay-150 lg:mt-7")}>함께 꾸민 포토북을<br className="hidden lg:block" /> 종이책으로 집에서 받아 보세요.</p>
@@ -82,11 +82,11 @@ export default function LandingPage() {
 
         <section className="bg-[#EFEBE2] py-16 lg:py-20">
           <div className={container}>
-            <Showcase heading="어떤 추억을 모아볼까요?" headingClass={`${displayFont.className} break-keep text-[28px] leading-[1.3] lg:text-[44px]`} books={BOOKS} />
+            <Showcase heading="이런 책을 만들 수 있어요." headingClass={`${displayFont.className} break-keep text-[28px] leading-[1.3] lg:text-[44px]`} books={BOOKS} />
           </div>
         </section>
 
-        <section className="flex min-h-svh items-center bg-primary py-20 text-primary-foreground lg:py-16">
+        <section className="flex items-center bg-primary py-16 text-primary-foreground md:py-20 lg:min-h-svh lg:py-16">
           <div className={cn(container, "lg:grid lg:grid-cols-[4fr_9fr] lg:items-center lg:gap-14")}>
             <Reveal>
               <h2 className={heading}>따로 찍고,<br />같이 모아.</h2>
@@ -104,8 +104,8 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="flex min-h-svh items-center overflow-hidden py-20 lg:py-16">
-          <div className={cn(container, "grid items-center gap-14 lg:grid-cols-[4fr_6fr] lg:gap-14")}>
+        <section className="flex items-center overflow-hidden py-16 md:py-20 lg:min-h-svh lg:py-16">
+          <div className={cn(container, "grid items-center gap-10 md:grid-cols-2 lg:grid-cols-[4fr_6fr] lg:gap-14")}>
             <Reveal>
               <h2 className={heading}>진짜 책으로<br />집까지 배송.</h2>
               <p className={cn(lead, "mt-5 max-w-[420px]")}>만든 그대로 인쇄하고 제본해서 보내요.</p>
@@ -122,14 +122,14 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="flex min-h-svh items-center bg-peach py-16">
-          <div className={cn(container, "grid items-center gap-14 lg:grid-cols-2 lg:gap-20")}>
-            <Reveal delay={150} className="relative order-2 aspect-[4/3] overflow-hidden rounded-2xl lg:order-1">
-              <Image src={brunch} alt="여럿이 둘러앉은 아침 식탁 위로 손을 뻗는 모습" sizes="(min-width: 1024px) 560px, 100vw" placeholder="blur" className="h-full w-full object-cover" />
+        <section className="flex items-center bg-peach py-16 md:py-20 lg:min-h-svh lg:py-16">
+          <div className={cn(container, "grid items-center gap-10 md:grid-cols-2 lg:gap-20")}>
+            <Reveal delay={150} className="relative order-2 aspect-[4/3] overflow-hidden rounded-2xl md:order-1">
+              <Image src={brunch} alt="여럿이 둘러앉은 아침 식탁 위로 손을 뻗는 모습" sizes="(min-width: 1024px) 560px, (min-width: 768px) 46vw, 100vw" placeholder="blur" className="h-full w-full object-cover" />
             </Reveal>
-            <Reveal className="order-1 lg:order-2">
-              <h2 className={heading}>첫 사진 한 장부터<br />모아 봐요.</h2>
-              <p className={cn(lead, "mt-5 max-w-[440px]")}>사진으로 남긴 순간을, 한 권의 책으로.</p>
+            <Reveal className="order-1 md:order-2">
+              <h2 className={heading}>첫 사진 한 장부터<br />시작해요.</h2>
+              <p className={cn(lead, "mt-5 max-w-[440px]")}>앨범을 만들고 링크를 보내면 함께 채울 수 있어요.</p>
               <Start className="mt-8 w-full sm:w-auto" />
             </Reveal>
           </div>

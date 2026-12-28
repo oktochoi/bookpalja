@@ -469,3 +469,12 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. 관련 e2e(friends, people, emails, accounts, covers, footer, notices, live) 32개 통과.
 - 실기기 검사: 없음. 카카오톡은 브라우저 이름만 흉내 냈고, 외부 브라우저 열기는 실제 앱에서 확인하지 못했다.
 - 다음: 7단계 화면과 문구.
+
+### 2026-12-28 | 사용자 테스트 개선 7단계: 화면과 문구
+- 목표: IMPLEMENTATION_PLAN.md 7단계(D3, D6, D7, D8, D10, D11)와 결과 문서.
+- 실제 변경 파일: app/page.tsx, features/landing/mailer.tsx, components/site-footer.tsx, scripts/landing-books.ts, assets/landing/(책 그림 5개), e2e/landing.spec.ts, tests/db/album-news.test.ts, docs/(DESIGN·UX_IMPROVEMENT_LOG·TEST_REPORT 신규, SECURITY_CHECKLIST, IMPLEMENTATION_PLAN, LAUNCH_CHECKLIST), AGENTS.md. 새 SQL 없음.
+- 동작: 랜딩의 구역은 1024px부터만 화면 높이를 채운다. 배송과 마지막 구역은 768px부터 두 칸이다. 배송 봉투를 다시 그리고 예시 그림이라고 적었다. 예시 책의 글을 키웠다. 되풀이되던 "모아" 제목과 하단 문구를 바꿨다. 푸터 링크는 어느 넓이에서나 44px 높이다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. e2e 111개 통과. `npm test`는 368개 통과. 처음에는 album-news 테스트가 가끔 실패했고, 테스트 DB의 밀리초 시계 때문이어서 테스트를 고쳤다. 390·768·1024·1440px 화면 확인.
+- 실기기 검사: 없음.
+- 미해결: 예시 책의 긴 글은 390px에서 여전히 작다. 봉투는 실제 인쇄본 사진으로 바꿔야 한다.
+- 다음: 사용자가 ADMIN.md 14, 15번 SQL을 적용한 뒤 운영 배포, 실기기 확인. LAUNCH_CHECKLIST.md의 결정.
