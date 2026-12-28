@@ -1,5 +1,6 @@
 "use client";
 
+import { chip } from "@/components/ui/choice";
 import { ImagePlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -187,7 +188,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
           </ol>
         )}
         {items.length < PHOTOS_MAX && (
-          <label className={cn("flex cursor-pointer items-center justify-center gap-3 rounded-[10px] border-2 border-dashed border-input bg-card font-bold text-primary focus-within:ring-2 focus-within:ring-primary hover:border-primary", items.length ? "h-14" : "h-60 flex-col md:h-80", locked && "pointer-events-none opacity-50")}>
+          <label className={cn("flex cursor-pointer items-center justify-center gap-3 rounded-[10px] border-2 border-dashed border-input bg-card font-bold text-primary hover:border-primary", items.length ? "h-14" : "h-60 flex-col md:h-80", locked && "pointer-events-none opacity-50")}>
             <ImagePlus className={items.length ? "size-5" : "size-8"} />
             {items.length ? "사진 더 추가하기" : "사진 고르기"}
             {!items.length && <span className="text-sm font-normal text-muted-foreground">한 번에 {PHOTOS_MAX}장까지</span>}
@@ -234,7 +235,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
           {sent !== null && <progress aria-label="사진 올리기" value={sent} max={items.length} className="mb-3 block h-1.5 w-full overflow-hidden rounded-full bg-border accent-primary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary" />}
           {/* On phones the fields themselves are below this bar. */}
           {!busy && (
-            <button type="button" onClick={() => detailsRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })} className="mb-2 flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:hidden">
+            <button type="button" onClick={() => detailsRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })} className="mb-2 flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left text-sm md:hidden">
               <span className="min-w-0 break-keep"><b>{split ? `기록 ${parts.length}개, ${shortDay(taken[0])}부터` : shortDay(day)}</b><span className="block text-muted-foreground">인쇄 {sharing.print_consent ? "허락함" : "허락 안 함"}{sharing.gift_consent !== undefined && ` · 선물 ${sharing.gift_consent ? "허락함" : "허락 안 함"}`}</span></span>
               <span className="shrink-0 font-bold text-primary">바꾸기</span>
             </button>
@@ -251,7 +252,7 @@ function Form({ albumId, today, lastDay, answers }: Props) {
 const Days = ({ days, value, onChange }: { days: { day: string; label: string }[]; value: string; onChange: (day: string) => void }) => (
   <div className="mt-2 flex flex-wrap gap-2">
     {days.map(({ day, label }) => (
-      <button key={day} type="button" aria-pressed={value === day} onClick={() => onChange(day)} className={cn("min-h-11 cursor-pointer rounded-[10px] border px-3.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", value === day ? "border-primary bg-secondary font-bold text-primary" : "bg-card")}>{label}</button>
+      <button key={day} type="button" aria-pressed={value === day} onClick={() => onChange(day)} className={chip(value === day)}>{label}</button>
     ))}
   </div>
 );

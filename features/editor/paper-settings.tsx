@@ -1,3 +1,4 @@
+import { chip } from "@/components/ui/choice";
 import { useState } from "react";
 import { DESIGNS, PAPERS } from "@/lib/print/materials";
 import type { PageElement } from "@/lib/print/page-schema";
@@ -8,7 +9,7 @@ import { Palette } from "./palette";
 
 const SIDES: [Side, string][] = [["both", "양쪽"], ["left", "왼쪽"], ["right", "오른쪽"]];
 const IVORY = "#f3ecdd";
-const button = (active: boolean) => cn("min-h-11 cursor-pointer rounded-lg border text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", active ? "border-primary bg-secondary font-bold text-primary" : "bg-card hover:border-primary");
+const button = (active: boolean) => chip(active, "px-1.5 text-xs");
 
 /** The paper of the open pages. */
 export function PaperSettings({ elements, onPaper }: { elements: PageElement[]; onPaper: (side: Side, paper: Paper | null) => void }) {

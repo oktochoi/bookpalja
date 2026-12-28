@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { textLink } from "@/components/ui/text-link";
 import Link from "next/link";
 import { Logo } from "@/components/brand";
 import { type ReactNode, Suspense } from "react";
@@ -14,7 +16,7 @@ async function Account({ path }: { path: string }) {
     return (
       <div className="flex min-w-0 items-center gap-3 text-sm">
         {data && <span className="truncate">{data.display_name}</span>}
-        <Link href="/account" className="inline-flex min-h-11 shrink-0 items-center font-bold text-primary underline underline-offset-4">계정 만들기</Link>
+        <Link href="/account" className={cn(textLink("strong"), "shrink-0")}>계정 만들기</Link>
       </div>
     );
   }

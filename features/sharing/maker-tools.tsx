@@ -1,5 +1,6 @@
 "use client";
 
+import { TextArea } from "@/components/ui/text-field";
 import { useState, useTransition } from "react";
 import { ShareLink } from "@/components/share-link";
 import { Button } from "@/components/ui/button";
@@ -39,10 +40,7 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
           <p className="mt-1 break-keep text-sm leading-relaxed text-muted-foreground">
             {until ? `보낸 링크를 ${until}까지 열 수 있어요. 새로 만들면 이전 링크는 멈추지만, 이미 연 사람은 계속 볼 수 있어요.` : "링크를 받은 사람은 가입하지 않아도 책을 볼 수 있어요. 앨범은 보이지 않아요."}
           </p>
-          <label className="mt-4 block text-sm font-bold">
-            함께 보낼 한마디 <span className="font-normal text-muted-foreground">(선택)</span>
-            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={GIFT_MESSAGE_MAX} rows={2} disabled={pending} className="mt-2 block w-full rounded-[10px] border bg-card p-3 text-base font-normal" />
-          </label>
+          <TextArea className="mt-4" label={<>함께 보낼 한마디 <span className="font-normal text-muted-foreground">(선택)</span></>} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={GIFT_MESSAGE_MAX} rows={2} disabled={pending} />
           <Button type="button" size="lg" className="mt-3" disabled={pending} onClick={make}>{pending ? "만드는 중…" : until ? "새 선물 링크 만들기" : "선물 링크 만들기"}</Button>
         </>
       )}

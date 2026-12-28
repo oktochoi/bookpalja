@@ -1,3 +1,4 @@
+import { textLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,8 +15,8 @@ type Params = Promise<{ token: string }>;
 
 const Wrapped = () => (
   <div aria-hidden className="relative mx-auto mb-10 w-40 rounded-l-[2px] rounded-r-[4px] bg-primary shadow-[0_16px_32px_-14px_rgb(34_36_31/0.45)] [aspect-ratio:148/210]">
-    <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-[#f4c86b]" />
-    <span className="absolute inset-x-0 top-[38%] h-4 bg-[#f4c86b]" />
+    <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-butter" />
+    <span className="absolute inset-x-0 top-[38%] h-4 bg-butter" />
   </div>
 );
 
@@ -46,8 +47,8 @@ async function Gift({ params }: { params: Params }) {
           <>
             <p className="text-balance break-keep text-sm text-muted-foreground">가입하지 않아도 열 수 있어요. 계정으로 열면 다른 기기에서도 보여요.</p>
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>로그인하고 열기</Link>
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 열기</Link>
+              <Link className={textLink()} href={`/login?${next}`}>로그인하고 열기</Link>
+              <Link className={textLink()} href={`/signup?${next}`}>가입하고 열기</Link>
             </p>
           </>
         )}

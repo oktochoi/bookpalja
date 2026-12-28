@@ -7,7 +7,7 @@ import { invitedTo } from "@/lib/sharing";
 import { ActionButton } from "./action-button";
 import { closeInvite, createInvite } from "./actions";
 
-const CLOSING = { title: "초대 링크를 끌까요?", text: "보낸 링크가 더 이상 열리지 않아요. 이미 들어온 멤버는 그대로예요.", label: "링크 끄기" };
+const CLOSING = { title: "초대 링크를 끌까요?", text: "보낸 링크가 더 이상 열리지 않아요. 이미 들어온 멤버는 그대로예요.", label: "링크 끄기", tone: "default" as const };
 
 /** `until` is when the current link stops working, null when there is none; `link` is unknown for old ones. */
 export function InviteLink({ albumId, albumTitle, myName, until, link }: { albumId: string; albumTitle: string; myName: string; until: string | null; link: string | null }) {
@@ -36,7 +36,7 @@ export function InviteLink({ albumId, albumTitle, myName, until, link }: { album
           <p className="mt-1 break-keep text-sm text-muted-foreground">{until}까지 쓸 수 있어요. 여러 사람에게 같은 링크를 보내도 돼요. 내가 승인해야 앨범을 볼 수 있어요.</p>
           <ShareLink link={shown} label="초대 링크" title={albumTitle} text={invitedTo(myName, albumTitle)} />
           <div className="mt-2 flex flex-wrap gap-2">
-            <ActionButton label="새 링크로 바꾸기" variant="ghost" className="-ml-4" run={make} confirm={{ title: "새 링크로 바꿀까요?", text: "전에 보낸 링크는 더 이상 열리지 않아요. 이미 들어온 멤버는 그대로예요.", label: "바꾸기" }} />
+            <ActionButton label="새 링크로 바꾸기" variant="ghost" className="-ml-4" run={make} confirm={{ title: "새 링크로 바꿀까요?", text: "전에 보낸 링크는 더 이상 열리지 않아요. 이미 들어온 멤버는 그대로예요.", label: "바꾸기", tone: "default" }} />
             <ActionButton label="링크 끄기" variant="ghost" run={() => closeInvite(albumId)} done="초대 링크를 껐어요." confirm={CLOSING} />
           </div>
         </>

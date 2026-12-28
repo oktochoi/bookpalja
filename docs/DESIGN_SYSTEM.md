@@ -15,10 +15,11 @@
 | --secondary | #E7EAFA | selected background |
 | --peach | #F6D8BA | 브랜드 Secondary, 따뜻한 구역 |
 | --desk | #EBE4D8 | 종이가 놓이는 바닥 |
-| --footer / --footer-muted / --footer-line | #EEEBE4 / #66645E / #D5D1C8 | Footer 배경 / 글자 / 구분선 |
+| --sand / --sand-muted / --sand-line | #EEEBE4 / #66645E / #D5D1C8 | Footer와 첫 화면의 모래색 구역 / 글자 / 구분선 |
 | --primary-foreground | #FFFFFF | CTA 글자 |
 | --muted-foreground | #6D6870 | 보조 글자 |
 | --border | #E5DED1 | 구분선 |
+| --input | #8C8679 | 입력칸과 사진 넣는 자리의 테두리. 흰 바탕과 크림에서 3:1 이상 |
 | --coral | #EBA89C | 감성적 포인트 |
 | --butter | #F4C86B | 따뜻한 포인트 |
 | --sage | #9CAB91 | 차분한 포인트 |
@@ -29,14 +30,15 @@
 
 ## 글꼴
 UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/display-font.ts`)를 쓴다. 이름, 로고, 색의 기준은 BRAND.md. 책에는 `lib/print/fonts.ts`의 10종(ADR-023)을 쓴다. 새 글꼴은 라이선스 원문, PDF 포함 허용, 글자 수를 확인한 뒤 더한다.
-| 역할 | 데스크톱 / 모바일 |
-|---|---|
-| Hero | 56–72px / 32–40px |
-| Page title | 28–36px / 24–28px |
-| Section | 20–24px / 20px |
-| Body | 15–16px / 15–16px |
-| Caption | 12–14px |
-| Button | 15–16px |
+| 역할 | 클래스 | 크기 |
+|---|---|---|
+| 첫 화면의 큰 제목 | `text-display`, `lg:text-display-lg` | 34px, 1024px부터 56px |
+| 페이지 제목 | `PageTitle`(`text-title`, `lg:text-title-lg`) | 28px, 1024px부터 36px |
+| 구역 제목 | `text-lg`, `text-xl`, `text-2xl` | 18, 20, 24px |
+| 본문 | `text-base` | 16px |
+| 단추, 보조 글 | `text-sm` | 14px |
+| 도구 이름 | `text-xs` | 12px |
+첫 화면의 맨 위 제목만 화면 높이에 맞춰 따로 정한다. 사람이 지은 이름(앨범, 책)은 `PageTitle own`으로 UI 글꼴을 쓴다. 제목 크기를 더하면 `lib/utils.ts`에도 이름을 적는다. 크기를 px로 직접 적지 않는다.
 본문 line-height 1.5~1.7, 제목 1.15~1.3부터 검토. 방대한 문구 대신 실제 내용을 보여준다.
 
 ## 레이아웃 및 상태
@@ -53,6 +55,10 @@ UI는 Wanted Sans, 정해진 큰 제목은 카페24 써라운드(`components/dis
 - 에디터: 모바일 slot input+하단 도구, 태블릿 펜, PC 왼쪽 도구/중앙 종이/오른쪽 속성/아래 쪽 목록. 준비되지 않은 도구는 보여주지 않는다. 페이지와 앱 도구를 시각적으로 분리. 결과물 영역에 UI 크롬 금지.
 - Footer는 `components/site-footer.tsx` 하나다. `AppShell`에 기본으로 붙고, 책을 보거나 작업하는 화면은 `footer={false}`로 뺀다. 고정하지 않으며 내용이 짧으면 화면 맨 아래에 놓인다. 읽는 페이지는 `components/info-page.tsx`를 쓴다.
 - 창은 `components/ui/dialog.tsx`의 `Dialog`(ask·pick·side·full)와 `ConfirmDialog`만 쓴다. 아이콘만 있는 단추는 `IconButton`, 설명은 `data-tip`과 `TooltipLayer`. 높이와 굵기를 화면에서 다시 적지 않는다.
+- 키보드 포커스는 `app/globals.css` 한 곳에서 정한다(파란 선 2px, 2px 띄움). 화면에서 다시 적지 않는다. 어두운 바탕에서만 색을 바꾼다.
+- 입력은 `Input`, `TextField`, `TextArea`, `SelectField`를 쓰고, 그 밖의 칸은 `field`(`components/ui/input.tsx`)를 쓴다.
+- 여럿 가운데 고르는 것은 `chip`, 보이는 내용을 바꾸는 것은 `Tabs`(`components/ui/choice.tsx`). 글 링크는 `textLink("strong" | "quiet")`, 돌아가기는 `BackLink`(`components/ui/text-link.tsx`).
+- 확인 창의 빨간 단추는 잃으면 되찾을 수 없는 일에만 쓴다. 다시 할 수 있는 일은 `tone="default"`.
 - 편집기에는 사용법을 늘 띄우지 않는다. 사용법은 도움말, 결과는 알림에만 둔다. 처음 여는 사람에게도 안내 띠를 띄우지 않는다.
 - 공통 컴포넌트 Button, TextField, Modal, Toast, EmptyState, PhotoTile, MemoryCard, AlbumCard, BookCover, TemplateCard, BottomToolbar, SaveStatus, InviteGate, ProgressIndicator.
 

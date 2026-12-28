@@ -1,5 +1,6 @@
 "use client";
 
+import { chip } from "@/components/ui/choice";
 import { ArrowLeft, Check, LayoutTemplate, PencilRuler } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -126,7 +127,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
           <ul className="grid gap-x-8 gap-y-10 md:grid-cols-2">
             {THEME_IDS.map((id) => (
               <li key={id}>
-                <button type="button" aria-pressed={theme === id} onClick={() => { setTheme(id); go("photos"); }} className="group block w-full cursor-pointer rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                <button type="button" aria-pressed={theme === id} onClick={() => { setTheme(id); go("photos"); }} className="group block w-full cursor-pointer rounded-xl text-left">
                   <span aria-hidden className="flex items-center gap-3 rounded-xl bg-desk p-4 md:gap-5 md:p-5">
                     <Image src={SAMPLES[id].cover} alt="" sizes="180px" className="w-[28%] shrink-0 shadow-md" />
                     <span className="grid min-w-0 flex-1 gap-3">
@@ -207,7 +208,7 @@ function Form({ albumId, albumTitle, look, memories, decorated }: Props) {
 const whoMustAllow = (memories: Choice[]) => [...new Set(memories.filter(({ printOk }) => !printOk).map(({ author }) => author))];
 
 const Way = ({ icon, name, onClick, children }: { icon: React.ReactNode; name: string; onClick: () => void; children: React.ReactNode }) => (
-  <button type="button" onClick={onClick} className="flex cursor-pointer flex-col items-start rounded-2xl border bg-card p-6 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&>svg]:size-6 [&>svg]:text-primary">
+  <button type="button" onClick={onClick} className="flex cursor-pointer flex-col items-start rounded-2xl border bg-card p-6 text-left transition-colors hover:border-primary [&>svg]:size-6 [&>svg]:text-primary">
     {icon}
     <span className="mt-4 text-lg font-bold">{name}</span>
     <span className="mt-1 break-keep leading-relaxed text-muted-foreground">{children}</span>
@@ -222,7 +223,7 @@ function CoverChoice({ kinds, draw, value, onChange }: { kinds: CoverKind[]; dra
       <legend className="mb-3 font-bold">표지</legend>
       <div className="flex flex-wrap gap-2">
         {kinds.map((kind) => (
-          <label key={kind} className={cn("w-32 cursor-pointer rounded-[10px] border p-3 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", value === kind ? "border-primary bg-secondary font-bold text-primary" : "bg-card")}>
+          <label key={kind} className={chip(value === kind, "w-32 p-3 text-center")}>
             <input type="radio" name="cover" className="sr-only" checked={value === kind} onChange={() => onChange(kind)} />
             <span aria-hidden className="mx-auto mb-2 block w-20"><FrontCover cover={withCover(createDocument(4), draw(kind)).spreads[0].elements} /></span>
             {KINDS[kind]}
@@ -240,7 +241,7 @@ function CoverPhoto({ photos, value, onChange }: { photos: AlbumPhoto[]; value: 
       <ul className="grid max-h-[300px] grid-cols-4 gap-2 overflow-y-auto p-1 md:grid-cols-6">
         {photos.map((photo, i) => (
           <li key={photo.id}>
-            <button type="button" aria-pressed={photo.id === value} aria-label={`표지 사진 ${i + 1}`} onClick={() => onChange(photo.id === value ? NO_PHOTO : photo.id)} className={cn("block w-full cursor-pointer rounded-[2px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2", photo.id === value && "ring-4 ring-primary")}>
+            <button type="button" aria-pressed={photo.id === value} aria-label={`표지 사진 ${i + 1}`} onClick={() => onChange(photo.id === value ? NO_PHOTO : photo.id)} className={cn("block w-full cursor-pointer rounded-[2px]", photo.id === value && "ring-4 ring-primary")}>
               <PrivatePhoto src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
             </button>
           </li>
@@ -283,7 +284,7 @@ function Pick({ memories, photoIds, memoryIds, setPhotoIds, setMemoryIds, count,
                     const chosen = photoIds.has(photo.id);
                     return (
                       <li key={photo.id}>
-                        <button type="button" aria-pressed={chosen} aria-label={`${from} 사진 ${i + 1}`} onClick={() => setPhotoIds(set(photoIds, [photo.id], !chosen))} className={cn("relative block w-full cursor-pointer rounded-[2px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2", chosen && "ring-2 ring-primary ring-offset-2")}>
+                        <button type="button" aria-pressed={chosen} aria-label={`${from} 사진 ${i + 1}`} onClick={() => setPhotoIds(set(photoIds, [photo.id], !chosen))} className={cn("relative block w-full cursor-pointer rounded-[2px]", chosen && "ring-2 ring-primary ring-offset-2")}>
                           <PrivatePhoto src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
                           {chosen && <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"><Check aria-hidden className="size-4" /></span>}
                         </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs } from "@/components/ui/choice";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, type TouchEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/button";
@@ -204,11 +205,7 @@ export function LeafThrough({ choice, ...shown }: Shown & { choice: boolean }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {offered && (
-        <div role="group" aria-label="보는 방법" className="flex shrink-0 justify-center gap-1 pt-2">
-          {WAYS.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={way === value} onClick={() => setChosen(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", way === value ? "font-bold text-primary underline underline-offset-4" : "hover:bg-black/5")}>{label}</button>
-          ))}
-        </div>
+        <Tabs label="보는 방법" className="shrink-0 justify-center pt-2" options={WAYS} value={way} onChange={setChosen} />
       )}
       <div className="min-h-0 flex-1">{way === "spread" ? <BoundBook {...shown} /> : <PageStrip {...shown} />}</div>
     </div>
@@ -257,11 +254,7 @@ export function BookPreview({ book, photoUrl, onClose, action }: Shown & {
     <Dialog kind="full" label="책 미리보기" onClose={onClose}>
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-background p-2 md:px-4">
-          <div role="group" aria-label="미리보기 방법" className="flex gap-1">
-            {TABS.map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:ring-2 focus-visible:ring-primary", tab === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}>{label}</button>
-            ))}
-          </div>
+          <Tabs label="미리보기 방법" options={TABS} value={tab} onChange={setTab} />
           <IconButton label="닫기" onClick={onClose}><X /></IconButton>
         </header>
         <div className="min-h-0 flex-1">{tab === "book" ? <LeafThrough book={book} photoUrl={photoUrl} choice={false} /> : <PrintedSheets book={book} photoUrl={photoUrl} />}</div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { textLink } from "@/components/ui/text-link";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -53,7 +55,7 @@ function SentMail({ kind, email, next }: { kind: AuthKind; email: string; next?:
         <Button variant="outline" size="lg" className="tabular-nums" disabled={pending || waiting}>{pending ? "보내는 중…" : waiting ? `메일 다시 받기 (${left}초)` : "메일 다시 받기"}</Button>
         {state.error && <p role="alert" className="mt-2 break-keep text-sm font-bold text-destructive">{state.error}</p>}
       </form>
-      {kind !== "keep" && <Link href={`/login${query(next)}`} className="mt-3 inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">로그인으로</Link>}
+      {kind !== "keep" && <Link href={`/login${query(next)}`} className={cn(textLink("strong"), "mt-3")}>로그인으로</Link>}
     </div>
   );
 }
@@ -90,12 +92,12 @@ export function AuthForm({ kind, next }: { kind: AuthKind; next?: string }) {
       <Button size="lg" className="w-full" disabled={pending || resending}>{pending ? busy : submit}</Button>
       {kind === "login" && (
         <div className="flex flex-wrap justify-between gap-x-4 text-sm">
-          <Link href={`/signup${query(next)}`} className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">처음이에요, 가입할게요</Link>
-          <Link href={`/auth/forgot-password${query(next)}`} className="inline-flex min-h-11 items-center underline underline-offset-4">비밀번호 찾기</Link>
+          <Link href={`/signup${query(next)}`} className={textLink("strong")}>처음이에요, 가입할게요</Link>
+          <Link href={`/auth/forgot-password${query(next)}`} className={textLink()}>비밀번호 찾기</Link>
         </div>
       )}
       {(kind === "signup" || kind === "forgot" || kind === "resend") && (
-        <Link href={`/login${query(next)}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">이미 계정이 있어요</Link>
+        <Link href={`/login${query(next)}`} className={cn(textLink(), "text-sm")}>이미 계정이 있어요</Link>
       )}
     </form>
   );

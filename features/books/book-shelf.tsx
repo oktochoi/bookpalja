@@ -1,3 +1,4 @@
+import { textLink } from "@/components/ui/text-link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -37,20 +38,20 @@ export function BookCard({ book, album, order }: { book: ShelfBook; album?: stri
         <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
       </Link>
       <div className="mt-3 flex items-start justify-between gap-1">
-        <Link href={address} className="min-w-0 flex-1 rounded-md pt-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+        <Link href={address} className="min-w-0 flex-1 rounded-md pt-1">
           <span className="block truncate font-bold">{book.title}</span>
           <span className="block truncate text-sm text-muted-foreground">{book.page_count}쪽{album && ` · ${album} 앨범`}</span>
         </Link>
         <BookMenu book={{ id: book.id, albumId: book.album_id, title: book.title }} ordered={!!order} />
       </div>
-      {order?.says && <Link href={`/orders/${order.id}`} aria-label={`${book.title} 주문 보기: ${order.says}`} className="inline-flex min-h-11 items-center break-keep text-sm font-bold text-primary underline underline-offset-4">{order.says}</Link>}
+      {order?.says && <Link href={`/orders/${order.id}`} aria-label={`${book.title} 주문 보기: ${order.says}`} className={cn(textLink("strong"), "break-keep text-sm")}>{order.says}</Link>}
     </div>
   );
 }
 
 export function SharedCard({ book }: { book: SharedCover }) {
   return (
-    <Link href={book.in_album ? `/books/${book.id}` : `/read/${book.id}`} className="group block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary">
+    <Link href={book.in_album ? `/books/${book.id}` : `/read/${book.id}`} className="group block rounded-md">
       <FrontCover cover={book.cover} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
       <span className="mt-4 block truncate font-bold">{book.title}</span>
       <span className="block break-keep text-sm text-muted-foreground">{book.creator_name ? `${book.creator_name}님이 ${book.in_album ? "만드는" : "선물한"} 책` : "선물받은 책"}</span>

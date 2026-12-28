@@ -5,7 +5,7 @@ import type { Tool } from "./element-ops";
 
 const toolClass = (active?: boolean) =>
   cn(
-    "flex min-h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] text-xs md:w-full md:flex-none [&_svg]:size-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+    "flex min-h-14 min-w-12 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] text-xs md:w-full md:flex-none [&_svg]:size-5",
     active ? "bg-secondary font-bold text-primary" : "hover:bg-muted",
   );
 const ToolButton = ({ active, icon, label, onClick }: { active?: boolean; icon: ReactNode; label: string; onClick: () => void }) => (
@@ -29,7 +29,7 @@ export function EditorTools({ tool, onTool, onTemplate, onPhoto, onText, onMater
       <ToolButton icon={<MousePointer2 />} label="선택" active={tool === "select"} onClick={() => onTool("select")} />
       {onTemplate && <ToolButton icon={<LayoutTemplate />} label="템플릿" onClick={onTemplate} />}
       {typeof onPhoto === "function" ? <ToolButton icon={<ImagePlus />} label="사진" onClick={onPhoto} /> : (
-        <label className={cn(toolClass(), "focus-within:outline focus-within:outline-2 focus-within:outline-primary")}>
+        <label className={toolClass()}>
           <ImagePlus />사진
           <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={onPhoto.upload} disabled={onPhoto.disabled} />
         </label>

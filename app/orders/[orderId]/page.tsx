@@ -1,5 +1,6 @@
+import { PageTitle } from "@/components/page-title";
+import { BackLink, textLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
@@ -49,7 +50,7 @@ async function Order({ params, search }: { params: Params; search: Search }) {
   return (
     <>
       <p role="status" className="break-keep font-bold text-primary">{toldOf(order)}</p>
-      <h1 className="mt-1 text-[28px] font-bold leading-tight [overflow-wrap:anywhere]">{order.book_title}</h1>
+      <PageTitle own className="mt-1">{order.book_title}</PageTitle>
       <p className="mt-2 text-sm text-muted-foreground">주문번호 {order.order_no} · {formatShortDay(order.created_at)}</p>
       <div className="mt-8 grid gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-16">
         {order.price_won !== null && (
@@ -72,7 +73,7 @@ async function Order({ params, search }: { params: Params; search: Search }) {
             )}
             {owes(order) && !waiting && card && !online && <p className="break-keep">지금은 카드로 결제할 수 없어요. 잠시 후 다시 열어 주세요.</p>}
             {order.paid_at && <p>{formatShortDay(order.paid_at)} {card ? "카드로 결제" : "입금 확인"}</p>}
-            {payment?.receipt_url && <a href={payment.receipt_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">영수증 보기</a>}
+            {payment?.receipt_url && <a href={payment.receipt_url} target="_blank" rel="noreferrer" className={textLink()}>영수증 보기</a>}
           </section>
         )}
         <section aria-labelledby="delivery">
@@ -101,7 +102,7 @@ async function Order({ params, search }: { params: Params; search: Search }) {
 export default function OrderPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <AppShell path="/orders">
-      <Link href="/orders" className="mb-4 inline-flex min-h-11 items-center text-sm">← 내 주문</Link>
+      <BackLink href="/orders">내 주문</BackLink>
       <Suspense fallback={<ListLoading />}><Order params={params} search={searchParams} /></Suspense>
     </AppShell>
   );

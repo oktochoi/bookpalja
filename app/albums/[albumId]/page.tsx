@@ -1,4 +1,6 @@
-import { BookOpen, ImagePlus, Palette, UserPlus } from "lucide-react";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
+import { ArrowUpDown, BookOpen, ImagePlus, Palette, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -109,7 +111,7 @@ async function Album({ params, searchParams }: Props) {
         <div className="flex min-w-0 max-w-full items-center gap-5 md:gap-7">
           <div aria-hidden className="w-[76px] shrink-0 md:w-24"><BookCover title={title} color={cover_color} style={cover.style} layout={cover.layout} photos={photoAddresses(cover.photos)} /></div>
           <div className="min-w-0">
-            <h1 className="break-keep text-[28px] font-bold leading-tight [overflow-wrap:anywhere] lg:text-4xl">{title}</h1>
+            <PageTitle own>{title}</PageTitle>
             {facts.length > 0 && <p className="mt-2 break-keep">{period && <>{period}<span className="max-md:hidden"> · </span></>}<span className="max-md:block">{facts.join(" · ")}</span></p>}
             <div className="mt-1 flex flex-wrap items-center gap-x-5">
               <div className="inline-flex min-h-11 min-w-0 items-center gap-3 text-sm">
@@ -117,7 +119,7 @@ async function Album({ params, searchParams }: Props) {
                 <span className="break-keep text-muted-foreground">{[alone ? "아직 나만 있어요" : `${approved.length}명이 함께해요`, purposeName(purpose, cover.custom), closes_on && `${formatDay(closes_on)}까지 기록`].filter(Boolean).join(" · ")}</span>
               </div>
               {requests > 0 && <Link href={friendsHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"><span aria-hidden className="size-2 rounded-full bg-primary" />참여 요청 {requests}개</Link>}
-              {isOwner && <Link href={`/albums/${albumId}/edit`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary"><Palette aria-hidden className="size-4" />앨범 꾸미기</Link>}
+              {isOwner && <Button asChild variant="ghost" className="-ml-2 px-2 font-bold text-primary"><Link href={`/albums/${albumId}/edit`}><Palette aria-hidden />앨범 꾸미기</Link></Button>}
             </div>
           </div>
         </div>
@@ -153,7 +155,7 @@ async function Album({ params, searchParams }: Props) {
         <section aria-label="추억 모음">
           {memories.length > 1 && (
             <div className="mt-4 flex min-h-12 flex-wrap items-center justify-end gap-x-5 gap-y-2">
-              <Link href={address(!oldestFirst, count)} replace scroll={false} className="mr-auto inline-flex min-h-11 items-center text-sm">{oldestFirst ? "오래된순" : "최신순"} ↕</Link>
+              <Button asChild variant="ghost" className="-ml-2 mr-auto px-2"><Link href={address(!oldestFirst, count)} replace scroll={false}><ArrowUpDown aria-hidden />{oldestFirst ? "오래된순" : "최신순"}</Link></Button>
             </div>
           )}
           {!!hidden.data?.length && (
@@ -191,7 +193,7 @@ async function Album({ params, searchParams }: Props) {
 export default function AlbumPage(props: Props) {
   return (
     <AppShell path="/library">
-      <Link href="/library" className="mb-4 inline-flex min-h-11 items-center text-sm">← 내 책장</Link>
+      <BackLink href="/library">내 책장</BackLink>
       <Suspense fallback={<AlbumLoading />}><Album {...props} /></Suspense>
     </AppShell>
   );

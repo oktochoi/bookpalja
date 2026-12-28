@@ -6,7 +6,7 @@ import { BLEED_MM } from "@/lib/print/page-schema";
 
 const Topic = ({ title, children }: { title: string; children: ReactNode }) => (
   <details name="help" className="group border-b">
-    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-bold [&::-webkit-details-marker]:hidden">
       {title}<Plus aria-hidden className="size-5 text-muted-foreground group-open:rotate-45" />
     </summary>
     <div className="space-y-3 break-keep pb-5 leading-relaxed text-muted-foreground">{children}</div>

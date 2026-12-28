@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs, chip } from "@/components/ui/choice";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Eye, Package, Redo2, SlidersHorizontal, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -705,7 +706,7 @@ export function BookEditor({
         <fieldset className="space-y-3">
           <legend className="font-bold">펜</legend>
           <div role="group" aria-label="펜 종류" className="flex gap-2">
-            {PENS.map((kind) => <Button key={kind.name} className="px-3" variant={kind.name === penName ? "default" : "outline"} aria-pressed={kind.name === penName} onClick={() => choosePen(kind)}>{kind.name}</Button>)}
+            {PENS.map((kind) => <button key={kind.name} type="button" className={chip(kind.name === penName)} aria-pressed={kind.name === penName} onClick={() => choosePen(kind)}>{kind.name}</button>)}
           </div>
           <Palette label="펜 색" value={pen.color} onChange={(color) => setPen({ ...pen, color })} />
           <label className="block">
@@ -773,7 +774,7 @@ export function BookEditor({
         {album && <Button asChild variant="ghost" size="icon" className="-ml-2 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
           <h1 className="truncate font-bold">
-            {album?.maker ? <button type="button" data-tip="제목 바꾸기" className="max-w-full cursor-pointer truncate rounded underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => renameRef.current?.showModal()}>{title}</button> : title}
+            {album?.maker ? <button type="button" data-tip="제목 바꾸기" className="max-w-full cursor-pointer truncate rounded underline-offset-4 hover:underline" onClick={() => renameRef.current?.showModal()}>{title}</button> : title}
           </h1>
           <p role="status" className="truncate text-xs text-muted-foreground">{status}</p>
         </div>
@@ -846,11 +847,7 @@ export function BookEditor({
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-desk">
           <div className="flex shrink-0 items-center px-2 pt-1 md:hidden">
             {avatars("")}
-            <div role="group" aria-label="보는 방법" className="ml-auto flex">
-              {([[true, "한 쪽"], [false, "펼침"]] as const).map(([one, name]) => (
-                <button key={name} type="button" aria-pressed={zoomed === one} onClick={() => { setZoomed(one); setLent(false); }} className={cn("min-h-11 cursor-pointer rounded-lg px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", zoomed === one ? "font-bold text-primary underline underline-offset-4" : "hover:bg-black/5")}>{name}</button>
-              ))}
-            </div>
+            <Tabs label="보는 방법" className="ml-auto" options={[[true, "한 쪽"], [false, "펼침"]]} value={zoomed} onChange={(one) => { setZoomed(one); setLent(false); }} />
             <IconButton label="도움말" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
           </div>
           <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:px-5 md:pb-2 md:pt-4", scale > 1 && "overflow-hidden !p-0")}>
@@ -902,7 +899,7 @@ export function BookEditor({
                   )}
                   {typeOnPaper && editing && <PaperTextEditor key={editing.id} element={editing} onlyPage={onlyPage} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
                   {placing && (
-                    <button type="button" aria-label="여기에 놓기" className="absolute inset-0 z-20 cursor-copy focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={(event) => {
+                    <button type="button" aria-label="여기에 놓기" className="absolute inset-0 z-20 cursor-copy" onClick={(event) => {
                       const box = event.currentTarget.getBoundingClientRect();
                       const shownFrom = onlyPage ? pageOffset(onlyPage) : 0;
                       // Pressed with a key there is no point: the middle of the page.
@@ -926,7 +923,7 @@ export function BookEditor({
             <Button variant="ghost" className="md:hidden" aria-expanded={sheet === "settings"} onClick={() => setSheet(sheet === "settings" ? null : "settings")}><SlidersHorizontal />설정</Button>
             <div role="group" aria-label="화면 크기" className="ml-4 hidden items-center md:flex">
               <IconButton label="작게 보기" disabled={scale <= ZOOMS[0]} onClick={() => zoomBy(-1)}><ZoomOut /></IconButton>
-              <button type="button" aria-label="화면에 맞추기" data-tip="화면에 맞추기" onClick={() => setScale(1)} className="min-h-11 min-w-14 cursor-pointer rounded-lg text-center tabular-nums hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{Math.round(scale * 100)}%</button>
+              <button type="button" aria-label="화면에 맞추기" data-tip="화면에 맞추기" onClick={() => setScale(1)} className="min-h-11 min-w-14 cursor-pointer rounded-lg text-center tabular-nums hover:bg-black/5">{Math.round(scale * 100)}%</button>
               <IconButton label="크게 보기" disabled={scale >= ZOOMS.at(-1)!} onClick={() => zoomBy(1)}><ZoomIn /></IconButton>
             </div>
             <Button variant="ghost" className="ml-2 hidden md:inline-flex" aria-expanded={panel ?? roomy} onClick={() => setPanel(!(panel ?? roomy))}><SlidersHorizontal />설정</Button>

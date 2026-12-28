@@ -55,7 +55,7 @@ function TryImg({ src, alt, offer, ...rest }: Img) {
   return (
     <span className="relative block size-full">
       {place}
-      <button type="button" onClick={again} className="absolute left-1/2 top-[68%] min-h-11 -translate-x-1/2 cursor-pointer rounded-full bg-black/70 px-5 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">다시 불러오기</button>
+      <button type="button" onClick={again} className="absolute left-1/2 top-[68%] min-h-11 -translate-x-1/2 cursor-pointer rounded-full bg-black/70 px-5 text-sm font-bold text-white focus-visible:outline-white">다시 불러오기</button>
     </span>
   );
   /* eslint-enable @next/next/no-img-element */
@@ -102,8 +102,8 @@ export function PhotoTrouble() {
       {photos.size > 0 && (
         <div className="fixed inset-x-0 top-[76px] z-50 mx-auto flex w-fit max-w-[calc(100vw-32px)] items-center gap-1 rounded-[10px] bg-foreground py-1 pl-4 pr-1 text-sm text-background shadow-lg">
           <p className="break-keep py-2">사진을 불러오지 못했어요.</p>
-          <button type="button" onClick={again} className="min-h-11 shrink-0 cursor-pointer rounded-md px-3 font-bold underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-background">다시 불러오기</button>
-          <button type="button" aria-label="닫기" onClick={() => change(new Set())} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-background [&>svg]:size-4"><X /></button>
+          <button type="button" onClick={again} className="min-h-11 shrink-0 cursor-pointer rounded-md px-3 font-bold underline underline-offset-4 focus-visible:outline-background">다시 불러오기</button>
+          <button type="button" aria-label="닫기" onClick={() => change(new Set())} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md focus-visible:outline-background [&>svg]:size-4"><X /></button>
         </div>
       )}
     </div>

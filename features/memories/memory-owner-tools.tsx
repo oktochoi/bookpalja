@@ -1,5 +1,6 @@
 "use client";
 
+import { textLink } from "@/components/ui/text-link";
 import { useRouter } from "next/navigation";
 import { Fragment, type FormEvent, useRef, useState, useTransition } from "react";
 import { LeaveGuard } from "@/components/leave-guard";
@@ -97,8 +98,8 @@ export function OwnMemoryText({ memory, gift }: { memory: Memory; /** May it be 
         </>
       ) : <p className="mt-6 break-keep text-sm text-muted-foreground">다른 멤버는 책에 담을 수 없는 기록이에요.</p>}
       <div className="mt-6 flex gap-5 text-sm">
-        <button type="button" className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4" onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing, photos: kept(memory.photos) })}>수정하기</button>
-        <button type="button" className="min-h-11 cursor-pointer underline underline-offset-4" onClick={() => dialogRef.current?.showModal()}>삭제</button>
+        <button type="button" className={textLink("strong")} onClick={() => setDraft({ caption: memory.caption, day: memory.occurred_on ?? "", sharing, photos: kept(memory.photos) })}>수정하기</button>
+        <button type="button" className={textLink()} onClick={() => dialogRef.current?.showModal()}>삭제</button>
       </div>
       {problem}
       <ConfirmDialog

@@ -27,7 +27,7 @@ export function Shutter({ label = "사진 찍기", picture = false, onChange, va
     if (file) window.dispatchEvent(new CustomEvent(EVENT, { detail: file }));
   };
   return (
-    <Button asChild variant={variant} size={size} className={cn("hidden focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 [@media(pointer:coarse)]:inline-flex", className)}>
+    <Button asChild variant={variant} size={size} className={cn("hidden [@media(pointer:coarse)]:inline-flex", className)}>
       <label>
         <Camera aria-hidden /><span className={cn(picture && "sr-only")}>{label}</span>
         <input type="file" accept="image/*" capture="environment" onChange={onChange ?? send} className="sr-only" />

@@ -37,12 +37,12 @@ const watch = (tell: () => void) => {
 
 /** A photo on the page that opens large in the PhotoViewer of the same page. */
 export const Enlarge = ({ id, label, className, children }: { id: string; label: string; className?: string; children: ReactNode }) => (
-  <button type="button" aria-label={label} onClick={() => { window.history.pushState({ viewer: true }, "", address(id)); stepped = true; set(id); }} className={cn("block cursor-zoom-in rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", className)}>
+  <button type="button" aria-label={label} onClick={() => { window.history.pushState({ viewer: true }, "", address(id)); stepped = true; set(id); }} className={cn("block cursor-zoom-in rounded-[2px]", className)}>
     {children}
   </button>
 );
 
-const round = "grid size-12 cursor-pointer place-items-center rounded-full bg-black/45 text-white hover:bg-black/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white [&>svg]:size-6";
+const round = "grid size-12 cursor-pointer place-items-center rounded-full bg-black/45 text-white hover:bg-black/70 focus-visible:outline-white [&>svg]:size-6";
 const SWIPE_PX = 50;
 
 /** The photos of these memories one by one, each with its day, who added it and what they wrote. */

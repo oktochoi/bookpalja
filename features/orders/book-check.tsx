@@ -67,7 +67,7 @@ function Findings({ bookId, pageNames, problems, refused, canAsk, onAccept }: Pr
     <ul className="mt-3 flex flex-wrap gap-2">
       {parts.map((part, i) => (
         <li key={`${part.id}-${i}`}>
-          <Link href={href(part)} aria-label={`${pageNames[part.page]} ${part.assetId ? "사진" : part.code === "empty-frame" ? "빈 액자" : "글"} 고치기`} className="group flex min-h-11 max-w-60 items-center gap-2 rounded-lg border bg-card py-1 pl-1 pr-3 text-sm hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <Link href={href(part)} aria-label={`${pageNames[part.page]} ${part.assetId ? "사진" : part.code === "empty-frame" ? "빈 액자" : "글"} 고치기`} className="group flex min-h-11 max-w-60 items-center gap-2 rounded-lg border bg-card py-1 pl-1 pr-3 text-sm hover:border-primary">
             {part.assetId ? <PrivatePhoto src={albumThumb(part.assetId)} alt="" className="size-10 rounded-[2px] bg-muted object-cover" /> : <span className="min-w-0 truncate pl-2">{part.words || (part.code === "empty-frame" ? "빈 액자" : "글")}{part.code === "missing-glyph" && ` (${part.detail})`}</span>}
             <span className="shrink-0 text-muted-foreground group-hover:text-primary">{pageNames[part.page]}</span>
           </Link>

@@ -24,8 +24,8 @@ import { MAX_PAGES } from "@/lib/print/book";
 import { cn } from "@/lib/utils";
 
 const container = "mx-auto w-full max-w-[1240px] px-5 lg:px-10";
-const heading = `${displayFont.className} break-keep text-[34px] leading-[1.25] lg:text-[56px]`;
-const lead = "break-keep text-[17px] leading-relaxed lg:text-xl lg:leading-relaxed";
+const heading = `${displayFont.className} break-keep text-display lg:text-display-lg`;
+const lead = "break-keep text-base leading-relaxed lg:text-xl lg:leading-relaxed";
 
 /** On opening the page: the words rise, the photos come together. */
 const enter = "animate-in fade-in fill-mode-both duration-700 ease-out motion-reduce:animate-none";
@@ -78,9 +78,9 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-[#EFEBE2] py-16 lg:py-20">
+        <section className="bg-sand py-16 lg:py-20">
           <div className={container}>
-            <Showcase heading="이런 책을 만들 수 있어요." headingClass={`${displayFont.className} break-keep text-[28px] leading-[1.3] lg:text-[44px]`} books={BOOKS} />
+            <Showcase heading="이런 책을 만들 수 있어요." headingClass={`${displayFont.className} break-keep text-title lg:text-title-lg`} books={BOOKS} />
           </div>
         </section>
 

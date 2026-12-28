@@ -36,7 +36,7 @@ export function Showcase({ heading, headingClass, books }: { heading: string; he
               aria-controls={`${id}-book-${i}`}
               tabIndex={i === chosen ? 0 : -1}
               onClick={() => setChosen(i)}
-              className={cn("min-h-11 cursor-pointer rounded-full px-5 font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none", i === chosen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-black/5")}
+              className={cn("min-h-11 cursor-pointer rounded-full px-5 font-bold transition-colors motion-reduce:transition-none", i === chosen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-black/5")}
             >{name}</button>
           ))}
         </div>

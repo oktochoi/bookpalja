@@ -55,12 +55,13 @@ export const DialogHead = ({ children, onClose }: { children: ReactNode; onClose
   </header>
 );
 
-/** Asks before something that is hard to take back. */
-export function ConfirmDialog({ dialogRef, title, text, label, cancel = "돌아가기", busyLabel = "잠시만요…", busy, error, onConfirm }: {
+/** Asks before something with consequences. `tone`: red only where something is lost for good. */
+export function ConfirmDialog({ dialogRef, title, text, label, tone = "danger", cancel = "돌아가기", busyLabel = "잠시만요…", busy, error, onConfirm }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   title: string;
   text: string;
   label: string;
+  tone?: "default" | "danger";
   cancel?: string;
   busyLabel?: string;
   busy: boolean;
@@ -74,7 +75,7 @@ export function ConfirmDialog({ dialogRef, title, text, label, cancel = "돌아�
       {error && <p role="alert" className="mt-3 break-keep text-sm font-bold text-destructive">{error}</p>}
       <div className="mt-6 flex justify-end gap-3">
         <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => dialogRef.current?.close()}>{cancel}</Button>
-        <Button type="button" size="lg" variant="destructive" disabled={busy} onClick={onConfirm}>{busy ? busyLabel : label}</Button>
+        <Button type="button" size="lg" variant={tone === "danger" ? "destructive" : "default"} disabled={busy} onClick={onConfirm}>{busy ? busyLabel : label}</Button>
       </div>
     </Dialog>
   );

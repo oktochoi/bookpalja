@@ -1,4 +1,6 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
+import { cn } from "@/lib/utils";
+import { BackLink, textLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -56,17 +58,17 @@ async function Share({ params }: { params: Params }) {
   return (
     <>
       <NewsAboutPeople userId={userId} waiting={writers.some((writer) => writer.waiting)} />
-      <Link href={`/books/${bookId}/edit`} className="mb-4 inline-flex min-h-11 items-center text-sm">← 책으로 돌아가기</Link>
+      <BackLink href={`/books/${bookId}/edit`}>책으로 돌아가기</BackLink>
       <div className="grid gap-8 md:grid-cols-[220px_minmax(0,560px)] md:gap-16">
         <div className="flex items-center gap-5 md:block">
           <FrontCover cover={book.cover} className="w-24 shrink-0 md:w-full" />
           <div className="min-w-0 md:mt-5">
             <p className="font-bold [overflow-wrap:anywhere]">{book.title}</p>
-            {sharing.shared_id && <Link href={`/read/${sharing.shared_id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">선물 받은 사람이 보는 화면</Link>}
+            {sharing.shared_id && <Link href={`/read/${sharing.shared_id}`} className={cn(textLink(), "text-sm")}>선물 받은 사람이 보는 화면</Link>}
           </div>
         </div>
         <div>
-          <h1 className={`${displayFont.className} mb-6 break-keep text-[28px] leading-snug`}>누구에게 보여줄까요?</h1>
+          <PageTitle className="mb-6">누구에게 보여줄까요?</PageTitle>
           <div className="divide-y border-t">
             {sharing.outdated && (
               <section aria-label="바뀐 내용" className="flex flex-wrap items-center justify-between gap-4 py-4">

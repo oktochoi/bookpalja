@@ -1,5 +1,6 @@
 "use client";
 
+import { chip } from "@/components/ui/choice";
 import { Cake, Check, ChevronDown, Church, CircleHelp, Gamepad2, Gift, GraduationCap, Heart, ImagePlus, type LucideIcon, NotebookPen, Pencil, Plane, Sun, Tent, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type FormEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -52,12 +53,12 @@ function Opened({ show, className, children }: { show: boolean; className: strin
 }
 /** One of several, chosen by what it looks like. */
 const Choice = ({ className, children, ...input }: ComponentProps<"input">) => (
-  <label className={cn("relative cursor-pointer has-[:focus-visible]:[outline:2px_solid_hsl(var(--foreground))] has-[:focus-visible]:outline-offset-2", className)}>
+  <label className={cn("relative cursor-pointer", className)}>
     <input type="radio" className="sr-only" {...input} />
     {children}
   </label>
 );
-const chip = (on: boolean) => cn("flex min-h-11 items-center gap-2 rounded-[10px] border px-3.5 text-sm [&_svg]:size-[18px]", on ? "border-primary bg-secondary font-bold text-primary" : "bg-card hover:border-foreground/30");
+const choice = (on: boolean) => chip(on, "flex items-center gap-2 [&_svg]:size-[18px]");
 const Chosen = ({ className }: { className?: string }) => <span aria-hidden className={cn("grid size-6 place-items-center rounded-full bg-primary text-white ring-2 ring-background", className)}><Check className="size-3.5" strokeWidth={3} /></span>;
 
 function Form({ today, styles, album }: Props) {
@@ -190,7 +191,7 @@ function Form({ today, styles, album }: Props) {
           </span>
         ))}
         {(room === 1 || shown.length < room) && (
-          <label className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border bg-card px-4 text-sm font-bold text-primary focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background hover:border-primary", shown.length ? "h-11" : "h-20 border-dashed border-input px-7", locked && "pointer-events-none opacity-50")}>
+          <label className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border bg-card px-4 text-sm font-bold text-primary hover:border-primary", shown.length ? "h-11" : "h-20 border-dashed border-input px-7", locked && "pointer-events-none opacity-50")}>
             <ImagePlus className="size-5" />{room === 1 && shown.length ? "사진 바꾸기" : shown.length ? "더 넣기" : "사진 추가"}
             <input ref={inputRef} type="file" multiple={room > 1} accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className="sr-only" />
           </label>
@@ -224,7 +225,7 @@ function Form({ today, styles, album }: Props) {
             {(full ? (Object.keys(PURPOSES) as Purpose[]) : FIRST_PURPOSES).map((value) => {
               const Icon = ICONS[value];
               return (
-                <Choice key={value} name="purpose" value={value} checked={purpose === value} onChange={() => setPurpose(value)} onClick={() => purpose === value && setPurpose(null)} className={chip(purpose === value)}>
+                <Choice key={value} name="purpose" value={value} checked={purpose === value} onChange={() => setPurpose(value)} onClick={() => purpose === value && setPurpose(null)} className={choice(purpose === value)}>
                   <Icon aria-hidden />{PURPOSES[value]}
                 </Choice>
               );
@@ -257,7 +258,7 @@ function Form({ today, styles, album }: Props) {
                   <div key={part} role="radiogroup" aria-label={LAYOUTS[part][0]} className="gap-x-6 sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-center">
                     <span aria-hidden className="text-sm">{LAYOUTS[part][0]}</span>
                     <div className="mt-2 flex flex-wrap gap-2 sm:mt-0">
-                      {Object.entries(LAYOUTS[part][1]).map(([value, name]) => <Choice key={value} name={`layout_${part}`} value={value} checked={layout[part] === value} onChange={() => setLayout({ ...layout, [part]: value })} className={chip(layout[part] === value)}>{name}</Choice>)}
+                      {Object.entries(LAYOUTS[part][1]).map(([value, name]) => <Choice key={value} name={`layout_${part}`} value={value} checked={layout[part] === value} onChange={() => setLayout({ ...layout, [part]: value })} className={choice(layout[part] === value)}>{name}</Choice>)}
                     </div>
                   </div>
                 ))}

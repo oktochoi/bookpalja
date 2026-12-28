@@ -70,7 +70,7 @@ function Entry({ memory, eager, wide }: { memory: Memory; eager: boolean; wide: 
           })}
         </div>
       )}
-      <Link href={`/albums/${memory.album_id}/memories/${memory.id}`} aria-label={`${day} 기록 보기`} className={cn("block rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary", n > 0 ? "pt-3" : "bg-card px-6 py-6")}>
+      <Link href={`/albums/${memory.album_id}/memories/${memory.id}`} aria-label={`${day} 기록 보기`} className={cn("block rounded-[2px]", n > 0 ? "pt-3" : "bg-card px-6 py-6")}>
         {caption && <span className={cn("block max-w-[640px] whitespace-pre-line break-keep leading-relaxed [overflow-wrap:anywhere]", n ? "line-clamp-4" : "line-clamp-[10] text-lg")}>{caption}</span>}
         <span className={cn("block text-sm text-muted-foreground", caption && "mt-1.5")}>{author}</span>
       </Link>

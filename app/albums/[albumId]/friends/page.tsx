@@ -1,4 +1,5 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -66,8 +67,8 @@ async function Friends({ params }: { params: Params }) {
   return (
     <>
       <NewsAboutPeople userId={userId} />
-      <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {album.title}</Link>
-      <h1 className={`${displayFont.className} mb-8 mt-2 text-[28px] leading-snug lg:text-4xl`}>함께하는 사람</h1>
+      <BackLink href={`/albums/${albumId}`}>{album.title}</BackLink>
+      <PageTitle className="mb-8">함께하는 사람</PageTitle>
       <div className="max-w-2xl space-y-9">
         {requests.length > 0 && (
           <section aria-labelledby="requests">

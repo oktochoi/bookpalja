@@ -1,7 +1,7 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ToLibrary } from "@/components/album-hidden";
@@ -71,7 +71,7 @@ async function Order({ params }: { params: Params }) {
   return (
     <>
       <NewsAboutPeople userId={userId} waiting={refused.some((person) => person.answer === "waiting")} />
-      <Link href={`/books/${bookId}/edit`} className="mb-4 inline-flex min-h-11 items-center text-sm">← 책으로 돌아가기</Link>
+      <BackLink href={`/books/${bookId}/edit`}>책으로 돌아가기</BackLink>
       <div className="grid gap-10 md:grid-cols-[240px_minmax(0,520px)] md:gap-16">
         <div className="flex items-center gap-5 md:block">
           <FrontCover cover={document.spreads[0].elements} className="w-28 shrink-0 md:w-full" />
@@ -83,7 +83,7 @@ async function Order({ params }: { params: Params }) {
           </div>
         </div>
         <div>
-          <h1 className={`${displayFont.className} break-keep text-[28px] leading-snug`}>종이책으로 받아 볼까요?</h1>
+          <PageTitle>종이책으로 받아 볼까요?</PageTitle>
           <p className="mb-8 mt-3 break-keep leading-relaxed text-muted-foreground">{way === "quote"
             ? "지금은 신청만 받아요. 금액과 입금 방법은 확인한 다음 ‘내 주문’에서 알려 드리고, 그전에는 언제든 취소할 수 있어요."
             : `주문한 다음 ${way === "card" ? "카드로 결제해요" : "계좌로 입금해요"}.`}</p>

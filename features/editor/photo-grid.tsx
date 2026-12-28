@@ -30,7 +30,7 @@ export function PhotoGrid({ photos, used, chosen, onPhoto }: { photos: AlbumPhot
             const place = chosen?.indexOf(photo.id) ?? -1;
             return (
               <li key={photo.id}>
-                <button type="button" onClick={() => onPhoto(photo)} aria-pressed={chosen && place >= 0} aria-label={`사진 ${i + 1} ${chosen ? "고르기" : "넣기"}${used.has(photo.id) ? " (이미 책에 있음)" : ""}${photo.printOk === false ? " (인쇄 허락 필요)" : ""}`} className={cn("relative block w-full cursor-pointer rounded-[2px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2", place >= 0 && "ring-4 ring-primary")}>
+                <button type="button" onClick={() => onPhoto(photo)} aria-pressed={chosen && place >= 0} aria-label={`사진 ${i + 1} ${chosen ? "고르기" : "넣기"}${used.has(photo.id) ? " (이미 책에 있음)" : ""}${photo.printOk === false ? " (인쇄 허락 필요)" : ""}`} className={cn("relative block w-full cursor-pointer rounded-[2px]", place >= 0 && "ring-4 ring-primary")}>
                   <PrivatePhoto src={albumThumb(photo.id)} alt="" loading="lazy" className="aspect-square w-full rounded-[2px] bg-muted object-cover" />
                   {photo.printOk === false && <Unprinted className="absolute left-1.5 top-1.5" />}
                   {place >= 0 && <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{place + 1}</span>}

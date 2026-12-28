@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { field } from "@/components/ui/input";
 import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, Bold } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
@@ -35,7 +37,7 @@ function FontSize({ value, onChange }: { value: number; onChange: (sizePt: numbe
     <div>
       <div className="flex items-center justify-between">
         <span>글자 크기</span>
-        <label className="flex items-center gap-2"><input type="number" inputMode="decimal" aria-label="글자 크기 숫자로 쓰기" min={min} max={max} step={1} value={draft ?? value} onChange={(e) => write(e.target.value)} onBlur={() => setDraft(null)} className="h-11 w-20 rounded-[10px] border bg-card px-3 text-right text-base tabular-nums" />pt</label>
+        <label className="flex items-center gap-2"><input type="number" inputMode="decimal" aria-label="글자 크기 숫자로 쓰기" min={min} max={max} step={1} value={draft ?? value} onChange={(e) => write(e.target.value)} onBlur={() => setDraft(null)} className={cn(field, "h-11 w-20")} />pt</label>
       </div>
       <input type="range" aria-label={`글자 크기 ${value}pt`} className="block h-11 w-full accent-primary" min={min} max={max} step={1} value={value} onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }} />
     </div>
@@ -46,7 +48,7 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
 );
 const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-2">{children}</div>;
 const Act = ({ children, onClick, danger }: { children: ReactNode; onClick: () => void; danger?: boolean }) => (
-  <Button className="px-3" variant={danger ? "destructive" : "outline"} onClick={onClick}>{children}</Button>
+  <Button className={cn("px-3", danger && "font-bold text-destructive")} variant="outline" onClick={onClick}>{children}</Button>
 );
 const percent = (part: number) => Math.round(part * 100);
 
@@ -58,7 +60,7 @@ function TextSettings({ element, onChange, onTyping }: { element: TextElement; o
     <Part title="텍스트">
       <label className="block">
         내용
-        <textarea className="mt-1 block min-h-24 w-full rounded-[10px] border bg-card p-3 text-base" maxLength={5000} value={element.text} onFocus={() => onTyping(true)} onBlur={() => document.hasFocus() && onTyping(false)} onChange={(e) => set({ text: e.target.value })} />
+        <textarea className={cn(field, "mt-1 block min-h-24 py-3")} maxLength={5000} value={element.text} onFocus={() => onTyping(true)} onBlur={() => document.hasFocus() && onTyping(false)} onChange={(e) => set({ text: e.target.value })} />
       </label>
       <FontPicker value={element.fontId} onChange={(fontId) => set({ fontId })} />
       <div className="flex justify-between">

@@ -1,5 +1,6 @@
 "use client";
 
+import { chip } from "@/components/ui/choice";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogHead } from "@/components/ui/dialog";
@@ -65,7 +66,7 @@ export function LayoutPicker({ photos, used, pages, firstPage, onPlace, onClose 
       : picked.length < room ? [...picked, photo]
       : picked,
     );
-  const choice = (active: boolean) => cn("cursor-pointer rounded-[10px] border p-3 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary", active ? "border-primary bg-secondary font-bold text-primary" : "bg-card");
+  const choice = (active: boolean) => chip(active, "p-3 text-center text-base");
   return (
     <Dialog kind="pick" label="쪽 배치 고르기" onClose={onClose}>
       <DialogHead onClose={onClose}>

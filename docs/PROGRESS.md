@@ -538,3 +538,14 @@
 - 실기기/실물 검사: 없음.
 - 미해결 및 다음 작업: 새 migration은 실제 Supabase에 적용 전(ADMIN.md 18번). 배포 전에 16, 17, 18번을 먼저 실행해야 한다. 다음은 6단계 공통 모양.
 - 관련 결정 문서: DECISIONS.md ADR-043.
+
+### 2026-12-28 | 디자인 개선 6단계: 공통 모양
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 6단계. 화면은 크게 바꾸지 않고 같은 것을 한 곳에서 정한다.
+- 실제 변경 파일: components/ui/(choice, text-link, input, text-field, button, dialog).tsx, components/page-title.tsx, app/globals.css, tailwind.config.ts, lib/utils.ts, package.json과 lockfile, app과 features의 화면, docs/DESIGN_SYSTEM.md.
+- 확인된 결과: 입력칸 테두리가 #8C8679로 또렷해졌다. 키보드 포커스는 전역 하나(파란 선 2px)이고 입력칸은 파란 테두리로 보인다. 8개 화면을 Tab으로 돌며 실제 값을 쟀고, 이때 찾은 날짜 칸의 빠진 표시를 고쳤다. 칩, 탭, 글 링크, 돌아가기, 여러 줄 입력, 선택 상자, 페이지 제목이 각각 하나가 됐다. "새 링크로 바꾸기", "링크 끄기", "입금 확인"의 확인 단추는 파란색이다. 어두운 화면용 색과 차트 색을 지웠다.
+- 앞뒤 비교: 16개 화면을 390, 768, 1024, 1440px에서 앞뒤로 찍었다. 그중 로그인, 앨범, 멤버, 책 만들기, 공유, 주문, 책장, 계정, 편집기, 첫 화면 등을 390, 768, 1440px 일부에서 나란히 놓고 보았다. 1024px는 찍기만 했다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 387개, `npm run test:e2e` 119개 모두 통과.
+- 버전: tailwind-merge 3.3 → 2.6.2. 3.x는 Tailwind 4용이라 Tailwind 3.4의 포커스 클래스를 지웠다.
+- 실기기/실물 검사: 없음.
+- 미해결 및 다음 작업: 다음은 7단계 첫 화면.
+- 관련 결정 문서: DESIGN_IMPROVEMENT_PLAN.md, DESIGN_SYSTEM.md.

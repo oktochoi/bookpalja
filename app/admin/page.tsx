@@ -1,3 +1,5 @@
+import { PageTitle } from "@/components/page-title";
+import { textLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -50,7 +52,7 @@ async function Orders({ search }: { search: Search }) {
         <ul className="mt-4 divide-y border-y">
           {shown.map((order) => (
             <li key={order.id}>
-              <Link href={`/admin/orders/${order.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 px-2 py-4 hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[6rem_minmax(0,1.4fr)_minmax(0,1fr)_7rem_6rem] md:items-center">
+              <Link href={`/admin/orders/${order.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 px-2 py-4 hover:bg-card md:grid-cols-[6rem_minmax(0,1.4fr)_minmax(0,1fr)_7rem_6rem] md:items-center">
                 <span className={cn("font-bold max-md:text-sm", order.status === "requested" && "text-primary")}>{order.cancel_asked_at && ["requested", "confirmed"].includes(order.status) ? <span className="text-destructive">취소 요청</span> : ORDER_STATUS[order.status].label}</span>
                 <span className="min-w-0 max-md:col-span-2 max-md:row-start-2"><span className="block truncate font-bold">{order.book_title}</span><span className="text-sm text-muted-foreground">{order.page_count}쪽 · {order.quantity}권</span></span>
                 <span className="truncate max-md:row-start-3 max-md:text-sm">{order.orderer_name}{order.recipient !== order.orderer_name && ` → ${order.recipient}`}</span>
@@ -61,7 +63,7 @@ async function Orders({ search }: { search: Search }) {
           ))}
         </ul>
       ) : <Notice title={here ? "이 상태의 주문이 없어요." : "아직 들어온 주문이 없어요."} />}
-      {orders.data.length > count && <p className="mt-8 text-center"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" replace scroll={false} href={`/admin?${new URLSearchParams({ ...(here && { status: here }), show: String(count + PAGE) })}`}>더 보기</Link></p>}
+      {orders.data.length > count && <p className="mt-8 text-center"><Link className={textLink()} replace scroll={false} href={`/admin?${new URLSearchParams({ ...(here && { status: here }), show: String(count + PAGE) })}`}>더 보기</Link></p>}
     </>
   );
 }
@@ -70,8 +72,8 @@ export default function AdminPage({ searchParams }: { searchParams: Search }) {
   return (
     <AppShell path="/admin" footer={false}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-bold lg:text-4xl">주문 관리</h1>
-        <Link href="/admin/settings" className="inline-flex min-h-11 items-center underline underline-offset-4">판매 설정</Link>
+        <PageTitle own>주문 관리</PageTitle>
+        <Link href="/admin/settings" className={textLink()}>판매 설정</Link>
       </div>
       <Suspense fallback={<ListLoading />}><Orders search={searchParams} /></Suspense>
     </AppShell>

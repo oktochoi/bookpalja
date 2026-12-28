@@ -1,10 +1,10 @@
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden, ToLibrary } from "@/components/album-hidden";
 import { AppShell, Notice } from "@/components/app-shell";
-import { displayFont } from "@/components/display-font";
 import { FormLoading } from "@/components/loading";
 import { AlbumForm } from "@/features/albums/album-form";
 import { todayInKorea } from "@/lib/albums";
@@ -33,8 +33,8 @@ async function Edit({ params }: { params: Params }) {
   const { title, purpose, cover_color, closes_on, owner_id } = album.data;
   return (
     <>
-      <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 max-w-full items-center text-sm"><span className="truncate">← {title}</span></Link>
-      <h1 className={`${displayFont.className} mb-6 mt-1 break-keep text-[28px] leading-snug lg:mb-8 lg:text-4xl`}>앨범 꾸미기</h1>
+      <BackLink href={`/albums/${albumId}`}>{title}</BackLink>
+      <PageTitle className="mb-6 lg:mb-8">앨범 꾸미기</PageTitle>
       {owner_id !== userId ? <p className="break-keep leading-relaxed">앨범을 만든 사람만 바꿀 수 있어요.</p> : (
         <AlbumForm
           today={todayInKorea()}

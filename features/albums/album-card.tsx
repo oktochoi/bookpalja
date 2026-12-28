@@ -10,7 +10,7 @@ import { photoAddresses } from "./photo-addresses";
 export function AlbumCard({ album, cover, photos, note, fresh = 0 }: { album: { id: string; title: string; cover_color: CoverColor }; cover: Cover; photos: Photo[]; note: string; /** Memories of others not seen yet. */ fresh?: number }) {
   const shown = photos.slice(0, 2);
   return (
-    <Link href={`/albums/${album.id}`} className="group block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+    <Link href={`/albums/${album.id}`} className="group block rounded-xl">
       <span aria-hidden className="flex aspect-[4/3] items-center justify-center gap-[5%] overflow-hidden rounded-xl bg-secondary">
         <BookCover title={album.title} color={album.cover_color} style={cover.style} layout={cover.layout} photos={photoAddresses(cover.photos)} className="w-[43%] transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none" />
         {shown.length > 0 && (
@@ -28,7 +28,7 @@ export function AlbumCard({ album, cover, photos, note, fresh = 0 }: { album: { 
 /** An album somebody asked to join: only what the invitation showed as well. It opens by itself once they are let in. */
 export const WaitingCard = ({ album }: { album: { title: string; cover_color?: CoverColor; owner_name?: string } }) => (
   <div>
-    <span aria-hidden className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-input">
+    <span aria-hidden className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-foreground/20">
       <BookCover title={album.title} color={album.cover_color ?? "cobalt"} className="w-[43%] opacity-60" />
     </span>
     <span className="mt-3 block truncate text-lg font-bold">{album.title}</span>

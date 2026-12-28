@@ -1,6 +1,6 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
 import { AlbumHidden } from "@/components/album-hidden";
@@ -23,8 +23,8 @@ async function Form({ params }: { params: Params }) {
   if (!data) return <AlbumHidden />;
   return (
     <>
-      <Link href={`/albums/${albumId}`} className="inline-flex min-h-11 items-center text-sm [overflow-wrap:anywhere]">← {data.title}</Link>
-      <h1 className={`${displayFont.className} mb-8 mt-2 break-keep text-[28px] leading-snug lg:text-4xl`}>기록 남기기</h1>
+      <BackLink href={`/albums/${albumId}`}>{data.title}</BackLink>
+      <PageTitle className="mb-8">기록 남기기</PageTitle>
       <NewMemoryForm albumId={albumId} today={todayInKorea()} lastDay={last.data?.occurred_on ?? null} answers={answers} />
     </>
   );

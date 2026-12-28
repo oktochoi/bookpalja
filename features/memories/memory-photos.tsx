@@ -52,7 +52,7 @@ export function MemoryPhotos({ photos, onChange, disabled }: { photos: EditPhoto
         ))}
         {room > 0 && (
           <li>
-            <label className={cn("grid aspect-square min-h-11 w-full cursor-pointer place-items-center rounded-[10px] border-2 border-dashed border-input bg-card text-primary focus-within:ring-2 focus-within:ring-primary hover:border-primary", (disabled || opening) && "pointer-events-none opacity-50")}>
+            <label className={cn("grid aspect-square min-h-11 w-full cursor-pointer place-items-center rounded-[10px] border-2 border-dashed border-input bg-card text-primary hover:border-primary", (disabled || opening) && "pointer-events-none opacity-50")}>
               <ImagePlus aria-hidden className="size-5" /><span className="sr-only">사진 더 추가하기</span>
               <input type="file" multiple accept={PHOTO_TYPES} onChange={(event) => pick(event.target)} className="sr-only" />
             </label>

@@ -1,4 +1,5 @@
-import { displayFont } from "@/components/display-font";
+import { PageTitle } from "@/components/page-title";
+import { BackLink } from "@/components/ui/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -22,8 +23,8 @@ async function Form() {
 export default function NewAlbumPage() {
   return (
     <AppShell path="/albums/new">
-      <Link href="/library" className="inline-flex min-h-11 items-center text-sm">← 내 책장</Link>
-      <h1 className={`${displayFont.className} mb-6 mt-1 break-keep text-[28px] leading-snug lg:mb-8 lg:text-4xl`}>새로운 앨범</h1>
+      <BackLink href="/library">내 책장</BackLink>
+      <PageTitle className="mb-6 lg:mb-8">새로운 앨범</PageTitle>
       <Suspense fallback={<FormLoading />}><Form /></Suspense>
     </AppShell>
   );
