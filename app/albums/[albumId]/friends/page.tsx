@@ -115,9 +115,9 @@ async function Friends({ params }: { params: Params }) {
         )}
         {answers && (
           <section aria-labelledby="answers" className="border-t pt-6">
-            <h2 id="answers" className="text-lg font-bold">앞으로 내가 올리는 사진</h2>
+            <h2 id="answers" className="text-lg font-bold">다른 멤버가 만든 책에 내 사진 쓰기</h2>
             <MyDefaults key={`${answers.print} ${answers.gift}`} albumId={albumId} answers={{ print: answers.print, gift: answers.gift }} />
-            <p className="break-keep text-sm text-muted-foreground">이미 올린 기록은 그 기록의 ‘수정하기’에서 바꿔요.</p>
+            <p className="break-keep text-sm text-muted-foreground">앞으로 올리는 기록에 처음부터 골라 둘 답이에요. 이미 올린 기록은 그 기록의 ‘수정하기’에서 바꿔요.</p>
           </section>
         )}
         {!!kept.data?.length && (
@@ -129,8 +129,8 @@ async function Friends({ params }: { params: Params }) {
         )}
         {approved.length > 1 && !!unprinted.data?.length && (
           <section aria-labelledby="print" className="border-t pt-6">
-            <h2 id="print" className="text-lg font-bold">종이책에 내 기록 담기</h2>
-            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">인쇄를 허락하지 않은 기록이 {unprinted.data.length}개 있어요. 허락하면 다른 멤버가 주문한 종이책에도 들어가고, 인쇄한 책에서는 뺄 수 없어요.</p>
+            <h2 id="print" className="text-lg font-bold">인쇄 허락이 없는 내 기록 {unprinted.data.length}개</h2>
+            <p className="mb-4 mt-1 break-keep text-sm text-muted-foreground">허락하면 다른 멤버가 주문한 종이책에도 들어가고, 인쇄한 책에서는 뺄 수 없어요.</p>
             <AllowPrinting albumId={albumId} />
           </section>
         )}

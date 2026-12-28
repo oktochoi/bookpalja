@@ -2,7 +2,7 @@ import { type ReactNode, useId } from "react";
 import { TextField } from "@/components/ui/text-field";
 import { CAPTION_MAX } from "@/lib/memories";
 
-export function MemoryFields({ caption, onCaption, day, onDay, disabled, children }: { caption: string; onCaption: (value: string) => void; day: string; onDay: (value: string) => void; disabled: boolean; /** About the day. */ children?: ReactNode }) {
+export function MemoryFields({ caption, onCaption, day, onDay, disabled, children, dated = true }: { caption: string; onCaption: (value: string) => void; day: string; onDay: (value: string) => void; disabled: boolean; /** About the day. */ children?: ReactNode; /** Whether there is one day to be written. */ dated?: boolean }) {
   const id = useId();
   const length = [...caption].length;
   return (
@@ -20,7 +20,7 @@ export function MemoryFields({ caption, onCaption, day, onDay, disabled, childre
         {length > CAPTION_MAX * 0.8 && <p className={length > CAPTION_MAX ? "mt-1.5 text-sm font-bold text-destructive" : "mt-1.5 text-sm text-muted-foreground"}>{length}/{CAPTION_MAX}자</p>}
       </div>
       <div>
-      <TextField label="날짜 (선택)" type="date" value={day} disabled={disabled} onChange={(event) => onDay(event.target.value)} className="max-w-60" />
+      {dated && <TextField label="날짜 (선택)" type="date" value={day} disabled={disabled} onChange={(event) => onDay(event.target.value)} className="max-w-60" />}
       {children}
       </div>
     </>

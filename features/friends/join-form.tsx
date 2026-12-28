@@ -50,8 +50,9 @@ export function JoinForm({ token, named, asks }: { token: string; named: boolean
       {!named && <TextField label="이름" name="name" autoComplete="nickname" maxLength={20} hint="앨범 멤버에게 보여요. 가입은 하지 않아도 돼요." error={nameError} disabled={pending} />}
       {asks && (
         <fieldset disabled={pending} className="border-t pt-3 text-sm">
-          <legend className="sr-only">내 사진 쓰기</legend>
-          <PermissionChecks all value={answers} onChange={setAnswers} />
+          <legend className="sr-only">다른 멤버가 만든 책에 내 사진 쓰기</legend>
+          <p aria-hidden className="font-bold">다른 멤버가 만든 책에 내 사진 쓰기</p>
+          <PermissionChecks value={answers} onChange={setAnswers} />
           <p className="break-keep text-muted-foreground">고르지 않아도 참여할 수 있고, 기록마다 바꿀 수 있어요.</p>
         </fieldset>
       )}

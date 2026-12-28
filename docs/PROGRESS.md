@@ -501,3 +501,12 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 370개, e2e 114개 통과.
 - 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전(ADMIN.md 16번).
 - 다음: 2단계 사진 추가 화면.
+
+### 2026-12-28 | 디자인 개선 2단계: 사진 추가 화면
+- 목표: DESIGN_IMPROVEMENT_PLAN.md 2단계.
+- 실제 변경 파일: features/memories/(new-memory-form, memory-fields, sharing-fields, memory-owner-tools, actions, memory-photos 신규), components/(leave-guard 신규, ui/button, ui/dialog), features/friends/(join-form, consent-tools, member-actions), app/albums/[albumId]/(friends, memories/new), supabase/migrations·rollback/20270101030000_memory_photos.sql(신규), lib/, tests/, e2e/(adding 신규 외), docs/.
+- 동작: 여러 날에 찍은 사진은 날마다 기록 하나로 나눠 남기는 것이 기본이고 하나로 묶을 수도 있다(ADR-041). 찍은 날을 모르는 사진은 오늘로 정하지 않고 묻는다. 휴대폰에서는 저장 단추 위에 날짜와 허락이 한 줄로 보인다. 허락은 "다른 멤버가 만든 책에 내 기록 쓰기"로 묻는다. 기본값은 그대로 꺼짐. 쓰던 글이 있으면 나가기 전에 묻는다. 올린 기록의 사진을 더하고 뺄 수 있다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 373개 통과. e2e는 전체 실행에서 117개 중 116개 통과. 실패한 friends 1개는 주문 화면이 저절로 바뀌기를 5초 기다리는 곳이고, 따로 6번 돌려 모두 통과했다. 390px 화면을 눈으로 확인.
+- 한계: 브라우저의 뒤로 가기는 막지 않는다. 쓰던 내용은 앞으로 가면 남아 있다.
+- 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전(ADMIN.md 17번). 적용 전에는 사진을 바꾼 저장만 안 된다.
+- 다음: 3단계 책의 완성도.

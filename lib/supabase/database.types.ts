@@ -242,6 +242,11 @@ export type Database = {
         Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[]; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean; gift_consent?: boolean };
         Returns: undefined;
       };
+      /** The new revision, or null when `seen` is not the latest any more. */
+      change_memory: {
+        Args: { target_memory: string; seen: number; asset_ids: string[]; caption: string; occurred_on: string | null; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean; gift_consent?: boolean };
+        Returns: number | null;
+      };
       create_invite: { Args: { target_album: string }; Returns: string };
       invite_info: { Args: { token: string }; Returns: InviteInfo | null };
       /** Takes away what is yours; answers with the photos whose files are still there. */

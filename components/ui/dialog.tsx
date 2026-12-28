@@ -56,11 +56,12 @@ export const DialogHead = ({ children, onClose }: { children: ReactNode; onClose
 );
 
 /** Asks before something that is hard to take back. */
-export function ConfirmDialog({ dialogRef, title, text, label, busyLabel = "잠시만요…", busy, error, onConfirm }: {
+export function ConfirmDialog({ dialogRef, title, text, label, cancel = "돌아가기", busyLabel = "잠시만요…", busy, error, onConfirm }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   title: string;
   text: string;
   label: string;
+  cancel?: string;
   busyLabel?: string;
   busy: boolean;
   error?: string | null;
@@ -72,7 +73,7 @@ export function ConfirmDialog({ dialogRef, title, text, label, busyLabel = "잠�
       <p className="mt-2 whitespace-pre-line break-keep leading-relaxed text-muted-foreground">{text}</p>
       {error && <p role="alert" className="mt-3 break-keep text-sm font-bold text-destructive">{error}</p>}
       <div className="mt-6 flex justify-end gap-3">
-        <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => dialogRef.current?.close()}>돌아가기</Button>
+        <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => dialogRef.current?.close()}>{cancel}</Button>
         <Button type="button" size="lg" variant="destructive" disabled={busy} onClick={onConfirm}>{busy ? busyLabel : label}</Button>
       </div>
     </Dialog>

@@ -12,7 +12,7 @@ export async function write(page: Page, album: string, colors: string[], caption
   await page.getByLabel("그때 어떤 일이 있었나요?").fill(caption);
   await page.getByLabel("날짜 (선택)").fill(day);
   await choose?.();
-  await page.getByText("기록 남기기").click();
+  await page.getByRole("button", { name: "기록 남기기" }).click();
   await expect(page).toHaveURL(album);
 }
 /** Makes a memory one from before albums were shared as a whole. */

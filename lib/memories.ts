@@ -46,7 +46,7 @@ export const newMemorySchema = z
   .object({ id: z.uuid(), albumId: z.uuid(), ...text, ...sharing, assetIds: z.array(z.uuid()).max(PHOTOS_MAX) })
   .refine((memory) => memory.assetIds.length > 0 || memory.caption, "사진을 고르거나 글을 적어 주세요.")
   .transform(consistent);
-export const memoryEditSchema = z.object({ id: z.uuid(), albumId: z.uuid(), revision: z.number().int(), ...text, ...sharing }).transform(consistent);
+export const memoryEditSchema = z.object({ id: z.uuid(), albumId: z.uuid(), revision: z.number().int(), ...text, ...sharing, /** Only when the photos changed: all of them, in order. */ assetIds: z.array(z.uuid()).max(PHOTOS_MAX).optional() }).transform(consistent);
 
 export type NewMemory = z.input<typeof newMemorySchema>;
 export type MemoryEdit = z.input<typeof memoryEditSchema>;

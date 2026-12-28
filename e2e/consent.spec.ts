@@ -7,7 +7,7 @@ async function giveAway(page: Page) {
   await page.getByRole("button", { name: /선물 링크 만들기/ }).click();
   return page.getByLabel("선물 링크").inputValue();
 }
-const wantsGift = "책을 링크로 선물할 때 보여도 좋아요.";
+const wantsGift = "선물 링크로 보여도 돼요";
 
 test("a gift shows only what its writers allow, and ends with its maker's stay", async ({ page, browser }) => {
   test.slow();
@@ -66,7 +66,7 @@ test("the owner ends a friend's gift, and answers given when joining start each 
   const friend = await someoneElse(browser);
   await friend.goto(invitation);
   await friend.getByLabel("이름").fill("하린");
-  const print = friend.getByLabel("내가 올린 사진을 이 앨범의 종이책에 담아도 좋아요.");
+  const print = friend.getByLabel("종이책으로 인쇄해도 돼요");
   await expect(print).not.toBeChecked();
   await expect(friend.getByLabel(wantsGift)).not.toBeChecked();
   await print.check();
@@ -75,14 +75,14 @@ test("the owner ends a friend's gift, and answers given when joining start each 
   await expect(friend).toHaveURL(album);
 
   await friend.goto(`${album}/memories/new`);
-  await expect(friend.getByLabel("이 앨범의 종이책에 담아도 좋아요.")).toBeChecked();
+  await expect(friend.getByLabel("종이책으로 인쇄해도 돼요")).toBeChecked();
   await expect(friend.getByLabel(wantsGift)).not.toBeChecked();
   await friend.goto(`${album}/friends`);
   await friend.getByLabel(wantsGift).filter({ visible: true }).check();
   await expect(friend.getByLabel(wantsGift).filter({ visible: true })).toBeEnabled();
   await write(friend, album, ["#3248be"], "새 답으로", "2026-12-18");
   await friend.getByRole("link", { name: /2026년 12월 18일.*기록 보기/ }).click();
-  await expect(friend.getByText("링크로 선물하기")).toBeVisible();
+  await expect(friend.getByText("선물 링크", { exact: true })).toBeVisible();
   await expect(friend.getByRole("definition")).toHaveText(["허락함", "허락함"]);
 
   await makeBook(friend, album, "하린의 책");
@@ -144,7 +144,7 @@ test("permission to print is asked for and given before any address is typed", a
   await page.request.get(`${FAKE}/test/signals?lost=1`);
   await friend.getByRole("link", { name: /12월 19일.*기록 보기/ }).click();
   await friend.getByRole("button", { name: "수정하기" }).click();
-  await friend.getByLabel("이 앨범의 종이책에 담아도 좋아요.").uncheck();
+  await friend.getByLabel("종이책으로 인쇄해도 돼요").uncheck();
   await friend.getByRole("button", { name: "저장" }).click();
   await expect(friend.getByRole("definition").first()).toHaveText("허락 안 함");
   await page.getByRole("button", { name: "주문 신청하기" }).click();
@@ -154,7 +154,7 @@ test("permission to print is asked for and given before any address is typed", a
   await expect(page.getByLabel("받는 사람")).toBeHidden();
   // Allowed again: what was typed is still there.
   await friend.getByRole("button", { name: "수정하기" }).click();
-  await friend.getByLabel("이 앨범의 종이책에 담아도 좋아요.").check();
+  await friend.getByLabel("종이책으로 인쇄해도 돼요").check();
   await friend.getByRole("button", { name: "저장" }).click();
   await expect(friend.getByRole("definition").first()).not.toHaveText("허락 안 함");
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

@@ -26,7 +26,7 @@ export function MyDefaults({ albumId, answers }: { albumId: string; answers: Def
   return (
     <fieldset disabled={pending} className="mt-1">
       <legend className="sr-only">앞으로 올리는 사진</legend>
-      <PermissionChecks all value={value} onChange={change} />
+      <PermissionChecks value={value} onChange={change} />
       {error && <p role="alert" className="break-keep text-sm font-bold text-destructive">{error}</p>}
     </fieldset>
   );

@@ -96,15 +96,18 @@ test("photos bring their day, and those that do not fit are named", async ({ pag
   const album = await createAlbum(page, "찍은 날");
   await page.goto(`${album}/memories/new`);
   const day = page.getByLabel("날짜 (선택)");
-  const today = await day.inputValue();
+  await expect(day).not.toHaveValue(""); // words alone are from today
   const picker = page.locator('input[type="file"][multiple]');
   await picker.setInputFiles(file("plain.jpg", await jpeg(60, 40, "#999")));
   await expect(page.getByAltText(/고른 사진/)).toHaveCount(1);
-  await expect(day).toHaveValue(today); // nothing written in it, nothing guessed
+  // Nothing written in it, nothing guessed: it is asked.
+  await expect(day).toHaveValue("");
+  await expect(page.getByText("언제 찍었나요?", { exact: false })).toBeVisible();
   await picker.setInputFiles(file("one.jpg", await taken("2026-08-14", "#c0392b")));
   await expect(day).toHaveValue("2026-08-14");
   await expect(page.getByText("사진을 찍은 날이에요.")).toBeVisible();
   await picker.setInputFiles([file("two.jpg", await taken("2026-08-16", "#3248be")), file("three.jpg", await taken("2026-08-16", "#9cab91"))]);
+  await page.getByLabel("하루의 기록으로 묶기").check();
   await page.getByRole("button", { name: "8월 16일 (일) · 2장" }).click();
   await expect(day).toHaveValue("2026-08-16");
   // A day somebody wrote is not changed by more photos.

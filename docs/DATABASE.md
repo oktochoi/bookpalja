@@ -107,3 +107,8 @@ Auth user는 auth.users.id를 사용, profiles.id와 1:1. 모든 개인 자료�
 - `private.without_empty_frames(전, 후)`: 사진이 빠진 묶음(`groupId`)에 도형만 남으면 그 도형도 뺀다. 글, 손글씨, 다른 사진이 남은 묶음은 그대로 둔다. `usable_elements`, `album_elements`, `giftable_elements`의 마지막에서 부르므로 편집, 멤버가 보는 책, 선물, 책장 표지에 모두 적용된다. 저장된 책은 다음 저장 때 바뀐다.
 - 전에 이미 남은 빈 액자는 바꾸지 않는다. 앱의 `emptyFrames`(`lib/print/check.ts`)가 찾아 주문과 공유 화면에서 알린다.
 - 되돌리기: `supabase/rollback/20270101020000_empty_frames.sql`. 이미 빠진 액자는 돌아오지 않는다.
+
+## 기록의 사진 바꾸기 (20270101030000_memory_photos.sql)
+- `change_memory(기록, 고치기 시작한 revision, 사진 목록, 글, 날짜, 공개, 허락 셋)`: 글과 사진을 한 번에 바꾸고 새 revision을 돌려준다. 그 사이 다른 곳에서 고쳤으면 아무것도 바꾸지 않고 null이다. 쓴 사람만 부를 수 있고, 사진은 그 앨범에 본인이 올려 끝난 것이며 다른 기록에 없는 것만 받는다(최대 10장).
+- 빠진 사진의 파일과 `assets` 행은 저장된 뒤에 앱이 지운다. 사진을 바꾸지 않은 수정은 예전처럼 `memories`를 직접 고치므로 이 SQL이 없어도 된다.
+- 되돌리기: `supabase/rollback/20270101030000_memory_photos.sql`. 이미 바꾼 기록은 그대로다.

@@ -161,7 +161,7 @@ test("files that would not go are taken by the next try", async ({ page }) => {
   await page.goto(`${album}/memories/new`);
   await page.locator('input[type="file"][multiple]').setInputFiles(file("a.jpg", await jpeg(900, 600, "#333")));
   await page.getByLabel("그때 어떤 일이 있었나요?").fill("글");
-  await page.getByText("기록 남기기").click();
+  await page.getByRole("button", { name: "기록 남기기" }).click();
   await expect(page).toHaveURL(album);
   await page.goto("/account");
   await page.getByText("회원 탈퇴").click();

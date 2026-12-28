@@ -14,12 +14,12 @@ export const Check = ({ label, checked, onChange, className }: { label: string; 
   </label>
 );
 
-/** The two things that are asked for apart from sharing with the album. `all`: about everything from now on, not one memory. */
-export function PermissionChecks({ value, onChange, all = false }: { value: Defaults; onChange: (value: Defaults) => void; all?: boolean }) {
+/** The two things that are asked for apart from sharing with the album. Both are about books of others: see ADR-037. */
+export function PermissionChecks({ value, onChange }: { value: Defaults; onChange: (value: Defaults) => void }) {
   return (
     <>
-      <Check label={all ? "내가 올린 사진을 이 앨범의 종이책에 담아도 좋아요." : "이 앨범의 종이책에 담아도 좋아요."} checked={value.print} onChange={(print) => onChange({ ...value, print })} />
-      {value.gift !== undefined && <Check label="책을 링크로 선물할 때 보여도 좋아요." checked={value.gift} onChange={(gift) => onChange({ ...value, gift })} />}
+      <Check label="종이책으로 인쇄해도 돼요" checked={value.print} onChange={(print) => onChange({ ...value, print })} />
+      {value.gift !== undefined && <Check label="선물 링크로 보여도 돼요" checked={value.gift} onChange={(gift) => onChange({ ...value, gift })} />}
     </>
   );
 }
@@ -32,10 +32,13 @@ export function SharingFields({ value, kept, onChange, disabled }: { value: Shar
       {kept && !kept.digital_consent && <Check label="앨범 멤버와 함께 보고 책에 담기" checked={value.digital_consent} onChange={(on) => onChange(on ? shared({ print: false, gift: value.gift_consent }) : kept)} />}
       {value.digital_consent && (
         <>
-          <p className="break-keep leading-relaxed text-muted-foreground">앨범 멤버 모두가 보고 책에 담을 수 있어요.{value.gift_consent === undefined && " 책을 선물하면 받은 사람도 볼 수 있어요."}</p>
+          <p className="break-keep font-bold">다른 멤버가 만든 책에 내 기록 쓰기</p>
           <div className="mt-1">
             <PermissionChecks value={{ print: value.print_consent, gift: value.gift_consent }} onChange={({ print, gift }) => onChange({ ...value, print_consent: print, ...(gift !== undefined && { gift_consent: gift }) })} />
           </div>
+          <p className="break-keep leading-relaxed text-muted-foreground">{value.gift_consent === undefined
+            ? "앨범 멤버 모두가 보고 책에 담을 수 있어요. 책을 선물하면 받은 사람도 볼 수 있어요."
+            : "앨범 멤버는 모두 볼 수 있어요. 고르지 않으면 다른 멤버의 인쇄와 선물에서 빠져요. 내가 만든 책에는 들어가요."}</p>
         </>
       )}
     </fieldset>
