@@ -202,7 +202,7 @@ describe("shared books and gifts", () => {
     await expect(open("stranger", second)).rejects.toThrow("gift does not work");
     expect(await ids("receiver", id)).toHaveLength(4);
 
-    await as("friend", "select take_back_gift($1)", [book]); // changes nothing
+    await expect(as("friend", "select take_back_gift($1)", [book])).rejects.toThrow("not your gift");
     expect(await ids("receiver", id)).toHaveLength(4);
     await as("maker", "select take_back_gift($1)", [book]);
     expect(await read("receiver", id)).toBeNull();

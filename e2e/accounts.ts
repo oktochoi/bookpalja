@@ -42,7 +42,7 @@ export const file = (name: string, buffer: Buffer, mimeType = "image/jpeg") => (
 /** A friend who joins with just a name, already let in. */
 export async function befriend(page: Page, browser: Browser, album: string, name: string) {
   await page.goto(`${album}/friends`);
-  await expect(page.getByRole("heading", { name: "친구 초대" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "멤버 초대" })).toBeVisible();
   const first = page.getByRole("button", { name: "초대 링크 만들기" });
   if (await first.count()) await first.click();
   const link = await page.getByLabel("초대 링크").inputValue();

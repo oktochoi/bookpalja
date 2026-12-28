@@ -4,13 +4,12 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { type BookDocument, pageOffset, printSheets, spreadOfPage } from "@/lib/print/book";
+import { type BookDocument, pageName, pageOffset, printSheets, spreadOfPage } from "@/lib/print/book";
 import { type Spread, bookletSpreads } from "@/lib/print/booklet";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, paintOrder } from "@/lib/print/page-schema";
 import { cn } from "@/lib/utils";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 import { pageEdges } from "./open-book";
-import { pageName } from "./spread-strip";
 
 export type Shown = { book: BookDocument; photoUrl: PhotoUrl };
 
@@ -153,12 +152,10 @@ function PrintedSheets({ book, photoUrl }: Shown) {
 
 const TABS = [["book", "완성된 책"], ["sheets", "인쇄된 종이"]] as const;
 
-export function BookPreview({ book, photoUrl, onClose, action, instead }: Shown & {
+export function BookPreview({ book, photoUrl, onClose, action }: Shown & {
   onClose: () => void;
   /** What to do when it looks right. */
   action?: ReactNode;
-  /** Shown in place of the book. */
-  instead?: ReactNode;
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("book");
 
@@ -166,14 +163,14 @@ export function BookPreview({ book, photoUrl, onClose, action, instead }: Shown 
     <Dialog kind="full" label="책 미리보기" onClose={onClose}>
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-background p-2 md:px-4">
-          <div role="group" aria-label="미리보기 방법" className={cn("flex gap-1", instead && "invisible")}>
+          <div role="group" aria-label="미리보기 방법" className="flex gap-1">
             {TABS.map(([value, label]) => (
               <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cn("min-h-11 cursor-pointer rounded-lg px-4 text-sm focus-visible:ring-2 focus-visible:ring-primary", tab === value ? "bg-secondary font-bold text-primary" : "hover:bg-muted")}>{label}</button>
             ))}
           </div>
           <IconButton label="닫기" onClick={onClose}><X /></IconButton>
         </header>
-        <div className="min-h-0 flex-1">{instead || (tab === "book" ? <BoundBook book={book} photoUrl={photoUrl} /> : <PrintedSheets book={book} photoUrl={photoUrl} />)}</div>
+        <div className="min-h-0 flex-1">{tab === "book" ? <BoundBook book={book} photoUrl={photoUrl} /> : <PrintedSheets book={book} photoUrl={photoUrl} />}</div>
         {action && <footer className="flex shrink-0 justify-center border-t bg-background p-2 [padding-bottom:max(8px,env(safe-area-inset-bottom))]">{action}</footer>}
       </div>
     </Dialog>

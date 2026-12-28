@@ -6,13 +6,13 @@ import { AppHeader } from "@/components/app-shell";
 import { BookCover } from "@/components/book-cover";
 import { Button } from "@/components/ui/button";
 import { BookLoading } from "@/components/loading";
-import { GuestJoin } from "@/features/friends/guest-join";
+import { JoinForm } from "@/features/friends/join-form";
 import { NewsAboutPeople } from "@/features/friends/news-about-people";
-import { AskToJoin } from "@/features/friends/member-actions";
 import { isGuest } from "@/lib/auth/user";
-import { GUEST_NAME } from "@/lib/sharing";
+import { GUEST_NAME, WHO_SEES } from "@/lib/sharing";
 import { isInviteToken } from "@/lib/friends";
 import { origin } from "@/lib/origin";
+import { published } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 // The address is the secret, so it must not travel in referrers or search results.
@@ -35,7 +35,7 @@ async function Invite({ params }: { params: Params }) {
     console.error("invite", error.code, error.message);
     return <Card title="초대를 불러오지 못했어요."><p>잠시 후 링크를 다시 열어 주세요.</p></Card>;
   }
-  if (!invite) return <Card title="쓸 수 없는 초대 링크예요."><p>기간이 지났거나 꺼진 링크예요. 보내 준 친구에게 새 링크를 부탁해 주세요.</p></Card>;
+  if (!invite) return <Card title="쓸 수 없는 초대 링크예요."><p>기간이 지났거나 꺼진 링크예요. 보내 준 사람에게 새 링크를 부탁해 주세요.</p></Card>;
 
   const { data: session } = await supabase.auth.getClaims();
   // Opening a gift asks for no name, but joining an album does.
@@ -58,23 +58,25 @@ async function Invite({ params }: { params: Params }) {
     <>
       {watch}
       {cover}
-      <Card title={`${invite.owner_name}님이 앨범에 초대했어요.`}>
-        <p>비공개 앨범이라 {invite.owner_name}님이 승인하면 볼 수 있어요. 앨범에 올린 사진은 모두 함께 봐요.</p>
-        {nameless ? <GuestJoin token={token} /> : session?.claims ? <AskToJoin token={token} /> : (
+      <Card title={`${invite.owner_name}님이 ‘${invite.title}’ 앨범에 초대했어요.`}>
+        <p>사진과 글을 함께 모아 책으로 만드는 앨범이에요. 참여를 요청하고 {invite.owner_name}님이 승인하면 열려요.</p>
+        {session?.claims ? <JoinForm token={token} named={!nameless} asks={!!invite.asks} /> : (
           <div className="space-y-3">
             {inApp && (
               <div className="rounded-[10px] bg-secondary p-4 text-left text-sm text-foreground">
-                <p>{kakao ? "카카오톡" : "앱"} 안에서 이름만 적고 참여하면 Safari나 Chrome에서는 이어서 볼 수 없어요.</p>
+                <p className="font-bold">나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요.</p>
+                <p className="mt-1">{kakao ? "카카오톡" : "이 앱"} 안에서 참여하면 Safari나 Chrome으로 이어지지 않아요.{!kakao && " 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요."}</p>
                 {kakao && <Button asChild variant="outline" className="mt-3"><a href={`kakaotalk://web/openExternal?url=${encodeURIComponent(`${await origin()}/invite/${token}`)}`}>다른 브라우저로 열기</a></Button>}
               </div>
             )}
-            <GuestJoin token={token} />
+            <JoinForm token={token} named={false} asks={!!invite.asks} />
             <p className="flex flex-wrap justify-center gap-x-6 text-sm">
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/login?${next}`}>이미 계정이 있어요</Link>
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/signup?${next}`}>가입하고 참여하기</Link>
             </p>
           </div>
         )}
+        <p className="border-t pt-4 text-left text-sm">{WHO_SEES}{published().policies && <> <Link href="/privacy" className="underline underline-offset-4">개인정보 처리방침</Link></>}</p>
       </Card>
     </>
   );

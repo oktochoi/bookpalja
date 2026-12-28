@@ -63,8 +63,8 @@ test("someone who joined with a name keeps everything through the email", async 
   const link = await read(friend, email, "이메일 인증하기");
   await friend.context().clearCookies();
   await friend.goto(link);
-  await friend.getByLabel("새 비밀번호").fill(PASSWORD);
-  await friend.getByRole("button", { name: "비밀번호 바꾸기" }).click();
+  await friend.getByLabel("비밀번호", { exact: true }).fill(PASSWORD);
+  await friend.getByRole("button", { name: "계정 만들기" }).click();
   await expect(friend.getByRole("link", { name: /가을 소풍/ })).toBeVisible();
   await friend.context().close();
 });

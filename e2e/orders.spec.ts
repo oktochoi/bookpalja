@@ -13,18 +13,20 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   const book = await makeBook(page, album, "우리 바다");
   await put(page, { photo: 1 });
   // Ordering at once still takes the latest pages along.
-  await expect(page.getByRole("link", { name: "종이책 주문" })).toBeVisible();
   await page.getByRole("button", { name: "미리보기" }).click();
-  const preview = page.getByRole("dialog", { name: "책 미리보기" });
-  // What may print badly is told only now, and each leads to its part.
-  await expect(preview.getByText("인쇄하면 흐릴 수 있어요")).toHaveCount(0);
-  await preview.getByRole("link", { name: "종이책 주문" }).click();
-  await preview.getByRole("region", { name: "인쇄 확인" }).getByRole("button", { name: /사진.*인쇄하면 흐릴 수 있어요/ }).click();
-  await expect(preview).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "선택한 항목" }).getByText("바꾸기")).toBeVisible();
-  await page.getByRole("link", { name: "종이책 주문" }).click(); // the header leads to the same check
-  await preview.getByRole("link", { name: "이대로 주문하기" }).click();
+  await page.getByRole("dialog", { name: "책 미리보기" }).getByRole("link", { name: "종이책 주문" }).click();
+  // What may print badly is told only now, before the address, and each leads to its part.
+  const check = page.getByRole("region", { name: "인쇄 확인" });
+  await expect(check.getByText("인쇄하면 흐릴 수 있어요")).toBeVisible();
+  await expect(check.getByText("빈 쪽이 5쪽 있어요")).toBeVisible();
+  await expect(page.getByLabel("받는 사람")).toHaveCount(0);
+  await check.getByRole("link", { name: "3쪽 사진 고치기" }).click();
+  await expect(page.getByRole("region", { name: "선택한 항목" }).filter({ visible: true }).getByText("바꾸기")).toBeVisible();
+  // From the album it is the same.
+  await page.goto(`${album}?tab=books`);
+  await page.getByRole("link", { name: "우리 바다 종이책 주문" }).click();
   await expect(page.getByRole("heading", { name: "종이책으로 받아 볼까요?" })).toBeVisible();
+  await page.getByRole("button", { name: "이대로 주문하기" }).click();
 
   await submit(page);
   await expect(page.getByText("받는 사람을 적어 주세요.")).toBeVisible();
@@ -53,7 +55,7 @@ test("a book is ordered, handled by an admin, and survives its book", async ({ p
   await page.goto(book);
   await menu(page, "책 지우기");
   await page.getByRole("dialog", { name: /책을 지울까요/ }).getByRole("button", { name: "지우기", exact: true }).click();
-  await expect(page).toHaveURL(album);
+  await expect(page).toHaveURL(`${album}?tab=books`);
   const link = admin.getByRole("link", { name: "인쇄용 PDF 받기" });
   const [download] = await Promise.all([admin.waitForEvent("download"), link.click()]);
   const pdf = readFileSync((await download.path())!).toString("latin1");

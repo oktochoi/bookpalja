@@ -64,3 +64,6 @@ export const albumSchema = (today: string) =>
     closes_on: z.iso.date("날짜를 확인해 주세요.").refine((day) => day >= today, "오늘이나 그 뒤의 날짜로 정해 주세요.").nullable(),
   }).transform((album) => (album.custom_category && album.purpose !== "other" ? { ...album, custom_category: null } : album));
 export type NewAlbum = z.input<ReturnType<typeof albumSchema>>;
+
+/** How an album looks, also from a database that knows colours only. */
+export const albumLook = (album: Pick<Album, "cover_color"> & Partial<Pick<Album, "cover_style" | "cover_layout">>) => ({ color: album.cover_color, style: album.cover_style ?? "classic", layout: album.cover_layout ?? null });

@@ -10,7 +10,13 @@ import { DATA, addText, allDrawn, canvas, drag, items, open, save, saved } from 
 
 const texts = () => saved().document.spreads[1].elements as TextElement[];
 const panel = (page: Page) => page.getByRole("region", { name: "선택한 항목" }).filter({ visible: true });
-const choose = (page: Page, name: string) => panel(page).getByRole("group", { name: "글꼴 고르기" }).getByRole("button", { name, exact: true }).click();
+/** The list closes once a font is chosen. */
+async function choose(page: Page, name: string) {
+  const list = panel(page).getByRole("group", { name: "글꼴 고르기" });
+  if (!(await list.count())) await panel(page).getByRole("button", { name: /^글꼴 / }).click();
+  await list.getByRole("button", { name, exact: true }).click();
+  await expect(list).toHaveCount(0);
+}
 /** Font files the page has asked for. */
 function fetched(page: Page) {
   const files: string[] = [];
@@ -109,7 +115,7 @@ test("a cover keeps its font on the shelf", async ({ page }) => {
   await panel(page).getByRole("button", { name: "글꼴 Pretendard" }).click();
   await choose(page, "개구");
   await stored(page);
-  await page.goto(album);
+  await page.goto(`${album}?tab=books`);
   const title = page.locator("svg text").filter({ hasText: "우리의 겨울" });
   await expect(title).toBeVisible();
   // Bold as the title was before, and really loaded.

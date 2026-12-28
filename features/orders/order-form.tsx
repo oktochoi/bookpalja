@@ -11,12 +11,12 @@ import { type OrderState, type Seen, placeOrder } from "./actions";
 import { Amounts } from "./amounts";
 
 /** Next keeps a visited form alive when you leave; a new visit is a new order. */
-type Props = { bookId: string; way: Seen["way"]; /** Null when the price is told later. */ prices: Prices | null; pages: number };
+type Props = { bookId: string; way: Seen["way"]; /** Null when the price is told later. */ prices: Prices | null; pages: number; /** Of the book that was checked. */ revision: number };
 export function OrderForm(props: Props) {
   return <Form key={useRouter().bfcacheId} {...props} />;
 }
 
-function Form({ bookId, way, prices, pages }: Props) {
+function Form({ bookId, way, prices, pages, revision }: Props) {
   const router = useRouter();
   const [quantity, setQuantity] = useState("1");
   const count = Number(quantity);
@@ -29,7 +29,7 @@ function Form({ bookId, way, prices, pages }: Props) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     start(async () => {
-      const result: OrderState = (await placeOrder(bookId, (idRef.current ??= newId()), { way, total: price?.total ?? null }, form).catch(() => ({ error: "연결이 끊겼어요. 다시 눌러 주세요. 두 번 주문되지 않아요." }))) ?? {};
+      const result: OrderState = (await placeOrder(bookId, (idRef.current ??= newId()), { way, total: price?.total ?? null, revision }, form).catch(() => ({ error: "연결이 끊겼어요. 다시 눌러 주세요. 두 번 주문되지 않아요." }))) ?? {};
       setState(result);
       if (result.changed) router.refresh();
     });
@@ -37,6 +37,7 @@ function Form({ bookId, way, prices, pages }: Props) {
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
       <TextField className="w-32" label="몇 권" name="quantity" type="number" inputMode="numeric" min={1} max={MAX_QUANTITY} value={quantity} onChange={(event) => setQuantity(event.target.value)} error={fields.quantity} />
+      {price && prices && <Amounts unit={price.unit} quantity={count} shipping={price.shipping} total={price.total} />}
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
         <TextField label="받는 사람" name="recipient" autoComplete="name" maxLength={30} error={fields.recipient} />
         <TextField label="연락처" name="phone" type="tel" autoComplete="tel" placeholder="010-1234-5678" error={fields.phone} />
@@ -64,7 +65,6 @@ function Form({ bookId, way, prices, pages }: Props) {
         {fields.no_return && <p className="text-destructive">{fields.no_return}</p>}
         {fields.agree && <p className="text-destructive">{fields.agree}</p>}
       </div>
-      {price && prices && <Amounts unit={price.unit} quantity={count} shipping={price.shipping} total={price.total} />}
       {error && <p role="alert" className="break-keep font-bold text-destructive">{error}</p>}
       <Button size="lg" className="w-full px-10 md:w-auto" disabled={pending}>{pending ? "인쇄 파일을 만드는 중…" : way === "quote" ? "주문 신청하기" : price ? `${won(price.total)} 주문하기` : "주문하기"}</Button>
     </form>

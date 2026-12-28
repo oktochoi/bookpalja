@@ -32,7 +32,7 @@ test("every link in the footer opens, without an account where it can", async ({
   }
   await page.goto("/help#faq");
   await expect(page.getByRole("heading", { name: "자주 묻는 질문" })).toBeInViewport();
-  await page.getByText("친구도 꼭 가입해야 하나요?").click();
+  await page.getByText("초대받은 사람도 꼭 가입해야 하나요?").click();
   await expect(page.getByText("이름만 적으면 참여를 요청할 수 있어요.", { exact: false })).toBeVisible();
 });
 

@@ -12,7 +12,7 @@ export type AccountState = { error?: string; password?: string; saved?: boolean;
 const FAILED = "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 export async function rename(name: string): Promise<AccountState> {
-  const parsed = z.string().transform((value) => value.replace(/\s+/g, " ").trim()).pipe(z.string().min(1, "친구들이 알아볼 이름을 적어 주세요.").max(20, "이름은 20자까지 쓸 수 있어요.")).safeParse(name);
+  const parsed = z.string().transform((value) => value.replace(/\s+/g, " ").trim()).pipe(z.string().min(1, "다른 사람이 알아볼 이름을 적어 주세요.").max(20, "이름은 20자까지 쓸 수 있어요.")).safeParse(name);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { supabase, userId } = await requireUser("/account");
   const { error } = await supabase.from("profiles").update({ display_name: parsed.data }).eq("id", userId);

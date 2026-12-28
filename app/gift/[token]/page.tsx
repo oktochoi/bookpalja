@@ -38,8 +38,7 @@ async function Gift({ params }: { params: Params }) {
   return (
     <>
       <Wrapped />
-      <p className="break-keep text-muted-foreground">당신에게, 우리의 이야기를.</p>
-      <h1 className="mt-2 break-keep text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{gift.from_name}님이 ‘{gift.title}’ 책을 선물했어요.</h1>
+      <h1 className="break-keep text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{gift.from_name ? `${gift.from_name}님이 ‘${gift.title}’ 책을 선물했어요.` : `‘${gift.title}’ 책을 선물받았어요.`}</h1>
       {gift.message && <p className="mt-6 whitespace-pre-line break-keep border-y py-5 text-lg leading-relaxed [overflow-wrap:anywhere]">{gift.message}</p>}
       <div className="mt-8 space-y-3">
         {gift.opened ? <Button asChild size="lg" className="w-full"><Link href={`/read/${gift.opened}`}>책 열어보기</Link></Button> : <OpenGift token={token} />}

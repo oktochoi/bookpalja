@@ -82,7 +82,7 @@ test("a friend makes a book too, with what others allow", async ({ page, browser
   await saved(friend);
 
   // The album's owner reads it; their own private words stay out of their books.
-  await page.goto(album);
+  await page.goto(`${album}?tab=books`);
   await page.getByRole("link", { name: /하린의 책.*하린님이 만드는 책/ }).click();
   await live(page);
   await page.getByRole("button", { name: "다음 장" }).click();

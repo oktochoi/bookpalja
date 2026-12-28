@@ -24,7 +24,7 @@ const email = z.string().trim().pipe(z.email("이메일 주소를 확인해 주�
 const newPassword = z.string().min(8, "비밀번호는 8자 이상으로 정해 주세요.").max(72, "비밀번호가 너무 길어요.");
 const loginSchema = z.object({ email, password: z.string().min(1, "비밀번호를 입력해 주세요.") });
 const signupSchema = z.object({
-  name: z.string().trim().min(1, "친구들이 알아볼 이름을 적어 주세요.").max(20, "이름은 20자까지 쓸 수 있어요."),
+  name: z.string().trim().min(1, "다른 사람이 알아볼 이름을 적어 주세요.").max(20, "이름은 20자까지 쓸 수 있어요."),
   email,
   password: newPassword,
 });
@@ -108,20 +108,23 @@ export async function keepGuest(_: AuthState, form: FormData): Promise<AuthState
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims || !isGuest(data.claims)) redirect(HOME_AFTER_LOGIN);
-  const { error } = await supabase.auth.updateUser({ email: input.data.email }, { emailRedirectTo: await confirmUrl("/auth/update-password") });
+  const { error } = await supabase.auth.updateUser({ email: input.data.email }, { emailRedirectTo: await confirmUrl("/auth/set-password") });
   if (error) return { error: explain("keepGuest", error), values: typed(form) };
   return { sentTo: input.data.email };
 }
 
-export async function updatePassword(_: AuthState, form: FormData): Promise<AuthState> {
+export const setFirstPassword = async (_: AuthState, form: FormData) => choosePassword(form, "/library?welcome=1", "링크가 만료됐어요. 처음 참여한 브라우저에서 확인 메일을 다시 받아 주세요.");
+export const updatePassword = async (_: AuthState, form: FormData) => choosePassword(form, safeNext(form.get("next")), "링크가 만료됐어요. 비밀번호 찾기를 다시 해 주세요.");
+
+async function choosePassword(form: FormData, then: string, expired: string): Promise<AuthState> {
   const input = z.object({ password: newPassword }).safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(form, input.error);
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) return { error: "링크가 만료됐어요. 비밀번호 찾기를 다시 해 주세요." };
+  if (!data?.claims) return { error: expired };
   const { error } = await supabase.auth.updateUser(input.data);
   if (error) return { error: explain("updatePassword", error) };
-  redirect(safeNext(form.get("next")));
+  redirect(then);
 }
 
 export async function logout() {

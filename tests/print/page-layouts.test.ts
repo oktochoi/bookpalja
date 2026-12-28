@@ -1,26 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { type BookDocument, canCopySpread, canMoveSpread, copySpread, createBook, isOneSheet, moveSpread, takeOutSpread } from "@/lib/print/book";
-import { photoFrames } from "@/lib/print/page-layouts";
+import { PAGE_LAYOUTS, type PageLayout, arrange, inRows } from "@/lib/print/page-layouts";
+import { THEMES, themeUsed } from "@/lib/print/themes";
 import type { PageElement } from "@/lib/print/page-schema";
 
 const inside = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => x >= 12 && x + w <= 136 && y >= 8 && y + h <= 202;
 
 describe("page layouts", () => {
-  it("shows one photo whole, whatever its shape", () => {
-    for (const [width, height] of [[4000, 3000], [3000, 4000], [9000, 500], [500, 9000]]) {
-      const [frame] = photoFrames("one", [{ width, height }]);
+  const { minimal } = THEMES;
+  const photo = (width: number, height: number) => ({ id: crypto.randomUUID(), width, height });
+  const local = (elements: PageElement[]) => elements.map((el) => ({ ...el, x: el.x - 148 }));
+  it("shows one photo whole and in the middle, whatever its shape", () => {
+    for (const [width, height] of [[4000, 3000], [3000, 4000], [9000, 900], [900, 9000]]) {
+      const [frame] = local(arrange("one", minimal, 3, [photo(width, height)], null));
       expect(inside(frame)).toBe(true);
+      expect(frame.y + frame.h / 2).toBeCloseTo(105, 1);
       expect(frame.w / frame.h).toBeCloseTo(width / height, 1);
     }
   });
-  it("puts up to four photos side by side without overlap", () => {
-    const photo = { width: 3, height: 4 };
-    expect(photoFrames("four", [photo, photo])).toHaveLength(2);
-    const frames = photoFrames("four", [photo, photo, photo, photo, photo]);
+  it("puts up to four whole photos in rows without overlap", () => {
+    const four = [photo(3, 4), photo(3, 4), photo(3, 4), photo(3, 4)];
+    const frames = local(arrange("four", minimal, 3, [...four, photo(3, 4)], null));
     expect(frames).toHaveLength(4);
     expect(frames.every(inside)).toBe(true);
     expect(frames[1].x).toBeGreaterThan(frames[0].x + frames[0].w);
     expect(frames[2].y).toBeGreaterThan(frames[0].y + frames[0].h);
+    expect(inRows([photo(4, 1), photo(4, 1)], { x: 0, y: 0, w: 100, h: 100 }, 4)[1].y).toBeGreaterThan(25); // wide ones lie under each other
+  });
+  it("fills a page or both beyond the cut, and has a drawing of every layout", () => {
+    expect(arrange("full", minimal, 2, [photo(3, 4)], null)[0]).toMatchObject({ x: -3, y: -3, w: 151, h: 216 });
+    expect(arrange("spread", minimal, 2, [photo(3, 2)], null)[0]).toMatchObject({ x: -3, w: 302 });
+    for (const [layout, { least }] of Object.entries(PAGE_LAYOUTS)) expect(arrange(layout as PageLayout, minimal, 3, [photo(3, 2), photo(3, 2), photo(1, 1), photo(1, 1)].slice(0, least), { text: "글", date: null }).length).toBeGreaterThan(0);
+  });
+  it("tells the style of a book by its letters", () => {
+    expect(themeUsed([])).toBe(minimal);
+    expect(themeUsed(["nanum-pen", "gaegu-bold", "pretendard-regular"])).toBe(THEMES.diary);
+    expect(themeUsed(["gowun-batang"])).toBe(THEMES.classic);
   });
 });
 

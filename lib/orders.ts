@@ -80,6 +80,7 @@ export function refusal(error: { code?: string; message: string }): string | nul
     "payment in progress": "결제나 환불 결과를 기다리고 있어요. 결제 상태를 먼저 확인해 주세요.",
     "refund first": "결제한 주문이에요. 환불부터 해 주세요.",
     "not paid": "아직 결제하지 않은 주문이에요.",
+    "no print consent": "인쇄를 허락받지 않은 사진이나 글이 있어요. 허락을 부탁하거나 책에서 뺀 다음 주문해 주세요.",
     "not selling": CHANGED,
     "price changed": CHANGED,
   }[error.message] ?? null;

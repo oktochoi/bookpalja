@@ -13,6 +13,7 @@
 |---|---|
 | [docs/PRODUCT.md](docs/PRODUCT.md) | 제품 범위, 가설, 정책, 성공 지표 |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | 시각 디자인, 토큰, 컴포넌트 |
+| [docs/DESIGN.md](docs/DESIGN.md) | 화면과 문구를 고칠 때의 판단 기준 |
 | [docs/UX_FLOW.md](docs/UX_FLOW.md) | 화면별 요구사항, UX·경로 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 폴더, API, 렌더러 |
 | [docs/DATABASE.md](docs/DATABASE.md) | 데이터 모델, 상태, RLS |

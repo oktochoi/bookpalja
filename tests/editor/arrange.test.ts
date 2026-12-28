@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { align, around, copies, freeSpot, restack, scaled, snap, withGroups } from "@/features/editor/arrange";
+import { align, around, copies, findSpot, freeSpot, restack, scaled, snap, spotAround, withGroups } from "@/features/editor/arrange";
+import { heightOfWords, withWordsInside } from "@/features/editor/element-ops";
 import { type BookDocument, createBook } from "@/lib/print/book";
 import { applySteps, stepsBetween, stepsSchema } from "@/lib/print/book-ops";
 import { angleTo, panPhoto, resizeFrame, trimPhoto } from "@/lib/print/frame";
@@ -117,4 +118,27 @@ it("finds room for something new on its page", () => {
   const spot = freeSpot([box(180, 60, 80, 90)], 148, 28, 20);
   expect(spot.x >= 148 + 8 && (spot.y + 20 <= 60 || spot.y >= 150 || spot.x + 28 <= 180 || spot.x >= 260)).toBe(true);
   expect(freeSpot([box(148, 0, 148, 210)], 148, 28, 20)).toEqual({ x: 208, y: 95 }); // full: on top, in the middle
+});
+
+it("finds a wanted place first, the nearest one next, and says when there is none", () => {
+  const box = (x: number, y: number, w: number, h: number) => photo("box", { x, y, w, h });
+  expect(findSpot([], 148, 110, 80, { x: 19, y: 20 })).toEqual({ x: 167, y: 20 });
+  const under = findSpot([box(167, 20, 110, 80)], 148, 110, 80, { x: 19, y: 20 })!;
+  expect([under.x, under.y >= 100]).toEqual([167, true]);
+  expect(findSpot([box(167, 60, 110, 90)], 148, 110, 80, { x: 19, y: 20 })).toBeNull();
+});
+
+it("puts something around a pressed point, without leaving the page that was pressed", () => {
+  expect(spotAround({ x: 74, y: 100 }, 60, 40)).toEqual({ x: 44, y: 80 });
+  expect(spotAround({ x: 146, y: 205 }, 60, 40)).toEqual({ x: 80, y: 162 });
+  expect(spotAround({ x: 150, y: 2 }, 60, 40)).toEqual({ x: 156, y: 8 });
+});
+
+it("never leaves a text box lower than its words", () => {
+  const two = text("a", { h: 3, y: 100, text: "가\n나" });
+  const down = withWordsInside(two, false) as TextElement;
+  expect([down.y, down.h]).toEqual([100, heightOfWords(two)]);
+  const up = withWordsInside(two, true) as TextElement;
+  expect(up.y + up.h).toBeCloseTo(103, 5);
+  expect(withWordsInside({ ...two, h: 60 }, false)).toMatchObject({ h: 60 });
 });

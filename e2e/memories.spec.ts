@@ -37,7 +37,8 @@ test("photos and words become a memory that can be changed and deleted", async (
   await submit(page).click();
   await expect(page).toHaveURL(album);
   await expect(shown(page)).toHaveCount(1);
-  await expect(shown(page)).toContainText("2026년 12월 18일 (금) · 옥토");
+  await expect(shown(page)).toContainText("옥토");
+  await expect(page.getByRole("region", { name: "2026년 12월 18일 (금)" })).toBeVisible();
   await loaded(page);
 
   await page.getByRole("link", { name: "2026년 12월 18일 (금) 기록 보기" }).click();
@@ -184,9 +185,9 @@ test("sorting, paging and every screen size", async ({ page }) => {
   await writeMemory(page, album, Array.from({ length: 6 }, (_, i) => file(`${i}.jpg`, small)), "가".repeat(300), "2026-12-01");
   await writeMemory(page, album, [], "띄어쓰기없는긴글".repeat(30), "2026-12-20");
   await writeMemory(page, album, Array.from({ length: 3 }, (_, i) => file(`${i}.jpg`, small)), "", "");
-  const days = async () => (await shown(page).locator("> p").allInnerTexts()).map((d) => d.split(" · ")[0]);
+  const days = async () => page.getByRole("region", { name: /일 \(.\)$|날짜 없음/ }).filter({ visible: true }).evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
   await expect.poll(days).toEqual(["2026년 12월 20일 (일)", "2026년 12월 1일 (화)", "날짜 없음"]);
-  await expect(page.getByText("+2")).toBeVisible();
+  await expect(shown(page).locator("img")).toHaveCount(9);
   await page.getByRole("link", { name: /최신순/ }).click();
   await expect(page.getByRole("link", { name: /오래된순/ })).toBeVisible();
   await expect.poll(days).toEqual(["2026년 12월 1일 (화)", "2026년 12월 20일 (일)", "날짜 없음"]);

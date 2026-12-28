@@ -95,7 +95,7 @@ test("people see who is there, where they look and what they hold", async ({ pag
   await owner.getByRole("button", { name: "하린 내보내기" }).click();
   await owner.getByRole("button", { name: "내보내기", exact: true }).filter({ visible: true }).last().click();
   await expect(friend.getByText("더 이상 이 책을 고칠 수 없어요.", { exact: false })).toBeVisible();
-  await expect(status(friend)).toHaveText("접근 권한이 변경되었어요");
+  await expect(status(friend)).toHaveText("권한 없음");
   await expect(others(friend)).toHaveCount(0);
   await expect(others(page)).toHaveCount(0);
   await friend.context().close();
@@ -154,7 +154,7 @@ test("one person at a time types in a text", async ({ page, browser }) => {
     await expect(visible(late, /이 글을 쓰고 있어요/)).toBeVisible();
     await expect(late.getByLabel("글 내용")).toHaveCount(0);
     await part(late, "첫눈 온 날").press("ArrowDown");
-    await expect(visible(late, "친구가 쓰고 있는 글은 바꾸지 않았어요.")).toBeVisible();
+    await expect(visible(late, "다른 멤버가 쓰고 있는 글은 바꾸지 않았어요.")).toBeVisible();
     await saved(late);
     await late.close();
   } finally {

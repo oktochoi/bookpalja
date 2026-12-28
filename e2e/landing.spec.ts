@@ -4,7 +4,7 @@ test("example books take turns in one place", async ({ page }) => {
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    const section = page.locator("section").filter({ has: page.getByRole("tablist", { name: "어떤 추억을 모아볼까요?" }) });
+    const section = page.locator("section").filter({ has: page.getByRole("tablist", { name: "이런 책을 만들 수 있어요." }) });
     const heights = new Set<number>();
     for (const [name, title] of [["여행", "바다까지 세 시간"], ["모임", "산악부 스물한 번째 가을"], ["둘이서", "둘의 토요일"]]) {
       await page.getByRole("tab", { name }).click();

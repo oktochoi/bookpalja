@@ -194,3 +194,12 @@ test("an album is changed later by its owner only, and photos left out are delet
   await expect(friend.getByRole("button", { name: "저장하기" })).toHaveCount(0);
   await friend.context().close();
 });
+
+test("the settings of a custom cover come onto the screen when it is chosen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await signUp(page, "옥토");
+  await page.goto("/albums/new");
+  await page.getByText("클래식", { exact: true }).scrollIntoViewIfNeeded();
+  await page.getByText("커스텀", { exact: true }).click();
+  await expect(page.getByRole("radiogroup", { name: "이름 정렬" })).toBeInViewport({ ratio: 1 });
+});

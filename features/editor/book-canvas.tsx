@@ -15,7 +15,7 @@ import {
 import { isBackground } from "./background";
 import { DESIGNS } from "@/lib/print/materials";
 import { type Box, type Lines, around, turnedAll, scaled, snap, snapLines, touches, withGroups } from "./arrange";
-import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame } from "./element-ops";
+import { type Assets, KIND_LABEL, type Pen, type Point, type Tool, strokeFrom, touchesStroke, withFrame, withWordsInside } from "./element-ops";
 import type { Guide } from "./use-kept";
 import { ElementView, type PhotoUrl, elementTransform } from "./element-view";
 
@@ -41,6 +41,10 @@ const STILL_PX = 4;
 const SNAP_PX = 5;
 const TWICE_MS = 400;
 const TURN_AWAY_MM = 11;
+/** The reach of a handle. Around words and small things it stands that far outside, so as not to cover them. */
+const HOLD_AWAY_MM = 6;
+/** Room two handles need beside each other. */
+const HANDLES_MM = 24;
 const CORNERS: Handle[] = [{ sx: -1, sy: -1 }, { sx: 1, sy: -1 }, { sx: 1, sy: 1 }, { sx: -1, sy: 1 }];
 const SIDES: Handle[] = [{ sx: 0, sy: -1 }, { sx: 1, sy: 0 }, { sx: 0, sy: 1 }, { sx: -1, sy: 0 }];
 const CURSORS = ["ns-resize", "nesw-resize", "ew-resize", "nwse-resize"];
@@ -51,7 +55,7 @@ const cursorOf = ({ sx, sy }: Handle, rotation: number) =>
 /** Same size under the finger, however large the paper is drawn. */
 const Hold = ({ x, y, name, cursor, scale, onPointerDown, children }: { x: number; y: number; name: string; cursor: string; scale: number; onPointerDown: (event: PointerEvent) => void; children: ReactNode }) => (
   <g data-testid={name} transform={`translate(${x} ${y})`} style={{ touchAction: "none", cursor }} onPointerDown={onPointerDown}>
-    <circle r={6 * scale} fill="transparent" />
+    <circle r={HOLD_AWAY_MM * scale} fill="transparent" />
     {children}
   </g>
 );
@@ -345,7 +349,7 @@ export function BookCanvas({
       setGuides({ x: x.line, y: y.line });
       [dx, dy] = [dx + x.by, dy + y.by];
     }
-    return [withFrame(first, resizeFrame(first, how.handle, dx, dy, keepShape), assets)];
+    return [withWordsInside(withFrame(first, resizeFrame(first, how.handle, dx, dy, keepShape), assets), sy < 0)];
   }
 
   function onPointerEnd(event: PointerEvent) {
@@ -371,8 +375,11 @@ export function BookCanvas({
   const drawing = tool !== "select";
   const frame = chosen.length > 1 ? around(chosen) : null;
   const free = chosen.every((el) => !el.locked);
+  const away = single && !cropping && (single.type === "text" || Math.min(single.w, single.h) < HANDLES_MM * handleScale) ? HOLD_AWAY_MM * handleScale : 0;
+  /** A line of words is as high as it is: only its width is pulled. */
+  const low = single?.type === "text" && single.h + away * 2 < HANDLES_MM * handleScale;
   /** Sides are for things with a shape of their own to change, and with room for more handles. */
-  const sides = single && (cropping || single.type !== "stroke") ? SIDES.filter(({ sx }) => (sx ? single.h : single.w) > 24 * handleScale) : [];
+  const sides = single && (cropping || single.type !== "stroke") ? SIDES.filter(({ sx }) => (low ? sx : (sx ? single.h : single.w) + away * 2 > HANDLES_MM * handleScale)) : [];
   return (
     <svg
       ref={svgRef}
@@ -458,7 +465,7 @@ export function BookCanvas({
       {single && (
         <g transform={elementTransform(single)}>
           <rect width={single.w} height={single.h} fill="none" stroke="#3b51ce" strokeWidth={cropping ? 1 : 0.6} strokeDasharray={single.locked ? "2 1.5" : undefined} pointerEvents="none" />
-          {!single.locked && <Handles box={{ left: 0, right: single.w, top: 0, bottom: single.h }} rotation={single.rotation} scale={handleScale} handles={[...sides, ...CORNERS]} onGrab={(event, handle) => startHandle(event, { do: cropping ? "trim" : "size", handle })} />}
+          {!single.locked && <Handles box={{ left: -away, right: single.w + away, top: -away, bottom: single.h + away }} rotation={single.rotation} scale={handleScale} handles={low ? sides : [...sides, ...CORNERS]} onGrab={(event, handle) => startHandle(event, { do: cropping ? "trim" : "size", handle })} />}
           {!single.locked && !cropping && (
             <TurnHandle x={single.w / 2} y={0} scale={handleScale} onPointerDown={(event) => startHandle(event, { do: "turn" })} />
           )}

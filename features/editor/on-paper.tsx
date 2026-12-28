@@ -105,7 +105,7 @@ export function SelectionBar({ elements, onlyPage, editing, cropping, several, o
   const ROOM_MM = 36;
   // Above there is the handle for turning.
   const above = box.top > ROOM_MM && { bottom: `calc(${percent(PAGE_HEIGHT_MM - box.top, PAGE_HEIGHT_MM)} + 52px)` };
-  const below = box.bottom < PAGE_HEIGHT_MM - ROOM_MM && { top: `calc(${percent(box.bottom, PAGE_HEIGHT_MM)} + 14px)` };
+  const below = box.bottom < PAGE_HEIGHT_MM - ROOM_MM && { top: `calc(${percent(box.bottom, PAGE_HEIGHT_MM)} + ${element?.type === "text" ? 28 : 14}px)` };
   // Words often sit right under their photo, so the bar keeps off both.
   const place: CSSProperties = (element?.type === "text" ? below || above : above || below) || { top: 12 };
   const text = element?.type === "text" ? element : null;

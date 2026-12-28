@@ -16,6 +16,8 @@ export type InviteInfo = {
   title: string;
   cover_color: CoverColor;
   owner_name: string;
+  /** This database keeps what people answer about printing and gifts; absent before that SQL. */
+  asks?: true;
   my_status: "pending" | "approved" | "blocked" | null;
 };
 
@@ -37,9 +39,10 @@ type MemoryFeedRow = {
   print_ok: boolean;
 };
 
-export type SharedBook = { title: string; creator_name: string; updated_at: string; document: BookDocument; /** The book itself, for its maker only. */ my_book: string | null };
+/** `creator_name`: who made the gift; null when that is not known. */
+export type SharedBook = { title: string; creator_name: string | null; updated_at: string; document: BookDocument; /** The book itself, for its maker only. */ my_book: string | null };
 /** `in_album`: a book of an album you are in, by its own id; otherwise one you were given, by the id of its copy. */
-export type SharedCover = { id: string; title: string; creator_name: string; in_album: boolean; cover: PageElement[] };
+export type SharedCover = { id: string; title: string; creator_name: string | null; in_album: boolean; cover: PageElement[] };
 export type AlbumBook = { album_id: string; title: string; creator_name: string; mine: boolean; document: unknown; /** Changes with anything this reader sees. */ version: string };
 /** A book for an editor, in full or what changed since a revision. Parts are checked when they are read. */
 export type BookState = {
@@ -63,8 +66,19 @@ export type BookSharing = {
   readers: number;
   /** Changed since it was last sent. */
   outdated: boolean;
+  /** Who ended the last link, if someone did. Absent before that SQL, like the next one. */
+  ended?: "maker" | "owner" | "left" | null;
+  /** In the book, but left out of a gift. */
+  withheld?: { memory_id: string; asset_id: string | null; author_name: string }[];
 };
-export type GiftInfo = { title: string; from_name: string; message: string; opened: string | null };
+export type AlbumGift = {
+  book_id: string;
+  title: string;
+  creator_id: string;
+  gift: { maker_name: string | null; created_at: string; /** Null when nobody new can open it. */ until: string | null; readers: number } | null;
+};
+export type PrintAsk = { book_id: string; title: string; asked_by: string; memories: number; photos: string[] };
+export type GiftInfo = { title: string; from_name: string | null; message: string; opened: string | null };
 
 export type OrderStatus = "unpaid" | "requested" | "confirmed" | "printing" | "shipped" | "delivered" | "canceled";
 type PrintOrderRow = {
@@ -135,6 +149,9 @@ export type Database = {
           approved_at: string | null;
           changed_at: string;
           created_at: string;
+          /** What was answered when joining; null when never asked. */
+          print_default: boolean | null;
+          gift_default: boolean | null;
         };
         Insert: never;
         Update: never;
@@ -195,9 +212,21 @@ export type Database = {
         Relationships: [];
       };
       memories: {
-        Row: Omit<MemoryFeedRow, "author_name" | "photos" | "book_ok" | "print_ok"> & { updated_at: string };
+        Row: Omit<MemoryFeedRow, "author_name" | "photos" | "book_ok" | "print_ok"> & { updated_at: string; /** Null: written when one notice covered the album and gifts. */ gift_consent: boolean | null };
         Insert: never;
-        Update: Partial<Pick<MemoryFeedRow, "caption" | "occurred_on" | "visibility" | "digital_consent" | "print_consent">>;
+        Update: Partial<Pick<MemoryFeedRow, "caption" | "occurred_on" | "visibility" | "digital_consent" | "print_consent">> & { gift_consent?: boolean };
+        Relationships: [];
+      };
+      memory_assets: {
+        Row: { memory_id: string; asset_id: string; album_id: string; position: number };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      print_asks: {
+        Row: { book_id: string; memory_id: string; album_id: string; author_id: string; asked_by: string; declined: boolean; created_at: string };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
     };
@@ -210,7 +239,7 @@ export type Database = {
     };
     Functions: {
       create_memory: {
-        Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[]; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean };
+        Args: { memory_id: string; target_album: string; caption: string; occurred_on: string | null; asset_ids: string[]; visibility: "private" | "members"; digital_consent: boolean; print_consent: boolean; gift_consent?: boolean };
         Returns: undefined;
       };
       create_invite: { Args: { target_album: string }; Returns: string };
@@ -218,7 +247,15 @@ export type Database = {
       /** Takes away what is yours; answers with the photos whose files are still there. */
       close_account: { Args: Record<never, never>; Returns: string[] };
       delete_account: { Args: Record<never, never>; Returns: undefined };
-      join_album: { Args: { token: string }; Returns: undefined };
+      join_album: { Args: { token: string; print_ok?: boolean; gift_ok?: boolean }; Returns: undefined };
+      set_my_defaults: { Args: { target_album: string; print_ok: boolean; gift_ok: boolean }; Returns: undefined };
+      album_gifts: { Args: { target_album: string }; Returns: AlbumGift[] };
+      see_album: { Args: { target_album: string }; Returns: undefined };
+      /** Albums with memories of others since the last look. */
+      album_news: { Args: Record<never, never>; Returns: { album_id: string; fresh: number }[] };
+      ask_to_print: { Args: { target_book: string }; Returns: number };
+      asked_of_me: { Args: { target_album: string }; Returns: PrintAsk[] };
+      answer_print_ask: { Args: { target_book: string; allow: boolean }; Returns: undefined };
       decide_member: { Args: { target_album: string; target_user: string; decision: "approved" | "rejected" | "revoked" }; Returns: boolean };
       leave_album: { Args: { target_album: string }; Returns: boolean };
       am_i_admin: { Args: Record<never, never>; Returns: boolean };
@@ -259,7 +296,7 @@ export type Database = {
       gift_info: { Args: { token: string }; Returns: GiftInfo | null };
       open_gift: { Args: { token: string }; Returns: string };
       can_see_photo: { Args: { target_asset: string }; Returns: boolean };
-      my_requests: { Args: Record<never, never>; Returns: { album_id: string; title: string }[] };
+      my_requests: { Args: Record<never, never>; Returns: { album_id: string; title: string; /** Absent before that SQL. */ cover_color?: CoverColor; owner_name?: string }[] };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

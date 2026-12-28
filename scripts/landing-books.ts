@@ -46,7 +46,7 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
       await picture("shore", fillFrame("left"), {}, { x: 0.36, y: 0.5 }),
       await picture("brunch", { x: R + 16, y: 20, w: 84, h: 100 }, { borderMm: 4, footMm: 14, borderColor: "#f3ecdd", rotation: -2.5 }),
       { ...shape("tape-plain", "#9db8e8", { x: R + 42, y: 13, w: 34, h: 9 }), rotation: -5, opacity: 0.85 },
-      words("발자국은 금방 지워졌는데\n그날 아침은 아직도 생생하다.", R + 20, 134, 110, { fontId: "nanum-pen", sizePt: 21, lineHeight: 1.35 }),
+      words("발자국은 금방 지워졌는데\n그날 아침은 아직도 생생하다.", R + 20, 132, 110, { fontId: "nanum-pen", sizePt: 26, lineHeight: 1.35 }),
       await picture("watermelon", { x: R + 84, y: 160, w: 46, h: 34 }, { rotation: 3 }),
       ink(heart(R + 30, 175, 6), "#3b51ce", 0.8),
     ],
@@ -56,11 +56,11 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
     open: async () => [
       paper("#f3ecdd", "both"),
       await picture("coast", { x: 16, y: 24, w: 116, h: 78 }, {}, { x: 0.5, y: 0.6 }),
-      words("파도 소리에\n아무 말도 안 들렸던 날", 18, 116, 112, { fontId: "gaegu-bold", sizePt: 21, lineHeight: 1.35 }),
+      words("파도 소리에\n아무 말도 안 들렸던 날", 18, 116, 112, { fontId: "gaegu-bold", sizePt: 28, lineHeight: 1.35 }),
       shape("sun", "#e58a4e", { x: 96, y: 160, w: 26, h: 26 }),
       await picture("watermelon", { x: R + 26, y: 22, w: 96, h: 76 }, { borderMm: 3, borderColor: "#ffffff", rotation: 2.5 }),
       await picture("dune", { x: R + 16, y: 116, w: 62, h: 76 }, { rotation: -3, borderMm: 3, borderColor: "#ffffff" }, { x: 0.72, y: 1 }),
-      words("다음엔\n캠핑 의자 꼭 챙기기", R + 86, 140, 56, { fontId: "nanum-pen", sizePt: 19, lineHeight: 1.3 }),
+      words("다음엔\n캠핑 의자 꼭 챙기기", R + 84, 138, 60, { fontId: "nanum-pen", sizePt: 26, lineHeight: 1.3 }),
     ],
   },
   travel: {
@@ -70,7 +70,7 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
     ],
     open: async () => [
       await picture("car", { x: 14, y: 38, w: 122, h: 82 }, {}, { x: 0.5, y: 0.4 }),
-      words("해 지기 전에 도착하는 게 목표였다.", 14, 126, 110, { sizePt: 9.5 }),
+      words("해 지기 전에 도착하는 게 목표였다.", 14, 127, 124, { sizePt: 23, lineHeight: 1.5 }),
       await picture("dune", fillFrame("right"), {}, { x: 0.72, y: 0.6 }),
     ],
   },
@@ -82,7 +82,7 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
     ],
     open: async () => [
       await picture("sunset", fillFrame("both"), {}, { x: 0.5, y: 0.6 }),
-      words("정상에서는 아무도 말이 없었다.", R + 14, 188, 122, { fontId: "gowun-batang-bold", sizePt: 14, color: "#ffffff", align: "right" }),
+      words("정상에서는 아무도 말이 없었다.", R + 10, 184, 126, { fontId: "gowun-batang-bold", sizePt: 21, color: "#ffffff", align: "right" }),
     ],
   },
   two: {
@@ -94,9 +94,9 @@ const BOOKS: Record<string, { cover?: () => Promise<PageElement[]>; open: () => 
     open: async () => [
       paper("#f3ecdd", "both"),
       await picture("latte", { x: 26, y: 30, w: 96, h: 122 }, {}, { x: 0.9, y: 0.5 }),
-      words("늘 앉던 자리", 26, 158, 96, { fontId: "gaegu", sizePt: 15 }),
+      words("늘 앉던 자리", 26, 157, 96, { fontId: "gaegu", sizePt: 26 }),
       await picture("sparkler", { x: R, y: -3, w: 151, h: 134 }, {}, { x: 0.45, y: 0.5 }),
-      words("다음 겨울에도 여기 있기로 했다.\n약속은 네가 먼저 했다.", R + 18, 150, 112, { sizePt: 11 }),
+      words("다음 겨울에도 여기 있기로 했다.\n약속은 네가 먼저 했다.", R + 14, 146, 122, { sizePt: 18, lineHeight: 1.6 }),
     ],
   },
 };

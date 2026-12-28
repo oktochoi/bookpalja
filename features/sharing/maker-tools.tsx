@@ -51,7 +51,7 @@ export function GiftLink({ bookId, title, until, readers, given }: GiftProps) {
           <ActionButton
             label="선물 거두기"
             run={() => takeBackGift(bookId)}
-            confirm={{ title: "선물을 거둘까요?", text: "링크가 멈추고, 이미 연 사람도 더 이상 책을 볼 수 없어요.", label: "거두기" }}
+            confirm={{ title: "선물을 거둘까요?", text: "링크가 멈추고, 이미 연 사람도 더 이상 책을 볼 수 없어요. 화면을 저장해 둔 것까지 지울 수는 없어요.", label: "거두기" }}
           />
         </div>
       )}

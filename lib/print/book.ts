@@ -28,6 +28,10 @@ export type Sides = [left: number, right: number];
 export const bookSpreads = (pageCount: number): Sides[] =>
   Array.from({ length: pageCount / 2 }, (_, i) => (i === 0 ? [pageCount, 1] : [i * 2, i * 2 + 1]));
 
+export const pageName = (page: number, count: number) =>
+  page === 1 ? "앞표지" : page === count ? "뒤표지" : `${page}쪽`;
+export const spreadName = ([left, right]: Sides) => (right === 1 ? "뒤표지–앞표지" : `${left}–${right}쪽`);
+
 /**
  * How pages lie on the A4 sheets, outermost first. Only the cover and the
  * middle spread are one piece of paper; other facing pages are two sheets.

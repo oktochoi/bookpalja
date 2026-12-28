@@ -3,3 +3,6 @@ export const isGiftToken = (token: string) => /^[0-9a-f]{64}$/.test(token);
 export const GIFT_MESSAGE_MAX = 200;
 /** The name of someone who opened a gift without an account. */
 export const GUEST_NAME = "손님";
+
+/** Who sees what, said the same way wherever somebody asks themselves that. */
+export const WHO_SEES = "앨범은 승인받은 멤버만 볼 수 있어요. 책을 링크로 선물하면 허락받은 기록만 받은 사람에게도 보여요.";

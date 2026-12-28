@@ -69,7 +69,7 @@ export function ConfirmDialog({ dialogRef, title, text, label, busyLabel = "잠�
   return (
     <Dialog label={title} dialogRef={dialogRef}>
       <h2 className="break-keep text-xl font-bold [overflow-wrap:anywhere]">{title}</h2>
-      <p className="mt-2 break-keep leading-relaxed text-muted-foreground">{text}</p>
+      <p className="mt-2 whitespace-pre-line break-keep leading-relaxed text-muted-foreground">{text}</p>
       {error && <p role="alert" className="mt-3 break-keep text-sm font-bold text-destructive">{error}</p>}
       <div className="mt-6 flex justify-end gap-3">
         <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => dialogRef.current?.close()}>돌아가기</Button>

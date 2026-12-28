@@ -5,11 +5,12 @@ import { type ChangeEvent, useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { todayInKorea } from "@/lib/albums";
+import type { Defaults } from "@/lib/consent";
 import { newId } from "@/lib/new-id";
 import { cn } from "@/lib/utils";
 import { saveMemory } from "./actions";
 import { preparePhoto } from "./prepare-photo";
-import { SHARED } from "./sharing-fields";
+import { shared } from "./sharing-fields";
 import { SIGNED_OUT, SignedOut, unopened, uploadPhoto } from "./upload-photo";
 
 const EVENT = "moa-shot";
@@ -38,7 +39,7 @@ export function Shutter({ label = "사진 찍기", picture = false, onChange, va
 type Shot = { id: string; day: string; blob: Blob; url: string; assetId?: string };
 
 /** Puts what a Shutter took straight into the album. One per page, where it stays while the page around it changes. */
-export function ShotLayer({ albumId }: { albumId: string }) {
+export function ShotLayer({ albumId, answers }: { albumId: string; answers: Defaults | null }) {
   const [shot, setShot] = useState<Shot | null>(null);
   const [state, setState] = useState<"sending" | "done" | { error: string }>("sending");
   const waiting = !!shot && state !== "done";
@@ -50,7 +51,7 @@ export function ShotLayer({ albumId }: { albumId: string }) {
       const sent = taken.assetId ? { assetId: taken.assetId } : await uploadPhoto(albumId, taken.blob);
       if (!sent.assetId) return setState({ error: `${"error" in sent && sent.error ? sent.error : "올리지 못했어요"}.` });
       setShot({ ...taken, assetId: sent.assetId });
-      const saved = await saveMemory({ id: taken.id, albumId, caption: "", occurred_on: taken.day, ...SHARED, assetIds: [sent.assetId] });
+      const saved = await saveMemory({ id: taken.id, albumId, caption: "", occurred_on: taken.day, ...shared(answers), assetIds: [sent.assetId] });
       setState(saved.error ? { error: "사진을 앨범에 넣지 못했어요." } : "done");
     } catch (problem) {
       setState({ error: problem instanceof SignedOut ? SIGNED_OUT : "연결이 끊겼어요." });

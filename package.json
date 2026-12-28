@@ -14,7 +14,8 @@
     "fonts:metrics": "node scripts/generate-font-metrics.mjs",
     "brand": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/brand.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
     "emails": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/emails.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
-    "landing:books": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/landing-books.ts', { resolve: { alias: { '@': process.cwd() } } }))\""
+    "landing:books": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/landing-books.ts', { resolve: { alias: { '@': process.cwd() } } }))\"",
+    "templates:samples": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/template-samples.ts', { resolve: { alias: { '@': process.cwd() } } }))\""
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",

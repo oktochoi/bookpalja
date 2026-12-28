@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./brand";
 
 type Item = [label: string, href: string];
-const link = "inline-flex min-h-11 items-center rounded-sm hover:text-foreground hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:min-h-9";
+const link = "inline-flex min-h-11 items-center rounded-sm hover:text-foreground hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
 
 const Group = ({ title, items }: { title: string; items: Item[] }) => (
   <nav aria-label={title}>
     <h2 className="text-sm font-bold text-foreground">{title}</h2>
-    <ul className="mt-1.5 md:mt-2.5">{items.map(([label, href]) => <li key={href}><Link href={href} className={link}>{label}</Link></li>)}</ul>
+    <ul className="mt-1.5">{items.map(([label, href]) => <li key={href}><Link href={href} className={link}>{label}</Link></li>)}</ul>
   </nav>
 );
 
@@ -23,7 +23,7 @@ export function SiteFooter({ className = "max-w-[1120px] px-5" }: { className?: 
         <div className="flex flex-col gap-8 md:flex-row md:justify-between">
           <div>
             <Link href="/" aria-label="모아 첫 화면" className="inline-flex min-h-11 items-center text-primary md:-mt-2"><Logo className="h-8" /></Link>
-            <p className="mt-1 text-base text-foreground">따로 찍고, 같이 모아.</p>
+            <p className="mt-1 text-base text-foreground">사진을 모아 책으로 만드는 비공개 앨범</p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 md:gap-x-20 lg:gap-x-28">
             <Group title="서비스" items={[["모아 소개", "/about"], ["내 책장", "/library"], ["이용 안내", "/help"]]} />
@@ -37,7 +37,7 @@ export function SiteFooter({ className = "max-w-[1120px] px-5" }: { className?: 
               <Link href="/privacy" className={cn(link, "font-bold text-foreground")}>개인정보 처리방침</Link>
             </nav>
           )}
-          <p className="inline-flex min-h-11 items-center md:min-h-9">© 2026 MOA.</p>
+          <p className="inline-flex min-h-11 items-center">© 2026 MOA.</p>
         </div>
       </div>
     </footer>

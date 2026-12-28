@@ -1,7 +1,7 @@
 "use client";
 
 import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, Bold } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import type { Frame } from "@/lib/print/frame";
 import { type CropView, cropFromView, viewFromCrop } from "@/lib/print/image-fit";
@@ -20,6 +20,25 @@ function Range(props: { label: string; value: number; min: number; max: number; 
       {label}
       <input type="range" className="block h-11 w-full accent-primary" {...input} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
+  );
+}
+/** Written as a number, or pulled. What is half written, such as the 1 of 14, changes nothing yet. */
+function FontSize({ value, onChange }: { value: number; onChange: (sizePt: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [min, max] = [6, 60];
+  const write = (text: string) => {
+    setDraft(text);
+    const size = Math.round(Number(text) * 10) / 10;
+    if (size >= min && size <= max) onChange(size);
+  };
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <span>글자 크기</span>
+        <label className="flex items-center gap-2"><input type="number" inputMode="decimal" aria-label="글자 크기 숫자로 쓰기" min={min} max={max} step={1} value={draft ?? value} onChange={(e) => write(e.target.value)} onBlur={() => setDraft(null)} className="h-11 w-20 rounded-[10px] border bg-card px-3 text-right text-base tabular-nums" />pt</label>
+      </div>
+      <input type="range" aria-label={`글자 크기 ${value}pt`} className="block h-11 w-full accent-primary" min={min} max={max} step={1} value={value} onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }} />
+    </div>
   );
 }
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -50,7 +69,7 @@ function TextSettings({ element, onChange, onTyping }: { element: TextElement; o
           <IconButton label="오른쪽 정렬" pressed={element.align === "right"} onClick={() => set({ align: "right" })}><AlignRight /></IconButton>
         </div>
       </div>
-      <Range label={`글자 크기 ${element.sizePt}pt`} min={6} max={60} step={1} value={element.sizePt} onChange={(sizePt) => set({ sizePt })} />
+      <FontSize value={element.sizePt} onChange={(sizePt) => set({ sizePt })} />
       <Range label={`자간 ${percent(spacing)}%`} min={-0.1} max={0.5} step={0.01} value={spacing} onChange={(letterSpacing) => set({ letterSpacing })} />
       <Range label={`행간 ${percent(element.lineHeight)}%`} min={1} max={3} step={0.05} value={element.lineHeight} onChange={(lineHeight) => set({ lineHeight })} />
       <Palette label="글자 색" value={element.color} onChange={(color) => onChange({ ...element, color })} />

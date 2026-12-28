@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
-import { type NewBook, bookMemories, bookTitleSchema, newBookSchema, offered } from "@/lib/books";
+import { type NewBook, bookMemories, bookTitleSchema, chosenMemories, newBookSchema, offered } from "@/lib/books";
 import { DAILY_LIMIT, TOO_MUCH_TODAY } from "@/lib/limits";
-import { newBook } from "@/lib/print/new-book";
+import { albumLook } from "@/lib/albums";
+import { firstBook } from "@/lib/print/new-book";
 
 type Result = { error?: string };
 const FAILED = "책을 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -14,12 +15,21 @@ const FAILED = "책을 만들지 못했어요. 잠시 후 다시 시도해 주�
 export async function createBook(input: NewBook): Promise<Result> {
   const parsed = newBookSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { id, albumId, title, coverId } = parsed.data;
+  const { id, albumId, title, coverId, template } = parsed.data;
   const { supabase } = await requireUser(`/albums/${albumId}/books/new`);
-  const photos = coverId ? offered((await bookMemories(supabase, albumId)) ?? []).flatMap((memory) => memory.photos) : [];
-  const cover = photos.find((photo) => photo.id === coverId);
-  if (coverId && !cover) return { error: "표지 사진을 쓸 수 없어요. 다른 사진을 골라 주세요." };
-  const { error } = await supabase.from("books").insert({ id, album_id: albumId, title, document: newBook(title, cover) });
+  const [{ data: album }, all, types] = await Promise.all([supabase.from("albums").select("*").eq("id", albumId).maybeSingle(), bookMemories(supabase, albumId), supabase.rpc("book_part_types")]);
+  if (!album || !all) return { error: FAILED };
+  // Read again here: what the form was shown may be gone by now, and is not taken from it.
+  const memories = offered(all);
+  const photos = memories.flatMap((memory) => memory.photos);
+  if (coverId && !photos.some((photo) => photo.id === coverId)) return { error: "표지 사진을 쓸 수 없어요. 다른 사진을 골라 주세요." };
+  const picked = template ? chosenMemories(memories, template.photoIds, template.memoryIds) : [];
+  const found = new Set(picked.flatMap((memory) => [memory.id, ...memory.photos.map((photo) => photo.id)]));
+  if (template && (!picked.length || ![...template.photoIds, ...template.memoryIds].every((one) => found.has(one)))) return { error: "고른 기록 중에 더 이상 쓸 수 없는 것이 있어요. 새로고침한 다음 다시 골라 주세요." };
+  // A database without decorations could not hold coloured paper.
+  const cover = types.data?.includes("shape") ? parsed.data.cover : "plain";
+  const { book } = firstBook({ title, cover, coverId, template: cover === "plain" ? null : template }, albumLook(album), photos, picked);
+  const { error } = await supabase.from("books").insert({ id, album_id: albumId, title, document: book });
   // The form picks the id, so a repeat after a lost answer finds its own book.
   if (error && error.code !== "23505") {
     console.error("createBook", error.code, error.message);
@@ -56,6 +66,6 @@ export async function deleteBook(albumId: string, id: string, leave: boolean): P
   if (error || !data.length) return { error: "책을 지우지 못했어요. 잠시 후 다시 시도해 주세요." };
   revalidatePath(`/albums/${albumId}`);
   revalidatePath("/library");
-  if (leave) redirect(`/albums/${albumId}`);
+  if (leave) redirect(`/albums/${albumId}?tab=books`);
   return {};
 }

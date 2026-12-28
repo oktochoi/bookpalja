@@ -406,3 +406,75 @@
 - 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 328개 통과. e2e 96개 중 95개 통과. 나머지 1개(books)는 새 버튼과 선택자가 겹쳐 실패했고, 고친 뒤 books 7개와 orders 4개를 다시 돌려 모두 통과(서버를 막 켠 직후의 첫 화면이 5초를 넘겨 한 번 더 돌렸다). 첫 화면·편집·앨범을 390/768/1440px에서 가로 넘침 검사와 눈으로 확인.
 - 하지 않은 것: 실제 Supabase에 SQL 적용과 탈퇴·자동 갱신 확인, 휴대폰 카카오톡에서 외부 브라우저 열기, 배포, 법률 확인.
 - 다음: 사용자가 ADMIN.md 1번의 13번 SQL을 적용한다.
+
+### 2026-12-28 | AI 역할 여섯의 사용자 테스트 (코드 변경 없음)
+- 앞의 가입·초대·탈퇴·주문 작업을 공개 사이트에 배포했다(main 544245c). 20261231000000 SQL이 실제 Supabase에 적용된 것을 읽기 요청으로 확인했다. 탈퇴와 자동 갱신은 실제 사이트에서 아직 확인하지 않았다.
+- 결과: docs/research/(USER_TEST_REPORT, UX_FRICTION_POINTS, UI_IMPROVEMENT_PLAN), 역할별 보고서와 스크린샷. 공개 사이트는 보기만 했고, 로그인 이후는 같은 코드의 테스트 서버와 테스트 DB를 썼다.
+- 다시 해 보고 확인한 것: 내보낸 친구의 선물 링크가 계속 열림, 새 사진이 글을 덮음, 한 줄 글이 납작해짐. 코드로 확인한 것: 인쇄 허락 없는 사진이 있으면 주소를 적은 뒤에야 주문이 거절됨.
+- 하지 않은 것: 실제 사람과 실제 휴대폰의 테스트, 주문 신청.
+- 다음: UI_IMPROVEMENT_PLAN.md의 묶음 1. 정할 것 Q1~Q6은 사용자의 답이 필요하다.
+
+### 2026-12-28 | 사용자 테스트 개선 1단계: 선물과 인쇄의 허락
+- 목표: IMPLEMENTATION_PLAN.md 1단계(B1, B2, B3).
+- 실제 변경 파일: supabase/migrations/20270101000000_consent.sql(신규)과 rollback, lib/consent.ts(신규), features/(memories/sharing-fields, friends/join-form·consent-tools 신규, friends, sharing), app/(albums, books/[bookId]/share, gift, read, library), tests/db/consent.test.ts·e2e/consent.spec.ts(신규), docs/.
+- 동작: 앨범에서 보기·선물·인쇄를 따로 허락한다. 나가거나 내보내진 사람의 선물 링크가 꺼진다. 방장이 앨범의 모든 선물 링크를 보고 끈다. 종이책 허락을 부탁하고 답한다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 335개, e2e 전체 통과(materials 1개는 컴퓨터가 잠들어 끊긴 뒤 다시 실행해 통과). 새 SQL이 없는 DB에서 friends·sharing·people 9개 통과.
+- 실기기 검사: 없음. 실제 Supabase에는 새 SQL 적용 전.
+- 미해결: 이 SQL 전에 나간 사람이 만든 링크를 한꺼번에 끌지는 사용자가 정한다.
+- 관련 결정 문서: DECISIONS.md ADR-037.
+
+### 2026-12-28 | 사용자 테스트 개선 2단계: 종이책 주문
+- 목표: IMPLEMENTATION_PLAN.md 2단계(A2, B3, B4, C11, C13).
+- 실제 변경 파일: lib/print/(check 신규, book), lib/orders.ts, features/orders/(book-check 신규, actions, order-form), features/editor/(print-check 삭제, photo-grid, book-editor, book-preview, book-reader, spread-strip), features/friends/news-about-people.tsx, components/book-hidden.tsx(신규), app/books/[bookId]/(edit, order, share), app/albums/[albumId]/books/new, tests/print/check.test.ts(신규), e2e/. 새 SQL 없음.
+- 동작: 어디서 와도 주소를 쓰기 전에 같은 검사를 본다. 막힌 사진은 작은 사진, 올린 사람, 쪽과 함께 보이고, 누르면 편집기에서 그 부분이 골라진다. 사진 고르는 창은 인쇄 허락이 없는 사진에만 점을 찍는다. 가격이 있으면 한 권 값이 처음부터, 수량과 합계가 주소보다 먼저 보인다.
+- 고친 결함: 주소를 쓰는 동안 허락이 거두어지면 쓴 주소가 사라졌다. 화면을 열자마자 온 부탁과 답은 최대 1분 늦게 보였다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 338개, e2e 전체 통과. 새 SQL이 없는 DB에서 orders 4개·friends 2개 통과. 주문과 사진 고르기 화면은 390·768·1440px에서 가로 넘침 없음.
+- 실기기/실물 검사: 없음. 실제 결제와 주문은 하지 않았다.
+- 다음: 3단계 편집기.
+- 관련 결정 문서: DECISIONS.md ADR-038.
+
+### 2026-12-28 | 사용자 테스트 개선 3단계: 편집기
+- 목표: IMPLEMENTATION_PLAN.md 3단계(B6, B7, C12, D4, D5, D9).
+- 실제 변경 파일: features/editor/(arrange, book-canvas, book-editor, element-ops, element-panel, font-picker, on-paper, use-media), lib/print/page-layouts.ts, tests/editor/arrange.test.ts, tests/print/page-layouts.test.ts, e2e/(free-editing, book-editor, fonts, books, edit-together, presence, consent, lab, book-steps). 새 SQL 없음.
+- B7의 원인: 손잡이가 눌리는 범위가 낮은 글 상자를 모두 덮어서, 글을 끌면 크기가 바뀌었다.
+- 동작: 글과 작은 것의 손잡이는 바깥에 있다. 한 줄 글은 좌우로 너비만 바꾼다. 글 상자는 글보다 낮아지지 않는다. 새 사진과 글은 지금 쪽의 빈자리, 조금 작게, 옆쪽 순서로 놓이고, 자리가 없으면 놓을 곳을 묻는다. 글꼴을 고르면 목록이 닫히고 글자 크기를 숫자로 쓴다. 상태는 저장 중·저장됨·연결 끊김·저장 안 됨. 휴대폰에서는 글을 쓰는 동안 그 쪽이 커지고 아래 도구가 숨는다. "사진 한 장"은 쪽 가운데에 놓인다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 341개, 편집기와 공동 편집을 포함한 e2e 68개 통과. 390·768·1024·1440px 화면 확인.
+- 실기기 검사: 없음. 휴대폰 키보드가 올라온 화면은 창 높이를 줄여 흉내만 냈다.
+- 다음: 4단계 책 만들기.
+
+### 2026-12-28 | 사용자 테스트 개선 4단계: 책 만들기
+- 목표: IMPLEMENTATION_PLAN.md 4단계(B5, D1, C15).
+- 실제 변경 파일: lib/print/(themes, covers, draft 신규, page-layouts, new-book), lib/(books, albums), features/books/(new-book-form, theme-samples 신규, actions, book-shelf), features/editor/(spread-picture 신규, layout-picker, photo-grid, album-picker, spread-strip, book-editor), features/albums/album-form.tsx, app/(albums/[albumId]/books/new, books/[bookId]/edit), scripts/template-samples.ts, assets/templates/, tests/print/, e2e/(templates 신규, books, covers, book-steps). 새 SQL 없음.
+- 동작: 새 책은 "템플릿으로 시작하기"(스타일 → 기록 → 미리보기 → 만들기)와 "자유롭게 만들기" 중에서 고른다. 확정하기 전에는 아무것도 저장하지 않는다. 스타일 4가지, 배치 10가지. 표지는 앨범의 색·제목·디자인을 이어받는다. 앨범 만들기에서 "커스텀"을 고르면 설정이 화면 안으로 들어온다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 통과. e2e 107개 중 106개 통과, 나머지 1개(memories)는 네 묶음을 동시에 돌리는 동안 5초를 넘겼고 따로 다시 돌려 9개 모두 통과. 2027년 SQL이 없는 DB에서 templates·books 10개 중 9개 통과. 남은 1개는 화면 검사이며 "아직 없는 함수"라는 개발 모드 서버 기록이 콘솔 오류로 잡힌 것이다. 390·768·1024·1440px 화면 확인.
+- 실기기/실물 검사: 없음. 스타일이 종이에서 어떻게 보이는지 확인하지 않았다.
+- 다음: 5단계 앨범.
+- 관련 결정 문서: DECISIONS.md ADR-039.
+
+### 2026-12-28 | 사용자 테스트 개선 5단계: 앨범
+- 목표: IMPLEMENTATION_PLAN.md 5단계(B8, C6, C7, C8, C10, D2).
+- 실제 변경 파일: supabase/migrations·rollback/20270101010000_album_news.sql(신규), app/albums/[albumId]/(page, memories/[memoryId]), app/library, features/memories/(day-list·photo-viewer 신규, new-memory-form, memory-fields, memory-card 삭제), features/albums/(see-album 신규, actions, album-card), lib/(photo-date 신규, memories), 호칭을 바꾼 화면들, tests/, e2e/(album 신규 외), docs/.
+- 동작: 앨범 위에 기록 기간과 사진·기록 수. "추억 모음"과 "우리의 책" 탭. 날짜별 사진, 크게 보기(누르기, 화살표, 손가락, 뒤로 가기). 촬영일로 날짜 채우기, 날짜가 섞이면 고르기. 10장이 넘으면 빠진 사진 이름을 사진 위에 알림. 올리는 동안 진행 막대. 휴대폰에서 고른 사진은 한 줄. 다른 멤버의 새 기록이 저절로 보이고 책장에 "새 기록 N개". 호칭은 멤버.
+- 고친 결함: 새 소식을 읽는 순간에 사진을 열면 바로 닫혔다(Next가 주소를 되돌림). 멤버가 인쇄 허락을 거두면 주문 화면에도 바로 보인다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 368개, e2e 111개 통과. 2027년 SQL이 없는 DB에서 album·memories 13개 중 11개 통과. 남은 2개는 새 SQL이 있어야 하는 "저절로 보이기"와, "아직 없는 함수"라는 개발 모드 서버 기록이다. 390·768·1024·1440px 화면 확인.
+- 실기기 검사: 없음. 손가락으로 넘기기는 터치 이벤트로 흉내 냈다. 실제 Supabase에는 새 SQL 적용 전. HEIC 사진의 촬영일은 실제 파일로 확인하지 못했다.
+- 다음: 6단계 초대·정책.
+- 관련 결정 문서: DECISIONS.md ADR-040.
+
+### 2026-12-28 | 사용자 테스트 개선 6단계: 초대와 정책
+- 목표: IMPLEMENTATION_PLAN.md 6단계(A1, C1, C2, C3, C4, C5, C9, C14).
+- 실제 변경 파일: app/(invite/[token], library, auth/set-password 신규, auth/confirm, about, help, privacy, terms), features/auth/(actions, auth-form), features/albums/(album-card, album-form), features/editor/album-picker.tsx, components/ui/arrival-toast.tsx(신규), lib/sharing.ts, supabase/templates/change-email.html, docs/LAUNCH_CHECKLIST.md(신규), e2e/. 새 SQL 없음.
+- 동작: 초대 화면이 앨범 이름, 무엇을 하는 앨범인지, 어떻게 열리는지, 누가 보는지 말한다. 사진은 보여 주지 않는다. 카카오톡 안에서는 "나중에도 이 앨범을 보려면 다른 브라우저에서 참여해 주세요."가 먼저 나온다. 기다리는 앨범은 책장에 표지로 보이고 승인되면 저절로 열린다. 이름만으로 참여한 사람은 "비밀번호를 정해 주세요 → 계정 만들기 → 계정을 만들었어요"를 본다. 공개 범위는 어디서나 같은 문장이다. 있지도 않은 비공개 기록 안내를 지웠다.
+- 정책: 처리방침, 약관, 문의의 구조와 문구는 있고 지금의 허락 규칙에 맞췄다. 운영자, 연락처, 보관 기간, 환불 기준이 정해지지 않아 공개 사이트에서는 열리지 않는다. 정할 것은 LAUNCH_CHECKLIST.md에 있다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. 관련 e2e(friends, people, emails, accounts, covers, footer, notices, live) 32개 통과.
+- 실기기 검사: 없음. 카카오톡은 브라우저 이름만 흉내 냈고, 외부 브라우저 열기는 실제 앱에서 확인하지 못했다.
+- 다음: 7단계 화면과 문구.
+
+### 2026-12-28 | 사용자 테스트 개선 7단계: 화면과 문구
+- 목표: IMPLEMENTATION_PLAN.md 7단계(D3, D6, D7, D8, D10, D11)와 결과 문서.
+- 실제 변경 파일: app/page.tsx, features/landing/mailer.tsx, components/site-footer.tsx, scripts/landing-books.ts, assets/landing/(책 그림 5개), e2e/landing.spec.ts, tests/db/album-news.test.ts, docs/(DESIGN·UX_IMPROVEMENT_LOG·TEST_REPORT 신규, SECURITY_CHECKLIST, IMPLEMENTATION_PLAN, LAUNCH_CHECKLIST), AGENTS.md. 새 SQL 없음.
+- 동작: 랜딩의 구역은 1024px부터만 화면 높이를 채운다. 배송과 마지막 구역은 768px부터 두 칸이다. 배송 봉투를 다시 그리고 예시 그림이라고 적었다. 예시 책의 글을 키웠다. 되풀이되던 "모아" 제목과 하단 문구를 바꿨다. 푸터 링크는 어느 넓이에서나 44px 높이다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. e2e 111개 통과. `npm test`는 368개 통과. 처음에는 album-news 테스트가 가끔 실패했고, 테스트 DB의 밀리초 시계 때문이어서 테스트를 고쳤다. 390·768·1024·1440px 화면 확인.
+- 실기기 검사: 없음.
+- 미해결: 예시 책의 긴 글은 390px에서 여전히 작다. 봉투는 실제 인쇄본 사진으로 바꿔야 한다.
+- 다음: 사용자가 ADMIN.md 14, 15번 SQL을 적용한 뒤 운영 배포, 실기기 확인. LAUNCH_CHECKLIST.md의 결정.
