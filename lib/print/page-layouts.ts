@@ -1,5 +1,5 @@
 import { type Frame, roundMm } from "./frame";
-import { PAGE_WIDTH_MM } from "./page-schema";
+import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "./page-schema";
 
 /** Ready-made arrangements for one A5 page. They only place things; everything stays movable. */
 export const PAGE_LAYOUTS = {
@@ -16,11 +16,11 @@ const GAP = 4;
 export function photoFrames(layout: PageLayout, photos: { width: number; height: number }[]): Frame[] {
   const shown = photos.slice(0, PAGE_LAYOUTS[layout].photos);
   if (layout === "one") {
-    // The whole photo, uncropped, as large as fits.
+    // The whole photo, uncropped, as large as fits, in the middle of the page.
     return shown.map(({ width, height }) => {
       const scale = Math.min(AREA.w / width, AREA.h / height);
       const [w, h] = [roundMm(width * scale), roundMm(height * scale)];
-      return { x: roundMm(AREA.x + (AREA.w - w) / 2), y: AREA.y, w, h, rotation: 0 };
+      return { x: roundMm(AREA.x + (AREA.w - w) / 2), y: roundMm((PAGE_HEIGHT_MM - h) / 2), w, h, rotation: 0 };
     });
   }
   const [w, h] = [(AREA.w - GAP) / 2, (AREA.h - GAP) / 2];

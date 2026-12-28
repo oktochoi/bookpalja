@@ -131,18 +131,27 @@ export function snap(values: number[], lines: number[], reach: number): { by: nu
   return best;
 }
 
-/** The spot nearest to the middle of a page where something covers nothing else; the middle when there is none. */
-export function freeSpot(elements: PageElement[], left: number, w: number, h: number): { x: number; y: number } {
-  const middle = { x: left + (PAGE_WIDTH_MM - w) / 2, y: (PAGE_HEIGHT_MM - h) / 2 };
+/** The free spot nearest to where something is wanted on a page (its middle by default), covering nothing. Null: there is none. */
+export function findSpot(elements: PageElement[], left: number, w: number, h: number, want = { x: (PAGE_WIDTH_MM - w) / 2, y: (PAGE_HEIGHT_MM - h) / 2 }): { x: number; y: number } | null {
   const boxes = elements.map(bounds);
   const STEP_MM = 6;
-  let best = middle;
+  let best: { x: number; y: number } | null = null;
   let least = Infinity;
-  for (let y = middle.y % STEP_MM; y + h <= PAGE_HEIGHT_MM; y += STEP_MM) for (let x = (middle.x - left) % STEP_MM; x + w <= PAGE_WIDTH_MM; x += STEP_MM) {
+  for (let y = want.y % STEP_MM; y + h <= PAGE_HEIGHT_MM - SAFE_MARGIN_MM; y += STEP_MM) for (let x = want.x % STEP_MM; x + w <= PAGE_WIDTH_MM - SAFE_MARGIN_MM; x += STEP_MM) {
+    if (x < SAFE_MARGIN_MM || y < SAFE_MARGIN_MM) continue;
     const spot = { left: left + x, right: left + x + w, top: y, bottom: y + h };
-    if (x < SAFE_MARGIN_MM || x + w > PAGE_WIDTH_MM - SAFE_MARGIN_MM || y < SAFE_MARGIN_MM || y + h > PAGE_HEIGHT_MM - SAFE_MARGIN_MM) continue;
-    const away = Math.hypot(spot.left - middle.x, y - middle.y);
-    if (away < least && !boxes.some((box) => touches(box, spot))) [least, best] = [away, { x: spot.left, y }];
+    const away = Math.hypot(x - want.x, y - want.y);
+    if (away < least && !boxes.some((box) => touches(box, spot))) [least, best] = [away, { x: roundMm(spot.left), y: roundMm(y) }];
   }
-  return { x: roundMm(best.x), y: roundMm(best.y) };
+  return best;
+}
+/** For what may lie on other things, such as stickers: the middle when nothing is free. */
+export const freeSpot = (elements: PageElement[], left: number, w: number, h: number) =>
+  findSpot(elements, left, w, h) ?? { x: roundMm(left + (PAGE_WIDTH_MM - w) / 2), y: roundMm((PAGE_HEIGHT_MM - h) / 2) };
+
+/** Around a chosen point, but not over the edges of the page that was pointed at. */
+export function spotAround(point: { x: number; y: number }, w: number, h: number): { x: number; y: number } {
+  const left = point.x < PAGE_WIDTH_MM ? 0 : PAGE_WIDTH_MM;
+  const inside = (value: number, room: number) => Math.max(SAFE_MARGIN_MM, Math.min(value, room - SAFE_MARGIN_MM));
+  return { x: roundMm(left + inside(point.x - left - w / 2, PAGE_WIDTH_MM - w)), y: roundMm(inside(point.y - h / 2, PAGE_HEIGHT_MM - h)) };
 }

@@ -21,7 +21,7 @@ export async function open(page: Page) {
 }
 export async function addPhoto(page: Page, buffer: Buffer) {
   const count = await items(page).count();
-  await page.getByLabel("사진", { exact: true }).setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
+  await page.locator('input[type="file"]').setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
   await expect(items(page)).toHaveCount(count + 1);
 }
 export async function save(page: Page) {

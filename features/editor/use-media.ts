@@ -14,3 +14,16 @@ export function useMedia(media: string) {
     () => true,
   );
 }
+
+/** The height an on-screen keyboard leaves, while asked for; null where that is unknown. */
+export function useHeightLeft(asked: boolean) {
+  return useSyncExternalStore(
+    (notify) => {
+      const view = asked ? window.visualViewport : null;
+      view?.addEventListener("resize", notify);
+      return () => view?.removeEventListener("resize", notify);
+    },
+    () => (asked && window.visualViewport ? Math.round(window.visualViewport.height) : null),
+    () => null,
+  );
+}

@@ -3,7 +3,7 @@ import { FAKE, file, jpeg } from "./accounts";
 
 export const items = (page: Page) => page.getByTestId("book-canvas").locator("[data-element-id]");
 export const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
-export const saved = (page: Page) => expect(page.getByRole("status").filter({ hasText: /^(모든 변경사항 )?저장됨$/ })).toBeVisible();
+export const saved = (page: Page) => expect(page.getByRole("status").filter({ hasText: /^저장됨$/ })).toBeVisible();
 
 export async function write(page: Page, album: string, colors: string[], caption: string, day: string, choose?: () => Promise<void>) {
   await page.goto(`${album}/memories/new`);

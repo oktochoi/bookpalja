@@ -54,12 +54,12 @@ test("the same edits give the same coordinates on a phone, tablet and PC", async
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await addText(page); // page 3: x 162, y 145, 120 x 10
     await drag(page, [[200, 150], [198, 120], [195, 100]]); // move by -5, -50
-    await drag(page, [[277, 105], [270, 115], [257, 135]]); // bottom-right handle by -20, +30
+    await drag(page, [[286, 100], [279, 104], [266, 110]]); // the right side by -20: one line has no height to pull
     await save(page);
     results.push(saved().document.spreads[1].elements[0]);
   }
   for (const element of results) {
-    const expected = { x: 157, y: 95, w: 100, h: 40 };
+    const expected = { x: 157, y: 95, w: 100, h: 10 };
     for (const key of ["x", "y", "w", "h"] as const) {
       expect(Math.abs(element[key] - expected[key]), `${key}: ${element[key]}`).toBeLessThanOrEqual(0.3);
     }
@@ -130,7 +130,7 @@ test("words are typed on the paper, changed again and thrown away", async ({ pag
     await expect(typing).toBeFocused();
     await page.keyboard.type("Hello");
     await page.keyboard.press("Backspace"); // takes a letter, not the whole text
-    await drag(page, [[40, 40], [40, 40]]); // press empty paper
+    await drag(page, [[200, 40], [200, 40]]); // press empty paper
     await expect(typing).toHaveCount(0);
     await expect(items(page)).toHaveText("Hell");
 
@@ -227,17 +227,17 @@ test("undo, redo and the eraser work a stroke at a time", async ({ page }) => {
 test("keyboard still moves an element after resizing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  await addText(page);
+  await addText(page, "하나\n둘\n셋\n넷");
   await items(page).focus();
-  await drag(page, [[282, 155], [290, 180], [300, 195]]); // corner now outside the page
-  await drag(page, [[300, 195], [295, 198], [292, 195]]); // and can be brought back
+  await drag(page, [[287, 177], [295, 202], [305, 217]]); // corner now outside the page
+  await drag(page, [[305, 217], [300, 220], [297, 217]]); // and can be brought back
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Shift+ArrowUp");
   await save(page);
   const { x, y, w, h } = saved().document.spreads[1].elements[0];
   expect([x, y]).toEqual([161, 140]);
   expect(Math.abs(w - 130)).toBeLessThanOrEqual(0.3);
-  expect(Math.abs(h - 50)).toBeLessThanOrEqual(0.3);
+  expect(Math.abs(h - 67.1)).toBeLessThanOrEqual(0.3); // four lines and 40
 });
 
 test("explains refused photos, and leaves print problems for later", async ({ page }) => {

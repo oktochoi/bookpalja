@@ -30,10 +30,20 @@ export function withFrame(element: PageElement, frame: Partial<Frame>, assets: A
   return next;
 }
 
+/** As low as a box can be without cutting its words off. */
+export const heightOfWords = (element: TextElement) => Math.ceil(layoutText(element).heightMm * 10) / 10;
+
+/** A text box that was pulled at, never lower than its words. `up`: the top was pulled, so the bottom stays. */
+export function withWordsInside(element: PageElement, up: boolean): PageElement {
+  if (element.type !== "text") return element;
+  const short = heightOfWords(element) - element.h;
+  return short > 0 ? { ...element, h: roundMm(element.h + short), ...(up && { y: roundMm(element.y - short) }) } : element;
+}
+
 /** Changes words or their look; the box grows so that nothing is cut off. */
 export function withText(element: TextElement, patch: Partial<TextElement>): TextElement {
   const next = { ...element, ...patch };
-  return { ...next, h: Math.max(element.h, Math.ceil(layoutText(next).heightMm * 10) / 10) };
+  return { ...next, h: Math.max(element.h, heightOfWords(next)) };
 }
 
 /** Turns spread-space pen points into a stroke whose frame hugs the ink. */

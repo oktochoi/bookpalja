@@ -95,7 +95,7 @@ test("people see who is there, where they look and what they hold", async ({ pag
   await owner.getByRole("button", { name: "하린 내보내기" }).click();
   await owner.getByRole("button", { name: "내보내기", exact: true }).filter({ visible: true }).last().click();
   await expect(friend.getByText("더 이상 이 책을 고칠 수 없어요.", { exact: false })).toBeVisible();
-  await expect(status(friend)).toHaveText("접근 권한이 변경되었어요");
+  await expect(status(friend)).toHaveText("권한 없음");
   await expect(others(friend)).toHaveCount(0);
   await expect(others(page)).toHaveCount(0);
   await friend.context().close();

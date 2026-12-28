@@ -9,14 +9,14 @@ import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { TooltipLayer } from "@/components/ui/tooltip";
 import { BookMenu } from "@/features/books/book-tools";
-import { type BookDocument, addSheet, bookSpreads, bounds, canAddSheet, canCopySpread, canRemoveSheet, copySpread, fillFrame, isOneSheet, moveSpread, pageName, pageOffset, removeSheet, spreadName, spreadOfPage, takeOutSpread } from "@/lib/print/book";
+import { type BookDocument, SPREAD_WIDTH_MM, addSheet, bookSpreads, bounds, canAddSheet, canCopySpread, canRemoveSheet, copySpread, fillFrame, isOneSheet, moveSpread, pageName, pageOffset, removeSheet, spreadName, spreadOfPage, takeOutSpread } from "@/lib/print/book";
 import { newId } from "@/lib/new-id";
-import { roundMm } from "@/lib/print/frame";
+import { type Frame, roundMm } from "@/lib/print/frame";
 import { coverCrop } from "@/lib/print/image-fit";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, type PageElement, type TextElement } from "@/lib/print/page-schema";
 import { type PageLayout, photoFrames } from "@/lib/print/page-layouts";
 import { cn } from "@/lib/utils";
-import { align, copies, freeSpot, restack } from "./arrange";
+import { align, copies, findSpot, freeSpot, restack, spotAround } from "./arrange";
 import { AlbumPicker, type AlbumWords } from "./album-picker";
 import { BookCanvas } from "./book-canvas";
 import { BookPreview } from "./book-preview";
@@ -41,8 +41,10 @@ import { movingOf, withMoving } from "./moving";
 import { useRoom } from "./use-room";
 import { useTextHold } from "./use-text-hold";
 import { useSharedBook } from "./use-shared-book";
-import { WIDE, useMedia } from "./use-media";
+import { WIDE, useHeightLeft, useMedia } from "./use-media";
 
+/** Something without a free place, until a place is pressed. */
+type Placing = { w: number; h: number; make: (frame: Frame) => PageElement; typed: boolean };
 type Message = { tone: "info" | "error"; text: string };
 const PENS: { name: string; pen: Pen }[] = [
   { name: "사인펜", pen: { color: "#3248be", widthMm: 0.8 } },
@@ -61,6 +63,8 @@ const PDF_ERRORS: Record<string, string> = {
 const ROOMY = "(min-width: 1024px)";
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const MOVED_MS = 1500;
+/** Where words start on an empty page: under a photo. */
+const TEXT_TOP_MM = 145;
 const ZOOMS = [1, 1.25, 1.5, 2, 3];
 /** Enough room to type on the paper, and no on-screen keyboard covering it. */
 const TYPE_ON_PAPER = "(min-width: 768px) and (pointer: fine)";
@@ -120,6 +124,8 @@ export function BookEditor({
   const [helping, setHelping] = useState(false);
   const [sheet, setSheet] = useState<"pages" | "settings" | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  /** Made larger only for typing. */
+  const [lent, setLent] = useState(false);
   /** How much larger than fitting the paper is drawn; phones show one page instead. */
   const [zoom, setScale] = useState(1);
   /** Settings at the side: null until chosen, then as wide screens have room for it. */
@@ -136,6 +142,7 @@ export function BookEditor({
   const [editingId, setEditingId] = useState<string | null>(null);
   /** The text whose words are being changed in the settings. */
   const [panelId, setPanelId] = useState<string | null>(null);
+  const [placing, setPlacing] = useState<Placing | null>(null);
   const [picking, setPicking] = useState<"add" | "swap" | "layout" | "material" | null>(null);
   const [seenTitle, setSeenTitle] = useState(album?.title);
   if (album && album.title !== seenTitle) {
@@ -225,6 +232,9 @@ export function BookEditor({
   const selected = chosen.length === 1 ? chosen[0] : null;
   const cropping = tool === "select" && selected?.type === "image" && !selected.locked && selected.id === croppingId;
   const editing = tool === "select" && selected?.type === "text" && selected.id === editingId ? selected : null;
+  /** Typing on a phone: the keyboard needs the room of the tools. */
+  const cramped = !!editing && !wide;
+  const heightLeft = useHeightLeft(cramped);
   const dirty = book !== stored;
   const typingIn = editing?.id ?? (panelId !== null && selected?.id === panelId ? panelId : null);
   const room = useRoom(shared.gone ? null : (bookId ?? null), session, { spread: book.spreads[index].id, part: chosenIds[0] ?? null, typing: !!typingIn, moving: movingIds.length ? movingOf(elements.filter((el) => movingIds.includes(el.id))) : undefined });
@@ -284,6 +294,7 @@ export function BookEditor({
   const endEditing = () => {
     if (editing && !editing.text.trim()) remove(editing.id);
     setEditingId(null);
+    if (lent) { setZoomed(false); setLent(false); }
   };
   const selectAll = (ids: readonly string[]) => {
     const id = ids.length === 1 ? ids[0] : null;
@@ -299,7 +310,15 @@ export function BookEditor({
     if (!element || element.locked) return;
     select(id);
     if (element.type === "image") setCroppingId(id);
-    else if (element.type === "text" && !isTaken(id)) setEditingId(id);
+    else if (element.type === "text" && !isTaken(id)) startTyping(id, element);
+  };
+  /** Phones show the page that is written on, and the whole book again afterwards. */
+  const startTyping = (id: string, { x, w }: PageElement) => {
+    setEditingId(id);
+    if (wide || (zoomed && !lent)) return;
+    setPage(spread[x + w / 2 < PAGE_WIDTH_MM ? 0 : 1]);
+    setZoomed(true);
+    setLent(true);
   };
   const copy = () => {
     if (!chosen.length) return;
@@ -341,6 +360,7 @@ export function BookEditor({
   };
   const goToSpread = (next: number) => goToPage(spreads[next][next === 0 ? 1 : 0]);
   const pickTool = (next: Tool) => {
+    setPlacing(null);
     setTool(next);
     if (next !== "select") select(null);
   };
@@ -377,26 +397,38 @@ export function BookEditor({
   }
   function addPhoto(assetId: string, size: AssetInfo) {
     const scale = Math.min(110 / size.width, 110 / size.height);
-    const frame = { w: roundMm(size.width * scale), h: roundMm(size.height * scale) };
+    const sizes = [1, 0.8, 0.6].map((share) => ({ w: roundMm(size.width * scale * share), h: roundMm(size.height * scale * share) }));
     setAssets((all) => ({ ...all, [assetId]: size }));
-    addAndSelect({
-      type: "image",
-      ...nextElement(),
-      assetId,
-      x: roundMm(pageOffset(current) + (PAGE_WIDTH_MM - frame.w) / 2),
-      y: 20,
-      ...frame,
-      rotation: 0,
-      crop: coverCrop(size, frame),
-    });
+    putInRoom(sizes, 20, (frame) => ({ type: "image", ...nextElement(), assetId, ...frame, crop: coverCrop(size, frame) }));
+  }
+  /** Where nothing is covered: on this page, a little smaller if need be, or on the one beside it. Otherwise the place is asked for. */
+  function putInRoom(sizes: { w: number; h: number }[], top: number, make: Placing["make"], typed = false) {
+    // The back of a book is not simply more room for its front.
+    const pages = index === 0 ? [current] : [current, ...spread.filter((shown) => shown !== current)];
+    for (const onto of pages) for (const { w, h } of sizes) {
+      const spot = findSpot(elements, pageOffset(onto), w, h, { x: (PAGE_WIDTH_MM - w) / 2, y: top });
+      if (!spot) continue;
+      setPage(onto);
+      return place(make({ ...spot, w, h, rotation: 0 }), typed);
+    }
+    endEditing();
+    select(null);
+    setTool("select");
+    setPlacing({ ...sizes.at(-1)!, make, typed });
+  }
+  function place(element: PageElement, typed: boolean) {
+    setPlacing(null);
+    // Another spread may be open by now.
+    const id = addAndSelect({ ...element, zIndex: nextElement().zIndex });
+    if (typed) startTyping(id, element);
   }
 
-  function addText(words: Partial<TextElement> = {}) {
-    const text = withText({
+  const textFrom = (words: Partial<TextElement>) =>
+    withText({
       type: "text",
       ...nextElement(),
       x: pageOffset(current) + 14,
-      y: 145,
+      y: TEXT_TOP_MM,
       w: 120,
       h: 10,
       rotation: 0,
@@ -407,14 +439,15 @@ export function BookEditor({
       color: "#22241f",
       align: "left",
     }, words);
-    // Goes under whatever is already there, as long as the page has room.
+  /** Under what is already there, as long as this page has room. */
+  function putText(words: Partial<TextElement> = {}, typed = false) {
+    const make = (frame: Partial<Frame>) => textFrom({ ...frame, ...words });
     const boxes = elements.filter((el) => el.type !== "stroke").map(bounds).sort((a, b) => a.top - b.top);
-    let y = text.y;
-    for (const box of boxes) {
-      const beside = box.right <= text.x || box.left >= text.x + text.w;
-      if (!beside && box.top < y + text.h && box.bottom > y) y = roundMm(box.bottom + 2);
-    }
-    return addAndSelect(y + text.h <= PAGE_HEIGHT_MM - 8 ? { ...text, y } : text);
+    const { h, w } = make({});
+    const x = pageOffset(current) + (PAGE_WIDTH_MM - w) / 2;
+    let y = TEXT_TOP_MM;
+    for (const box of boxes) if (box.right > x && box.left < x + w && box.top < y + h && box.bottom > y) y = roundMm(box.bottom + 2);
+    putInRoom([w, 90, 60].map((width) => ({ w: width, h: make({ w: width }).h })), y + h <= PAGE_HEIGHT_MM - 8 ? y : TEXT_TOP_MM, make, typed);
   }
   const free = (w: number, h: number) => ({ ...freeSpot(elements, pageOffset(current), w, h), w, h, rotation: 0 });
   function addMaterial(material: Material) {
@@ -440,7 +473,7 @@ export function BookEditor({
   function placeLayout(layout: PageLayout, onto: number, photos: AlbumPhoto[]) {
     setPicking(null);
     setPage(onto);
-    if (layout === "letter") return setEditingId(addText({ x: pageOffset(onto) + 14, y: 30, lineHeight: 1.9 }));
+    if (layout === "letter") return place(textFrom({ x: pageOffset(onto) + 14, y: 30, lineHeight: 1.9 }), true);
     endEditing();
     setAssets((all) => ({ ...all, ...Object.fromEntries(photos.map(({ id, ...size }) => [id, size])) }));
     const frames = photoFrames(layout, photos);
@@ -478,6 +511,7 @@ export function BookEditor({
 
   const onKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
     const target = event.target as HTMLElement;
+    if (placing && event.key === "Escape") return setPlacing(null);
     if (event.defaultPrevented || picking || previewing || target.closest("input, textarea, select, dialog")) return;
     const command = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
@@ -576,10 +610,11 @@ export function BookEditor({
     : [];
 
   const status = busy ?? (!bookId ? (dirty ? "저장하지 않은 변경이 있어요" : labRevision ? "저장됨" : "새 책")
-    : shared.gone ? "접근 권한이 변경되었어요"
-    : shared.problem ? "저장하지 못한 변경사항이 있어요"
-    : shared.saving || dirty ? "저장 중…"
-    : shared.live === false ? "연결이 끊어졌어요. 다시 연결하는 중…" : "모든 변경사항 저장됨");
+    // Short, for phones; what went wrong is told in full under it.
+    : shared.gone ? "권한 없음"
+    : shared.problem ? "저장 안 됨"
+    : shared.saving || dirty ? "저장 중"
+    : shared.live === false ? "연결 끊김" : "저장됨");
   const whereIs = (id: string | null) => {
     const at = book.spreads.findIndex((s) => s.id === id);
     return at < 0 ? null : spreadName(spreads[at]);
@@ -673,7 +708,7 @@ export function BookEditor({
   );
 
   return (
-    <div className="flex h-dvh min-h-[560px] flex-col">
+    <div className="flex h-dvh min-h-[560px] flex-col" style={heightLeft === null ? undefined : { height: heightLeft, minHeight: 0 }}>
       <header className="flex h-[60px] shrink-0 items-center gap-1 border-b bg-background px-4 lg:h-16">
         {album && <Button asChild variant="ghost" size="icon" className="-ml-2 shrink-0"><Link href={album.href} aria-label="앨범으로" onClick={(event) => leave(event, album.href)}><ArrowLeft /></Link></Button>}
         <div className="mr-auto min-w-0">
@@ -712,7 +747,7 @@ export function BookEditor({
           words={picking === "swap" ? null : album.words}
           used={usedPhotos}
           onPhoto={({ id, ...size }) => { (picking === "swap" ? swapPhoto : addPhoto)(id, size); setPicking(null); }}
-          onWords={(text, memoryId, small) => { addText({ text, memoryId, ...(small && { sizePt: 9, color: "#686a63" }) }); setPicking(null); }}
+          onWords={(text, memoryId, small) => { putText({ text, memoryId, ...(small && { sizePt: 9, color: "#686a63" }) }); setPicking(null); }}
           onClose={() => setPicking(null)}
         />
       )}
@@ -732,22 +767,28 @@ export function BookEditor({
         </div>
       )}
 
+      {placing && (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-2 border-b bg-secondary py-1 pl-4 pr-2 text-sm">
+          <p role="status" className="mr-auto break-keep py-2 font-bold text-primary">빈자리가 없어요. 놓을 곳을 눌러 주세요.</p>
+          <Button variant="ghost" onClick={() => setPlacing(null)}>취소</Button>
+        </div>
+      )}
       {editing && !typeOnPaper && <TextStrip key={editing.id} element={editing} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
-        <EditorTools
+        {!cramped && <EditorTools
           tool={tool}
           onTool={pickTool}
           onTemplate={album && (() => setPicking("layout"))}
           onPhoto={album ? () => setPicking("add") : { upload, disabled: !!busy }}
-          onText={() => setEditingId(addText())}
+          onText={() => putText({}, true)}
           onMaterial={materials ? () => setPicking("material") : undefined}
-        />
+        />}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-desk">
           <div className="flex shrink-0 items-center px-2 pt-1 md:hidden">
             {avatars("")}
             <IconButton label="도움말" className="ml-auto" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
-            <IconButton label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => setZoomed(!zoomed)}>{zoomed ? <ZoomOut /> : <ZoomIn />}</IconButton>
+            <IconButton label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => { setZoomed(!zoomed); setLent(false); }}>{zoomed ? <ZoomOut /> : <ZoomIn />}</IconButton>
           </div>
           <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:px-5 md:pb-2 md:pt-4", scale > 1 && "overflow-hidden !p-0")}>
             <div ref={viewRef} className={cn("grid h-full [container-type:size] [place-content:safe_center]", scale > 1 && "overflow-auto px-5 pb-2 pt-4")}>
@@ -797,6 +838,17 @@ export function BookEditor({
                     </p>
                   )}
                   {typeOnPaper && editing && <PaperTextEditor key={editing.id} element={editing} onlyPage={onlyPage} onText={(text) => replace(withText(editing, { text }), `edit-${editing.id}`)} onDone={endEditing} />}
+                  {placing && (
+                    <button type="button" aria-label="여기에 놓기" className="absolute inset-0 z-20 cursor-copy focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={(event) => {
+                      const box = event.currentTarget.getBoundingClientRect();
+                      const shownFrom = onlyPage ? pageOffset(onlyPage) : 0;
+                      // Pressed with a key there is no point: the middle of the page.
+                      const point = event.detail === 0 ? { x: pageOffset(current) + PAGE_WIDTH_MM / 2, y: PAGE_HEIGHT_MM / 2 }
+                        : { x: shownFrom + ((event.clientX - box.left) / box.width) * (onlyPage ? PAGE_WIDTH_MM : SPREAD_WIDTH_MM), y: ((event.clientY - box.top) / box.height) * PAGE_HEIGHT_MM };
+                      setPage(spread[point.x < PAGE_WIDTH_MM ? 0 : 1]);
+                      place(placing.make({ ...spotAround(point, placing.w, placing.h), w: placing.w, h: placing.h, rotation: 0 }), placing.typed);
+                    }} />
+                  )}
                   {tool === "select" && chosen.length > 0 && (
                     <SelectionBar
                       elements={chosen}
@@ -819,7 +871,7 @@ export function BookEditor({
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center justify-center gap-1 text-sm max-md:pb-2">
+          <div className={cn("flex shrink-0 items-center justify-center gap-1 text-sm max-md:pb-2", cramped && "hidden")}>
             <Button variant="ghost" className="md:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
             <IconButton label="앞으로 넘기기" disabled={onlyPage ? current === 1 : index === 0} onClick={() => (onlyPage ? goToPage(current - 1) : goToSpread(index - 1))}><ChevronLeft /></IconButton>
             <span aria-live="polite" className="min-w-20 text-center">{onlyPage ? pageName(current, book.pageCount) : spreadName(spread)}</span>

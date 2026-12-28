@@ -10,6 +10,7 @@ describe("page layouts", () => {
     for (const [width, height] of [[4000, 3000], [3000, 4000], [9000, 500], [500, 9000]]) {
       const [frame] = photoFrames("one", [{ width, height }]);
       expect(inside(frame)).toBe(true);
+      expect(frame.y + frame.h / 2).toBeCloseTo(105, 1);
       expect(frame.w / frame.h).toBeCloseTo(width / height, 1);
     }
   });

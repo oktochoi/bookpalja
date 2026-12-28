@@ -172,3 +172,82 @@ test("borders, round corners, see-through photos and spaced letters are printed 
   }
   await context.close();
 });
+
+test("new things cover nothing: they go beside, get smaller, take the other page, or ask for a place", async ({ page }) => {
+  await open(page);
+  const wideOne = await photo(2400, 1800);
+  await addText(page, "먼저 쓴 글"); // page 3, y 145
+  await addPhoto(page, wideOne); // above it, where it always went
+  await page.keyboard.press("Escape");
+  await addPhoto(page, wideOne); // no more room here
+  await save(page);
+  const boxes = () => parts().map(({ x, y, w, h }) => ({ x, y, w, h }));
+  const apart = () => boxes().every((a, i) => boxes().every((b, j) => i === j || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y));
+  expect(boxes()[1]).toMatchObject({ x: 167, y: 20 });
+  expect(boxes()[2].x).toBeLessThan(148);
+  expect(apart()).toBe(true);
+  // A photo over all of both pages leaves no room.
+  await act(page, "양쪽 가득");
+  await tool(page, "텍스트");
+  const ask = page.getByRole("status").filter({ hasText: "빈자리가 없어요. 놓을 곳을 눌러 주세요." });
+  await expect(ask).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(items(page)).toHaveCount(3);
+  await tool(page, "텍스트");
+  await drag(page, [[74, 60], [74, 60]]);
+  await expect(ask).toHaveCount(0);
+  await page.getByLabel("글 내용").fill("여기에");
+  await page.keyboard.press("Escape");
+  await save(page);
+  const last = parts().at(-1)!;
+  expect(Math.abs(last.x + last.w / 2 - 74)).toBeLessThanOrEqual(0.5);
+  expect(last.zIndex).toBeGreaterThan(Math.max(...parts().slice(0, -1).map((el) => el.zIndex)));
+});
+
+test("one line of words is dragged by its letters, at any width, and is never flattened", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    rmSync(DATA, { recursive: true, force: true });
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await addText(page, "한 줄");
+    await drag(page, [[163, 147], [170, 130], [173, 117]]); // the first letter, where a corner used to be
+    await save(page);
+    const [el] = parts();
+    expect([Math.round(el.x), Math.round(el.y), el.w, el.h]).toEqual([172, 115, 120, 10]);
+  }
+});
+
+test("a text box stays as high as its words, and its size can be written", async ({ page }) => {
+  await open(page);
+  await addText(page, "하나\n둘\n셋\n넷");
+  await drag(page, [[286, 176], [286, 150], [286, 120]]);
+  await save(page);
+  expect(parts()[0].h).toBeGreaterThan(27);
+  const size = setting(page, "글자 크기 숫자로 쓰기");
+  await size.fill("1"); // half written
+  await size.fill("18");
+  await size.blur();
+  await save(page);
+  expect(parts()[0]).toMatchObject({ sizePt: 18 });
+  await size.fill("900");
+  await size.blur();
+  await expect(size).toHaveValue("18");
+});
+
+test("a phone shows the page that is written on, and the whole book afterwards", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await tool(page, "텍스트");
+  await expect(page.getByLabel("글 내용")).toBeFocused();
+  await expect(canvas(page)).toHaveAttribute("viewBox", "148 0 148 210");
+  // What a keyboard leaves of the screen still shows the whole page.
+  await page.setViewportSize({ width: 390, height: 480 });
+  const paper = (await canvas(page).boundingBox())!;
+  expect(paper.y + paper.height).toBeLessThanOrEqual(480);
+  expect(paper.height).toBeGreaterThan(150);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("글 내용").fill("바다");
+  await page.getByRole("button", { name: "완료" }).click();
+  await expect(canvas(page)).toHaveAttribute("viewBox", "0 0 296 210");
+});

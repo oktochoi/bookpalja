@@ -432,3 +432,12 @@
 - 실기기/실물 검사: 없음. 실제 결제와 주문은 하지 않았다.
 - 다음: 3단계 편집기.
 - 관련 결정 문서: DECISIONS.md ADR-038.
+
+### 2026-12-28 | 사용자 테스트 개선 3단계: 편집기
+- 목표: IMPLEMENTATION_PLAN.md 3단계(B6, B7, C12, D4, D5, D9).
+- 실제 변경 파일: features/editor/(arrange, book-canvas, book-editor, element-ops, element-panel, font-picker, on-paper, use-media), lib/print/page-layouts.ts, tests/editor/arrange.test.ts, tests/print/page-layouts.test.ts, e2e/(free-editing, book-editor, fonts, books, edit-together, presence, consent, lab, book-steps). 새 SQL 없음.
+- B7의 원인: 손잡이가 눌리는 범위가 낮은 글 상자를 모두 덮어서, 글을 끌면 크기가 바뀌었다.
+- 동작: 글과 작은 것의 손잡이는 바깥에 있다. 한 줄 글은 좌우로 너비만 바꾼다. 글 상자는 글보다 낮아지지 않는다. 새 사진과 글은 지금 쪽의 빈자리, 조금 작게, 옆쪽 순서로 놓이고, 자리가 없으면 놓을 곳을 묻는다. 글꼴을 고르면 목록이 닫히고 글자 크기를 숫자로 쓴다. 상태는 저장 중·저장됨·연결 끊김·저장 안 됨. 휴대폰에서는 글을 쓰는 동안 그 쪽이 커지고 아래 도구가 숨는다. "사진 한 장"은 쪽 가운데에 놓인다.
+- 실행한 명령과 결과: lint, typecheck, build 통과. `npm test` 341개, 편집기와 공동 편집을 포함한 e2e 68개 통과. 390·768·1024·1440px 화면 확인.
+- 실기기 검사: 없음. 휴대폰 키보드가 올라온 화면은 창 높이를 줄여 흉내만 냈다.
+- 다음: 4단계 책 만들기.

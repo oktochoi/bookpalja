@@ -172,8 +172,8 @@ test("a change made while the book is still being looked up is saved without ano
   await makeBook(page, album, "우리의 겨울");
   await expect.poll(() => looks).toBeGreaterThan(0);
   await put(page, { words: "첫눈 온 날" });
-  await expect(page.getByRole("status").filter({ hasText: "저장 중…" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "모든 변경사항 저장됨" })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("status").filter({ hasText: "저장 중" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "저장됨" })).toBeVisible({ timeout: 8000 });
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.reload(); // opens at the first pages again
   await expect(items(page)).toHaveCount(1);

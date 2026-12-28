@@ -22,7 +22,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await page.getByRole("button", { name: "뒤표지–앞표지" }).click();
   await expect(items(page)).toHaveText("우리의 겨울");
   await page.getByRole("button", { name: "뒤로 넘기기" }).click();
-  await expect(page.getByRole("status")).toHaveText("모든 변경사항 저장됨");
+  await expect(page.getByRole("status")).toHaveText("저장됨");
   const address = page.url();
 
   // Photos, words and dates come one by one, each a thing of its own.
@@ -35,7 +35,7 @@ test("an album becomes a book that saves itself and keeps its PDF to itself", as
   await items(page).filter({ hasText: "바다" }).focus();
   await page.keyboard.press("Enter");
   await page.getByLabel("글 내용").fill("바다, 고쳐 쓴 말");
-  await expect(page.getByRole("status")).toHaveText("저장 중…");
+  await expect(page.getByRole("status")).toHaveText("저장 중");
   await saved(page);
   await page.keyboard.press("Escape");
   const source = () => items(page).locator("image").getAttribute("href");
