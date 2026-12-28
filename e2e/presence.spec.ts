@@ -43,11 +43,12 @@ test("people see who is there, where they look and what they hold", async ({ pag
 
   // The same place on the paper on a much smaller screen, also when zoomed in on one page.
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "펼침", exact: true }).click();
   const paper = (await canvas(friend).boundingBox())!;
   await friend.mouse.move(paper.x + paper.width * 0.75, paper.y + paper.height * 0.4, { steps: 3 });
   await expect(cursor(page)).toContainText("하린");
   await expect.poll(async () => (await onPaper(page, cursor(page))).map((n) => Math.round(n * 100))).toEqual([75, 40]);
-  await page.getByRole("button", { name: "한쪽 크게 보기" }).click();
+  await page.getByRole("button", { name: "한 쪽", exact: true }).click();
   await friend.mouse.move(paper.x + paper.width * 0.75, paper.y + paper.height * 0.41);
   await expect.poll(async () => (await onPaper(page, cursor(page))).map((n) => Math.round(n * 100))).toEqual([50, 41]);
   await page.setViewportSize({ width: 1280, height: 720 });

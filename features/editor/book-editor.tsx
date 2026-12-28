@@ -114,7 +114,7 @@ export function BookEditor({
     const part = initialBook.spreads[at].elements.find((el) => el.id === startAt)!;
     return { id: part.id, page: bookSpreads(initialBook.pageCount)[at][part.x + part.w / 2 < PAGE_WIDTH_MM ? 0 : 1] };
   });
-  const [page, setPage] = useState(start?.page ?? 3);
+  const [turnedTo, setPage] = useState(start?.page ?? null);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>(start ? [start.id] : []);
   /** Presses add to the selection. */
   const [several, setSeveral] = useState(false);
@@ -127,7 +127,8 @@ export function BookEditor({
   const guides = useGuides();
   const [helping, setHelping] = useState(false);
   const [sheet, setSheet] = useState<"pages" | "settings" | null>(null);
-  const [zoomed, setZoomed] = useState(false);
+  /** Phones show one page, large enough to read, until the whole spread is asked for. */
+  const [zoomed, setZoomed] = useState(true);
   /** Made larger only for typing. */
   const [lent, setLent] = useState(false);
   /** How much larger than fitting the paper is drawn; phones show one page instead. */
@@ -174,6 +175,8 @@ export function BookEditor({
   });
   const wide = useMedia(WIDE);
   const typeOnPaper = useMedia(TYPE_ON_PAPER);
+  /** The first page inside where there is one at a time, or else the right one. */
+  const page = turnedTo ?? (wide || !zoomed ? 3 : 2);
   const roomy = useMedia(ROOMY);
   const fingers = useMedia("(pointer: coarse)");
   const scale = wide ? zoom : 1;
@@ -229,7 +232,6 @@ export function BookEditor({
   /** All of the spread, and what can be selected on it. */
   const { elements: everything } = book.spreads[index];
   const elements = everything.filter((el) => !isBackground(el));
-  // Phones start with the whole sheet and can zoom in on one half to write.
   const onlyPage = zoomed && !wide ? current : null;
   const chosen = elements.filter((el) => selectedIds.includes(el.id));
   const chosenIds = chosen.map((el) => el.id);
@@ -324,6 +326,7 @@ export function BookEditor({
   /** Phones show the page that is written on, and the whole book again afterwards. */
   const startTyping = (id: string, { x, w }: PageElement) => {
     setEditingId(id);
+    setSheet(null);
     if (wide || (zoomed && !lent)) return;
     setPage(spread[x + w / 2 < PAGE_WIDTH_MM ? 0 : 1]);
     setZoomed(true);
@@ -371,6 +374,8 @@ export function BookEditor({
   const pickTool = (next: Tool) => {
     setPlacing(null);
     setTool(next);
+    // A phone has room for one thing at a time.
+    setSheet(null);
     if (next !== "select") select(null);
   };
 
@@ -486,6 +491,7 @@ export function BookEditor({
   function placeLayout(layout: PageLayout, onto: number, photos: AlbumPhoto[], again: boolean) {
     setPicking(null);
     setPage(onto);
+    if (layout === "spread") setZoomed(false);
     if (layout === "letter") {
       const side = onto % 2 ? "right" : "left";
       const lined = theme.letterPaper;
@@ -626,8 +632,12 @@ export function BookEditor({
       return null;
     });
 
-  const fill = (area: "left" | "right" | "both") => () =>
-    selected && replace(withFrame(selected, fillFrame(area), assets), `fill-${selected.id}-${area}`);
+  const fill = (area: "left" | "right" | "both") => () => {
+    if (!selected) return;
+    if (area === "both") setZoomed(false);
+    else setPage(spread[area === "left" ? 0 : 1]);
+    replace(withFrame(selected, fillFrame(area), assets), `fill-${selected.id}-${area}`);
+  };
   const fillOptions = selected?.type === "image"
     ? [
         { label: "양쪽 가득", apply: fill("both") },
@@ -663,6 +673,29 @@ export function BookEditor({
       onTakeOut={dropSpread}
       onAddSheet={canAddSheet(book) ? () => { const ids = [newId(), newId()]; const papers = ids.map((id): [string, string] => [id, newId()]); change((b) => withUsualPaper(addSheet(b, ids), papers)); } : null}
       onRemoveSheet={canRemoveSheet(book) ? () => { select(null); change(removeSheet); } : null}
+    />
+  );
+
+  /** On phones it lies under the book, in the place of the page turner, and covers nothing. */
+  const docked = !wide && tool === "select" && chosen.length > 0;
+  const selectionBar = tool === "select" && chosen.length > 0 && (
+    <SelectionBar
+      elements={chosen}
+      docked={docked}
+      onlyPage={onlyPage}
+      editing={!!editing}
+      cropping={cropping}
+      several={several}
+      onEdit={() => (editing ? endEditing() : selected && startEditing(selected.id))}
+      onStyle={(patch) => selected?.type === "text" && replace(withText(selected, patch), `style-${selected.id}`)}
+      onSwap={album && (() => setPicking("swap"))}
+      onCrop={() => setCroppingId(cropping || !selected ? null : selected.id)}
+      onCopy={copy}
+      onGroup={group}
+      onSeveral={fingers ? () => setSeveral(!several) : undefined}
+      onSettings={docked && !editing ? { open: sheet === "settings", toggle: () => setSheet(sheet === "settings" ? null : "settings") } : undefined}
+      onUnlock={() => lock(false)}
+      onRemove={() => removeAll(chosenIds)}
     />
   );
 
@@ -748,7 +781,7 @@ export function BookEditor({
         <IconButton label="실행 취소" keys="⌘Z" disabled={!canUndo} onClick={undo}><Undo2 /></IconButton>
         <IconButton label="다시 실행" keys="⇧⌘Z" disabled={!canRedo} onClick={redo}><Redo2 /></IconButton>
         <IconButton label="도움말" className="max-md:hidden" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
-        <Button variant="outline" className="ml-1 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye /><span className="hidden md:inline">미리보기</span></Button>
+        <Button variant="outline" className="ml-1 px-3 md:px-4" aria-label="미리보기" onClick={() => setPreviewing(true)}><Eye className="max-md:hidden" /><span className="md:hidden">보기</span><span className="max-md:hidden">미리보기</span></Button>
         {album?.maker && <Button asChild className="ml-1 px-3 md:px-4"><Link href={album.maker.orderHref} aria-label="종이책 주문" onClick={(event) => leave(event, album.maker!.orderHref)}><Package className="max-md:hidden" /><span className="md:hidden">주문</span><span className="max-md:hidden">종이책 주문</span></Link></Button>}
         {/* Books of an album save themselves, so saving by hand is only offered when that failed. */}
         {(!bookId || shared.problem) && <Button className="ml-1 px-5" onClick={() => save()} disabled={!!busy || !dirty || conflict || shared.gone || shared.saving}>저장</Button>}
@@ -813,8 +846,12 @@ export function BookEditor({
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-desk">
           <div className="flex shrink-0 items-center px-2 pt-1 md:hidden">
             {avatars("")}
-            <IconButton label="도움말" className="ml-auto" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
-            <IconButton label={zoomed ? "펼친 책 전체 보기" : "한쪽 크게 보기"} onClick={() => { setZoomed(!zoomed); setLent(false); }}>{zoomed ? <ZoomOut /> : <ZoomIn />}</IconButton>
+            <div role="group" aria-label="보는 방법" className="ml-auto flex">
+              {([[true, "한 쪽"], [false, "펼침"]] as const).map(([one, name]) => (
+                <button key={name} type="button" aria-pressed={zoomed === one} onClick={() => { setZoomed(one); setLent(false); }} className={cn("min-h-11 cursor-pointer rounded-lg px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", zoomed === one ? "font-bold text-primary underline underline-offset-4" : "hover:bg-black/5")}>{name}</button>
+              ))}
+            </div>
+            <IconButton label="도움말" onClick={() => setHelping(true)}><CircleHelp /></IconButton>
           </div>
           <div ref={deskRef} className={cn("min-h-0 flex-1 p-3 md:px-5 md:pb-2 md:pt-4", scale > 1 && "overflow-hidden !p-0")}>
             <div ref={viewRef} className={cn("grid h-full [container-type:size] [place-content:safe_center]", scale > 1 && "overflow-auto px-5 pb-2 pt-4")}>
@@ -875,29 +912,13 @@ export function BookEditor({
                       place(placing.make({ ...spotAround(point, placing.w, placing.h), w: placing.w, h: placing.h, rotation: 0 }), placing.typed);
                     }} />
                   )}
-                  {tool === "select" && chosen.length > 0 && (
-                    <SelectionBar
-                      elements={chosen}
-                      onlyPage={onlyPage}
-                      editing={!!editing}
-                      cropping={cropping}
-                      several={several}
-                      onEdit={() => (editing ? endEditing() : selected && startEditing(selected.id))}
-                      onStyle={(patch) => selected?.type === "text" && replace(withText(selected, patch), `style-${selected.id}`)}
-                      onSwap={album && (() => setPicking("swap"))}
-                      onCrop={() => setCroppingId(cropping || !selected ? null : selected.id)}
-                      onCopy={copy}
-                      onGroup={group}
-                      onSeveral={fingers ? () => setSeveral(!several) : undefined}
-                      onUnlock={() => lock(false)}
-                      onRemove={() => removeAll(chosenIds)}
-                    />
-                  )}
+                  {!docked && selectionBar}
                 </OpenBook>
               </div>
             </div>
           </div>
-          <div className={cn("flex shrink-0 items-center justify-center gap-1 text-sm max-md:pb-2", cramped && "hidden")}>
+          {docked && <div className="flex shrink-0 justify-center overflow-x-auto pb-2">{selectionBar}</div>}
+          <div className={cn("flex shrink-0 items-center justify-center gap-1 text-sm max-md:pb-2", (cramped || docked) && "hidden")}>
             <Button variant="ghost" className="md:hidden" aria-expanded={sheet === "pages"} onClick={() => setSheet(sheet === "pages" ? null : "pages")}><BookOpen />쪽</Button>
             <IconButton label="앞으로 넘기기" disabled={onlyPage ? current === 1 : index === 0} onClick={() => (onlyPage ? goToPage(current - 1) : goToSpread(index - 1))}><ChevronLeft /></IconButton>
             <span aria-live="polite" className="min-w-20 text-center">{onlyPage ? pageName(current, book.pageCount) : spreadName(spread)}</span>

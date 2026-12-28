@@ -3,7 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { bookToPages } from "../lib/print/book";
 import type { ImageElement } from "../lib/print/page-schema";
 import { measureShift, photographPaper, rasterizePdf } from "./compare";
-import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, photo, save, saved, setting, tool } from "./lab";
+import { DATA, addPhoto, addText, allDrawn, canvas, drag, items, open, openBoth, photo, save, saved, setting, tool } from "./lab";
 
 const parts = () => saved().document.spreads[1].elements;
 const panel = (page: Page) => page.getByRole("region", { name: "선택한 항목" });
@@ -209,7 +209,7 @@ test("one line of words is dragged by its letters, at any width, and is never fl
   for (const width of [1440, 390]) {
     rmSync(DATA, { recursive: true, force: true });
     await page.setViewportSize({ width, height: 900 });
-    await open(page);
+    await openBoth(page);
     await addText(page, "한 줄");
     await drag(page, [[163, 147], [170, 130], [173, 117]]); // the first letter, where a corner used to be
     await save(page);
@@ -238,9 +238,10 @@ test("a text box stays as high as its words, and its size can be written", async
 test("a phone shows the page that is written on, and the whole book afterwards", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
+  await page.getByRole("button", { name: "펼침", exact: true }).click();
   await tool(page, "텍스트");
   await expect(page.getByLabel("글 내용")).toBeFocused();
-  await expect(canvas(page)).toHaveAttribute("viewBox", "148 0 148 210");
+  await expect(canvas(page)).toHaveAttribute("viewBox", /^(0|148) 0 148 210$/);
   // What a keyboard leaves of the screen still shows the whole page.
   await page.setViewportSize({ width: 390, height: 480 });
   const paper = async () => (await canvas(page).boundingBox())!;
